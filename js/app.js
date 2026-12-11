@@ -238,7 +238,7 @@
     $("#haveList").innerHTML = GROUPS.map(g => {
       const list = FOODS.filter(f => f.group === g.id);
       return '<div class="hgroup"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3>" +
-        list.map(f => '<div class="hrow"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + (have.has(f.id) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
+        list.map(f => '<div class="hrow"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + (have.has(f.id) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<label class="lim">Most per meal <input type="text" inputmode="text" data-lim="' + f.id + '" value="' + (f.maxMeal ? esc(C.frac(f.maxMeal * f.qty)) : "") + '" placeholder="none" aria-label="Most per meal for ' + esc(f.name) + '"> ' + esc(UNIT_WORD[f.unit] || f.unit) + '</label><button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
     }).join("");
   }
   $("#haveList").addEventListener("change", e => {
@@ -250,16 +250,35 @@
   // One DASH serving of each group, in calories (exchange-list averages).
   // A label serving is turned into DASH servings by its calories.
   const GROUP_KCAL = { veg: 25, grain: 80, starch: 80, fruit: 60, dairy: 60, fat: 45, nuts: 100, sweet: 60 };
+  // reads "1/2", "1 1/2", "½", "1½", "0.5" or "0,5"
+  const VULG = { "¼": 0.25, "½": 0.5, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125 };
+  function parseAmt(s) {
+    s = String(s || "").trim().replace(",", ".").replace(/([0-9])([¼½¾⅓⅔⅛])/, "$1 $2");
+    if (!s) return NaN;
+    let total = 0;
+    for (const part of s.split(/\s+/)) {
+      if (VULG[part] != null) total += VULG[part];
+      else if (/^\d+(\.\d+)?\/\d+(\.\d+)?$/.test(part)) { const [a, b] = part.split("/").map(Number); if (!b) return NaN; total += a / b; }
+      else if (/^\d*\.?\d+$/.test(part)) total += Number(part);
+      else return NaN;
+    }
+    return total;
+  }
+  const UNIT_WORD = { cup: "cups", oz: "oz", g: "grams", piece: "pieces", slice: "slices", tbsp: "tablespoons", tsp: "teaspoons" };
   const addForm = $("#addForm");
+  addForm.unit.addEventListener("change", () => { $("#maxUnit").textContent = UNIT_WORD[addForm.unit.value] || addForm.unit.value; });
   addForm.group.innerHTML = GROUPS.map(g => '<option value="' + g.id + '">' + esc(g.label) + "</option>").join("");
   addForm.addEventListener("submit", e => {
     e.preventDefault();
     const v = k => parseFloat(addForm[k].value);
     const name = addForm.name.value.trim().slice(0, 60), group = addForm.group.value;
-    let qty = v("qty"), unit = addForm.unit.value;
+    let qty = parseAmt(addForm.qty.value), unit = addForm.unit.value;
     const kcal = v("kcal"), carb = v("carb"), na = isFinite(v("na")) ? v("na") : 0;
-    let max = v("max"); if (!(max > 0)) max = 0;
-    if (!name || !(qty > 0) || !(kcal >= 0) || !(carb >= 0)) { $("#addMsg").textContent = "Please fill in name, serving size, calories and carbs."; return; }
+    let max = parseAmt(addForm.max.value);
+    if (addForm.max.value.trim() && !(max > 0)) { $("#addMsg").textContent = "I couldn't read \"Most per meal\". Type a number like 1/2 or 0.5."; return; }
+    if (!(max > 0)) max = 0;
+    if (!name || !(qty > 0) || !(kcal >= 0) || !(carb >= 0)) { $("#addMsg").textContent = "Please fill in name, serving size (like 1/2), calories and carbs."; return; }
+    const shownMax = max ? C.frac(max) + " " + (max <= 1 && unit !== "oz" ? unit : UNIT_WORD[unit] || unit) : "";
     if (unit === "g") { qty = qty / 28.35; max = max / 28.35; unit = "oz"; }
     let f;
     if (group === "meat") {
@@ -275,8 +294,21 @@
     custom = custom.concat(f); rebuildFoods(); have.add(f.id);
     Store.set({ custom, have: [...have] });
     addForm.reset();
-    $("#addMsg").textContent = name + " added. It's ticked on your list and in Build a meal under " + GROUPS.find(g => g.id === group).label + ".";
+    $("#addMsg").textContent = name + " added" + (max ? " with a limit of " + shownMax + " a meal" : "") + ". It's ticked on your list and in Build a meal under " + GROUPS.find(g => g.id === group).label + ".";
+    $("#maxUnit").textContent = "cups";
     renderAll();
+  });
+  $("#haveList").addEventListener("change", e => {
+    const id = e.target.dataset.lim; if (!id) return;
+    const raw = e.target.value.trim(), amt = parseAmt(raw);
+    if (raw && !(amt > 0)) { e.target.value = ""; e.target.placeholder = "type like 1/2"; return; }
+    custom = custom.map(f => {
+      if (f.id !== id) return f;
+      const g = Object.assign({}, f, { kidney: amt > 0 ? "limit" : "ok", note: "Added by you from the label." + (amt > 0 ? " Most per meal: " + C.frac(amt) + " " + f.unit + "." : "") });
+      if (amt > 0) g.maxMeal = amt / f.qty; else delete g.maxMeal;
+      return g;
+    });
+    rebuildFoods(); Store.set({ custom }); renderAll();
   });
   $("#haveList").addEventListener("click", e => {
     const b = e.target.closest("[data-del]"); if (!b) return;
