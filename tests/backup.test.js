@@ -1,0 +1,16 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
+  const ctx = await b.newContext({ acceptDownloads: true }); const p = await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(u+'#progress'); await p.waitForTimeout(200);
+  await p.fill('#wForm [name=lb]','350'); await p.click('#wForm button'); await p.fill('#bgForm [name=v]','150'); await p.click('#bgForm button');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#bkSave')]); const path = '/tmp/shots/backup.json'; await dl.saveAs(path);
+  console.log(dl.suggestedFilename(), await p.textContent('#bkMsg'));
+  await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForTimeout(200);
+  console.log('cleared weight list', await p.$$eval('#wList li', l=>l.length), await p.$eval('input[name=weightLb]',e=>e.value));
+  await p.setInputFiles('#bkFile', path); await p.waitForTimeout(200); console.log(await p.textContent('#bkInfo'));
+  await p.click('#bkGo'); await p.click('#bkGo'); console.log(await p.textContent('#bkMsg'));
+  console.log('restored', await p.$$eval('#wList li', l=>l.length), await p.$$eval('#bgList li', l=>l.length), await p.$eval('input[name=weightLb]',e=>e.value));
+  await p.reload(); await p.waitForTimeout(200); console.log('after reload', await p.$$eval('#wList li', l=>l.length));
+  await p.click('#bkText + button', {force:true}).catch(()=>{}); await p.evaluate(()=>{document.querySelector('#bkText').closest('details').open=true}); await p.fill('#bkText','hello'); await p.click('#bkRead'); console.log(await p.textContent('#bkMsg'));
+  await (await p.$('#backupCard')).screenshot({path:'/tmp/shots/bk.png'});
+  console.log(errs); await b.close(); })();

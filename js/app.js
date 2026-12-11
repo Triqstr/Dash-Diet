@@ -460,6 +460,45 @@
   });
   $("#bgList").addEventListener("click", e => { const b = e.target.closest("[data-bgdel]"); if (!b) return; bg = bg.filter(x => x.id !== b.dataset.bgdel); Store.set({ bg }); renderBg(); });
 
+  // ---------- backup and restore ----------
+  function backupText() { return JSON.stringify({ app: "DASH portion helper", backup: 1, saved: new Date().toISOString(), data: Store.get() }, null, 1); }
+  $("#bkSave").addEventListener("click", () => {
+    try {
+      const url = URL.createObjectURL(new Blob([backupText()], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = "DASH-helper-backup-" + dayKey(new Date()) + ".json";
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      $("#bkMsg").textContent = "Saved as " + a.download + " in your Downloads folder. Keep it somewhere safe, like a USB stick or email it to yourself." + (inFrame ? " If nothing downloaded, use Copy backup as text and paste it into a note or email." : "");
+    } catch (err) { $("#bkMsg").textContent = "This window can't save files. Use Copy backup as text instead."; }
+  });
+  $("#bkCopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(backupText()); $("#bkMsg").textContent = "Copied. Paste it into an email to yourself or a note, and keep it."; }
+    catch (err) { $("#bkText").value = backupText(); $("#bkText").closest("details").open = true; $("#bkMsg").textContent = "Couldn't copy here. The backup text is in the box below: select it all and copy it."; }
+  });
+  let pendingBackup = null, bkArmed = false;
+  function checkBackup(txt) {
+    let o; try { o = JSON.parse(txt); } catch (e) { o = null; }
+    const d = o && o.data && typeof o.data === "object" ? o.data : null;
+    if (!d || !(d.profile || Array.isArray(d.log) || Array.isArray(d.have))) { pendingBackup = null; $("#bkPreview").hidden = true; $("#bkMsg").textContent = "That doesn't look like a backup from this app. Pick the .json file the app saved."; return; }
+    pendingBackup = d; bkArmed = false; $("#bkGo").textContent = "Replace my data with this backup";
+    const n = (a, one, many) => { const c = Array.isArray(a) ? a.length : 0; return c + " " + (c === 1 ? one : many); };
+    const when = o.saved ? new Date(o.saved).toLocaleString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "an unknown date";
+    $("#bkInfo").textContent = "Backup from " + when + ": " + [n(d.log, "log entry", "log entries"), n(d.weights, "weigh-in", "weigh-ins"), n(d.bg, "blood sugar reading", "blood sugar readings"), n(d.snacks, "saved snack", "saved snacks"), n(d.custom, "food you added", "foods you added"), n(d.favs, "favorite meal", "favorite meals")].join(", ") + ". Restoring replaces what's in the app now.";
+    $("#bkPreview").hidden = false; $("#bkMsg").textContent = "";
+  }
+  $("#bkFile").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 5e6) { $("#bkMsg").textContent = "That file is too big to be a backup."; return; }
+    const r = new FileReader(); r.onload = () => checkBackup(String(r.result)); r.readAsText(f); e.target.value = "";
+  });
+  $("#bkRead").addEventListener("click", () => checkBackup($("#bkText").value));
+  $("#bkCancel").addEventListener("click", () => { pendingBackup = null; $("#bkPreview").hidden = true; });
+  $("#bkGo").addEventListener("click", () => {
+    if (!pendingBackup) return;
+    if (!bkArmed) { bkArmed = true; $("#bkGo").textContent = "Tap again to replace everything"; return; }
+    Store.replace(pendingBackup); pendingBackup = null; $("#bkPreview").hidden = true; $("#bkText").value = "";
+    $("#bkMsg").textContent = "Restored. Everything from the backup is back.";
+  });
+
   // ---------- my plan ----------
   const LIMITS = ["sweetWeek", "nutsWeek", "fatTsp", "fatG", "satG", "dairyDay", "juiceCup", "coffeeCup", "fluidCup", "bgHighFast", "bgHighAfter", "bgLow"];
   const form = $("#profile");

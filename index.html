@@ -147,6 +147,17 @@
         <details><summary>All readings</summary><ol id="bgList" class="wlist"></ol></details>
         <p class="hint">High and low lines come from My plan (blood sugar targets). They are common targets for adults with diabetes; your doctor's targets come first.</p>
       </div>
+      <div class="card" id="backupCard">
+        <h3>Back up your data</h3>
+        <p>A backup is one small file with everything you've entered: your plan, log, snacks, foods you added, weigh-ins and blood sugar. Save one every week or two. If you get a new computer, or your browser is cleared, open the app and restore the file to get it all back.</p>
+        <div class="row"><button class="solid" type="button" id="bkSave">Save a backup file</button><button class="ghost" type="button" id="bkCopy">Copy backup as text</button></div>
+        <p class="hint" id="bkMsg" role="status"></p>
+        <h4>Restore from a backup</h4>
+        <p class="hint">This replaces what's in the app now with what's in the backup.</p>
+        <label class="ghost filebtn">Choose a backup file<input type="file" id="bkFile" accept=".json,application/json"></label>
+        <details><summary>Or paste backup text</summary><textarea id="bkText" rows="4" placeholder="Paste the backup text here"></textarea><button class="ghost" type="button" id="bkRead">Check this backup</button></details>
+        <div id="bkPreview" hidden><p id="bkInfo"></p><div class="row"><button class="solid" type="button" id="bkGo">Replace my data with this backup</button><button class="ghost" type="button" id="bkCancel">Cancel</button></div></div>
+      </div>
     </div>
   </section>
 
