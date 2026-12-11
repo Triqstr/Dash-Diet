@@ -92,6 +92,12 @@ main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px}
 @media print{.top,.foot,.noprint,.view:not(#v-shop),.x,.sqty{display:none!important}#v-shop{display:block!important}.printonly{display:block}.pqty{display:block;font-weight:700}body{background:#fff;color:#000}.shoplist li{grid-template-columns:auto minmax(0,1fr) auto}}
 
 /* log */
+.snackcard{margin-bottom:22px;max-width:900px}.snackcard h3{margin:0 0 10px}
+.snackpick{align-items:end}.sl{display:grid;gap:4px;font-size:15px;font-weight:700;flex:1 1 200px}
+.amtrow{display:flex;gap:8px;align-items:center;font-weight:400}.amtrow input{width:7em}
+.form label.switch{display:flex;white-space:normal;font-weight:400}
+#snackEdit summary{cursor:pointer;color:var(--on);font-size:15px;margin:6px 0}
+.snacktag{font-size:13px;color:var(--mute);margin-left:6px}
 .logwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:start}
 .logmeals{list-style:none;margin:8px 0 0;padding:0}
 .logmeals>li{background:var(--card);border-radius:14px;padding:12px 16px;margin-bottom:10px}
