@@ -1,0 +1,33 @@
+"""Build a single-file offline copy of the app for Windows (or any PC).
+
+Inlines css/app.css and every js/*.js script into one HTML file, then zips it
+with plain-language instructions.  Run from the repo root:
+
+    python3 tools/build_standalone.py
+"""
+import pathlib, re, zipfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DIST = ROOT / "dist"
+NAME = "DASH-portion-helper"
+
+html = (ROOT / "index.html").read_text(encoding="utf-8")
+css = (ROOT / "css/app.css").read_text(encoding="utf-8")
+html = html.replace('<link rel="stylesheet" href="css/app.css">', "<style>\n" + css + "\n</style>")
+
+def inline(m):
+    src = (ROOT / m.group(1)).read_text(encoding="utf-8").replace("</script", "<\\/script")
+    return "<script>\n" + src + "\n</script>"
+
+html = re.sub(r'<script src="(js/[^"]+)"></script>', inline, html)
+assert 'src="js/' not in html and 'href="css/' not in html
+
+DIST.mkdir(exist_ok=True)
+out = DIST / (NAME + ".html")
+out.write_text(html, encoding="utf-8")
+
+steps = (ROOT / "tools/HOW-TO-OPEN.txt").read_text(encoding="utf-8")
+with zipfile.ZipFile(DIST / (NAME + ".zip"), "w", zipfile.ZIP_DEFLATED) as z:
+    z.write(out, NAME + "/" + out.name)
+    z.writestr(NAME + "/HOW-TO-OPEN.txt", steps.replace("\n", "\r\n"))
+print("built", out, "and", DIST / (NAME + ".zip"))
