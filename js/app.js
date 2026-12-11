@@ -19,7 +19,9 @@
   let lastRows = [];
 
   // ---------- routing ----------
-  const VIEWS = ["meal", "log", "plan", "have", "recipes"];
+  const VIEWS = ["meal", "log", "plan", "have", "shop", "recipes"];
+  let shop = Array.isArray(st.shop) ? st.shop.filter(x => x && x.id && x.name) : [];
+  let tickMode = "have";
   let log = Array.isArray(st.log) ? st.log : [];
   function route() {
     st = Store.get();
@@ -307,11 +309,15 @@
     $("#haveList").innerHTML = GROUPS.map(g => {
       const list = FOODS.filter(f => f.group === g.id);
       return '<div class="hgroup"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3>" +
-        list.map(f => '<div class="hrow"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + (have.has(f.id) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<label class="lim">Most per meal <input type="text" inputmode="text" data-lim="' + f.id + '" value="' + (f.maxMeal ? esc(C.frac(f.maxMeal * f.qty)) : "") + '" placeholder="none" aria-label="Most per meal for ' + esc(f.name) + '"> ' + esc(UNIT_WORD[f.unit] || f.unit) + '</label><label class="lim">Potassium <input type="text" inputmode="decimal" data-k="' + f.id + '" value="' + (f.k != null ? Math.round(f.k) : "") + '" placeholder="?" aria-label="Potassium for ' + esc(f.name) + '"> mg per ' + esc(servingText(f)) + '</label><button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
+        list.map(f => '<div class="hrow"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + ((tickMode === "shop" ? shop.some(x => x.id === f.id) : have.has(f.id)) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<label class="lim">Most per meal <input type="text" inputmode="text" data-lim="' + f.id + '" value="' + (f.maxMeal ? esc(C.frac(f.maxMeal * f.qty)) : "") + '" placeholder="none" aria-label="Most per meal for ' + esc(f.name) + '"> ' + esc(UNIT_WORD[f.unit] || f.unit) + '</label><label class="lim">Potassium <input type="text" inputmode="decimal" data-k="' + f.id + '" value="' + (f.k != null ? Math.round(f.k) : "") + '" placeholder="?" aria-label="Potassium for ' + esc(f.name) + '"> mg per ' + esc(servingText(f)) + '</label><button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
     }).join("");
   }
   $("#haveList").addEventListener("change", e => {
     const id = e.target.dataset.h; if (!id) return;
+    if (tickMode === "shop") {
+      shop = e.target.checked ? shop.concat({ id, name: byId[id].name, qty: "", got: false }) : shop.filter(x => x.id !== id);
+      Store.set({ shop }); renderShop(); return;
+    }
     e.target.checked ? have.add(id) : have.delete(id);
     Store.set({ have: [...have] }); renderRecipes(); renderChips();
   });
@@ -400,6 +406,59 @@
   $("#haveAll").addEventListener("click", () => { have = new Set(FOODS.filter(f => f.kidney !== "avoid").map(f => f.id)); Store.set({ have: [...have] }); renderHave(); renderRecipes(); renderChips(); });
   $("#haveNone").addEventListener("click", () => { have = new Set(); Store.set({ have: [] }); renderHave(); renderRecipes(); renderChips(); });
 
+  // ---------- shopping list ----------
+  document.querySelector(".seg").addEventListener("click", e => {
+    const b = e.target.closest("[data-mode]"); if (!b) return;
+    tickMode = b.dataset.mode;
+    document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("#modeHelp").innerHTML = tickMode === "shop" ? "Tick what you want to buy. Each ticked item goes on your shopping list, where you can type how much." : 'Tick what you have. "Build a meal" and "Recipe ideas" use these ticks. Foods marked <span class="tag limit">limit</span> or <span class="tag avoid">not on list</span> come from your kidney-friendly grocery list.';
+    $("#haveBtns").hidden = tickMode === "shop";
+    renderHave(); renderShop();
+  });
+  const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+  $("#shopPrint").hidden = inFrame; // printing is blocked inside Claude; it works in the PC version
+  function shopOrder(x) { const f = byId[x.id]; return f ? GROUPS.findIndex(g => g.id === f.group) * 1000 + FOODS.indexOf(f) : 99999; }
+  function renderShop() {
+    $("#shopBar").hidden = tickMode !== "shop";
+    $("#shopCount").textContent = shop.length + (shop.length === 1 ? " item" : " items") + " on your list";
+    const list = shop.slice().sort((a, b) => shopOrder(a) - shopOrder(b));
+    $("#shopList").innerHTML = list.map(x => '<li class="' + (x.got ? "got" : "") + '"><label class="gotit"><input type="checkbox" data-got="' + esc(x.id) + '"' + (x.got ? " checked" : "") + ' aria-label="Got ' + esc(x.name) + '"></label>' +
+      '<span class="sname">' + esc(x.name) + "</span>" +
+      '<input class="sqty" data-qty="' + esc(x.id) + '" value="' + esc(x.qty || "") + '" placeholder="How much? e.g. 10 cans" aria-label="How much ' + esc(x.name) + '" maxlength="40">' +
+      '<span class="pqty">' + esc(x.qty || "") + "</span>" +
+      '<button type="button" class="x" data-sdel="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">×</button></li>').join("") ||
+      '<li class="empty">Your shopping list is empty. On the Grocery list tab, choose "Tick what to buy" and tick items, or add any item here.</li>';
+  }
+  $("#shopList").addEventListener("change", e => {
+    const g = e.target.dataset.got, q = e.target.dataset.qty;
+    if (g) { shop = shop.map(x => x.id === g ? Object.assign({}, x, { got: e.target.checked }) : x); Store.set({ shop }); renderShop(); }
+    if (q) { shop = shop.map(x => x.id === q ? Object.assign({}, x, { qty: e.target.value.slice(0, 40) }) : x); Store.set({ shop }); }
+  });
+  $("#shopList").addEventListener("input", e => {
+    const q = e.target.dataset.qty; if (!q) return;
+    shop = shop.map(x => x.id === q ? Object.assign({}, x, { qty: e.target.value.slice(0, 40) }) : x); Store.set({ shop });
+    const p = e.target.nextElementSibling; if (p) p.textContent = e.target.value;
+  });
+  $("#shopList").addEventListener("click", e => { const b = e.target.closest("[data-sdel]"); if (!b) return; shop = shop.filter(x => x.id !== b.dataset.sdel); Store.set({ shop }); renderShop(); renderHave(); });
+  $("#shopAdd").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target, name = f.item.value.trim().slice(0, 60); if (!name) return;
+    shop = shop.concat({ id: "x_" + Date.now().toString(36), name, qty: f.qty.value.trim().slice(0, 40), got: false });
+    Store.set({ shop }); f.reset(); f.item.focus(); renderShop();
+  });
+  const shopText = () => shop.slice().sort((a, b) => shopOrder(a) - shopOrder(b)).filter(x => !x.got).map(x => "- " + x.name + (x.qty ? ": " + x.qty : "")).join("\n");
+  $("#shopCopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText("Shopping list\n" + shopText()); $("#shopMsg").textContent = "Copied. Paste it into a text or note."; }
+    catch (err) { $("#shopMsg").textContent = "Couldn't copy here. Select the list and copy it yourself."; }
+  });
+  $("#shopPrint").addEventListener("click", () => { try { window.print(); } catch (err) {} });
+  $("#shopClearGot").addEventListener("click", () => { shop = shop.filter(x => !x.got); Store.set({ shop }); renderShop(); renderHave(); });
+  let clearArmed = false;
+  $("#shopClear").addEventListener("click", () => {
+    if (!clearArmed) { clearArmed = true; $("#shopClear").textContent = "Tap again to clear everything"; setTimeout(() => { clearArmed = false; $("#shopClear").textContent = "Clear the whole list"; }, 4000); return; }
+    clearArmed = false; shop = []; Store.set({ shop }); $("#shopClear").textContent = "Clear the whole list"; renderShop(); renderHave();
+  });
+
   // ---------- recipes ----------
   function renderRecipes() {
     const list = RECIPES.map(r => ({ r, got: r.foods.filter(id => have.has(id)).length })).sort((a, b) => (b.got / b.r.foods.length) - (a.got / a.r.foods.length) || a.r.foods.length - b.r.foods.length);
@@ -434,9 +493,10 @@
     if (Array.isArray(s.meal)) { meal = s.meal.filter(id => byId[id]); isSample = false; }
     adj = s.adj && typeof s.adj === "object" ? Object.assign({}, s.adj) : {};
     log = Array.isArray(s.log) ? s.log : [];
+    shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
     fillForm(); renderAll(); route();
   });
 
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderRecipes(); renderLog(); }
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderRecipes(); renderLog(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
 }
