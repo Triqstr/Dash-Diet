@@ -63,6 +63,12 @@
       save();
     },
     on(fn) { listeners.push(fn); },
+    // restore from a backup: replaces everything, then tells the app to reload its state
+    replace(data) {
+      state = Object.assign({ profile: null, have: [], meal: null }, JSON.parse(JSON.stringify(data)), { savedAt: Date.now() });
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      save(); emit("remote");
+    },
   };
   setTimeout(connect, 0);
 })();
