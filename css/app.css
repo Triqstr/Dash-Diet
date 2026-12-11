@@ -100,6 +100,8 @@ td.what{color:var(--mute)}
 .rbar{display:flex;gap:4px}.rbar i{width:18px;height:8px;border-radius:4px}
 .got{margin:0;font-weight:700;color:var(--on)}
 .ing{margin:0;padding-left:18px;font-size:15px}.ing .miss{color:var(--mute);text-decoration:line-through}
+.srv{color:var(--mute);font-size:14px;margin-left:4px}
+.ing b{font-family:Outfit,sans-serif}
 .extras{margin:0;font-size:14px;color:var(--mute)}
 details summary{cursor:pointer;font-weight:700;min-height:32px}
 details ol{padding-left:20px;font-size:15px}
