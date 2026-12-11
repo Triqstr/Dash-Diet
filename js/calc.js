@@ -187,7 +187,7 @@
         const share = left / open.length;
         const next = [];
         open.forEach(r => {
-          const cap = p.kidney && r.food.maxMeal ? r.food.maxMeal : Infinity;
+          const cap = (p.kidney || r.food.mine) && r.food.maxMeal ? r.food.maxMeal : Infinity;
           const give = Math.min(cap - r.serv, share);
           r.serv += give; left -= give;
           if (r.serv < cap - 1e-9) next.push(r);
@@ -221,6 +221,18 @@
       const serv = d.amount / r.food.qty;
       return { food: r.food, serv, skip: "", d, kcal: serv * r.food.kcal, carb: serv * r.food.carb, na: serv * r.food.na };
     });
+    // rounding up can push carbs over the cap: step the biggest grain/fruit down until it fits
+    for (let guard = 0; pm.carbCap && guard < 20; guard++) {
+      const carbs = out.reduce((s, r) => s + r.carb, 0);
+      if (carbs <= pm.carbCap + 0.5) break;
+      const big = out.filter(r => r.d && CARB_GROUPS.includes(r.food.group)).sort((x, y) => y.carb - x.carb)[0];
+      if (!big) break;
+      const amt = big.d.amount - step(big.food);
+      if (amt <= 0) break;
+      const d = describe(big.food, amt), serv = d.amount / big.food.qty;
+      if (d.amount >= big.d.amount) break;
+      Object.assign(big, { d, serv, kcal: serv * big.food.kcal, carb: serv * big.food.carb, na: serv * big.food.na });
+    }
     const tot = out.reduce((s, r) => ({ kcal: s.kcal + r.kcal, carb: s.carb + r.carb, na: s.na + r.na }), { kcal: 0, carb: 0, na: 0 });
 
     const room = [];
@@ -279,7 +291,7 @@
     const meatOz = rows.filter(r => r.food.group === "meat").reduce((s, r) => s + r.serv, 0);
     if (meatOz > pm.meal.meat + 0.01) warn.push("Meat is " + meatOz + " oz, over your " + (Math.round(pm.meal.meat * 10) / 10) + " oz for this meal (" + p.meatOz + " oz a day).");
     if (pm.carbCap && tot.carb > pm.carbCap + 0.5) warn.push("Carbs are " + Math.round(tot.carb) + " g, over your " + pm.carbCap + " g limit for a meal.");
-    rows.forEach(r => { if (p.kidney && r.food.maxMeal && r.serv > r.food.maxMeal + 0.01) warn.push(r.food.name + ": your grocery list says no more than " + frac(r.food.maxMeal * r.food.qty) + " " + r.food.unit + " a meal."); });
+    rows.forEach(r => { if ((p.kidney || r.food.mine) && r.food.maxMeal && r.serv > r.food.maxMeal + 0.01) warn.push(r.food.name + ": " + (r.food.mine ? "your limit is " : "keep to ") + frac(r.food.maxMeal * r.food.qty) + " " + r.food.unit + " a meal" + (r.food.id === "tomato" || r.food.id === "raisins" || r.food.id === "potato" ? " (potassium)" : "") + "."); });
     if (tot.na > pm.sodium) warn.push("Sodium is about " + Math.round(tot.na) + " mg, over your " + Math.round(pm.sodium) + " mg for this meal.");
     return { rows, tot, pm, warn, room: res.room, notes: Object.keys(adj).length ? [] : res.notes };
   }

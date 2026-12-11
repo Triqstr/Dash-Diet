@@ -258,8 +258,9 @@
     const name = addForm.name.value.trim().slice(0, 60), group = addForm.group.value;
     let qty = v("qty"), unit = addForm.unit.value;
     const kcal = v("kcal"), carb = v("carb"), na = isFinite(v("na")) ? v("na") : 0;
+    let max = v("max"); if (!(max > 0)) max = 0;
     if (!name || !(qty > 0) || !(kcal >= 0) || !(carb >= 0)) { $("#addMsg").textContent = "Please fill in name, serving size, calories and carbs."; return; }
-    if (unit === "g") { qty = qty / 28.35; unit = "oz"; }
+    if (unit === "g") { qty = qty / 28.35; max = max / 28.35; unit = "oz"; }
     let f;
     if (group === "meat") {
       if (unit !== "oz") { $("#addMsg").textContent = "For meat and fish, enter the serving in oz or grams."; return; }
@@ -269,7 +270,8 @@
       const measure = unit === "piece" ? "pcs" : unit === "oz" ? (group === "dairy" ? "dice" : "oz") : unit;
       f = { qty: qty / serv, unit, kcal: kcal / serv, carb: carb / serv, na: na / serv, measure };
     }
-    f = Object.assign(f, { id: "my_" + Date.now().toString(36), name, group, kidney: "ok", mine: true, note: "Added by you from the label." });
+    f = Object.assign(f, { id: "my_" + Date.now().toString(36), name, group, kidney: max ? "limit" : "ok", mine: true, note: "Added by you from the label." + (max ? " Most per meal: " + C.frac(max) + " " + unit + "." : "") });
+    if (max) f.maxMeal = max / f.qty; // in servings
     custom = custom.concat(f); rebuildFoods(); have.add(f.id);
     Store.set({ custom, have: [...have] });
     addForm.reset();

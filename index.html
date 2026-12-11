@@ -107,7 +107,9 @@
           <label>Calories<input name="kcal" type="number" inputmode="decimal" min="0" step="any" required></label>
           <label>Carbohydrate, g<input name="carb" type="number" inputmode="decimal" min="0" step="any" required></label>
           <label>Sodium, mg<input name="na" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
+          <label>Most per meal<input name="max" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
         </div>
+        <p class="hint">"Most per meal" is for foods to limit, such as high-potassium ones. Use the same unit as the serving size. The app keeps to it and warns you if you go over.</p>
         <p class="hint" id="addHint">For meat and fish, use the weight in oz or grams.</p>
         <div class="row"><button class="solid" type="submit">Add to my list</button><span id="addMsg" class="hint" role="status"></span></div>
       </form>
