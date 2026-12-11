@@ -206,6 +206,7 @@
   function fromKey(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); }
   function shift(k, n) { const d = fromKey(k); d.setDate(d.getDate() + n); return dayKey(d); }
   function saveLog() {
+    setTimeout(renderReport, 0);
     const cut = shift(dayKey(new Date()), -90); // keep about three months
     log = log.filter(m => m.date >= cut);
     if (loggedId && !log.some(m => m.id === loggedId)) loggedId = null;
@@ -447,6 +448,7 @@
     }).join("") + "</ul>" : "";
     $("#bgList").innerHTML = list.map(r => "<li><span>" + niceDate(r.date) + " " + clock(r.time) + (WHEN[r.when] ? ", " + WHEN[r.when] : "") + '</span><b class="' + (bgHigh(r) ? "bghi" : bgLow(r) ? "bglo" : "") + '">' + r.v + (bgHigh(r) ? " high" : bgLow(r) ? " low" : "") + '</b><button type="button" class="reset" data-bgdel="' + esc(r.id) + '">Delete</button></li>').join("") || '<li class="empty">No readings yet.</li>';
   }
+  const _renderBg = renderBg; renderBg = function () { _renderBg(); renderReport(); };
   ["date", "time", "when"].forEach(k => bgForm[k].addEventListener("change", bgMealOptions));
   bgForm.addEventListener("submit", e => {
     e.preventDefault();
@@ -459,6 +461,77 @@
     renderBg();
   });
   $("#bgList").addEventListener("click", e => { const b = e.target.closest("[data-bgdel]"); if (!b) return; bg = bg.filter(x => x.id !== b.dataset.bgdel); Store.set({ bg }); renderBg(); });
+
+  // ---------- doctor report ----------
+  let repText = "";
+  function renderReport() {
+    if (!$("#repEnd").value) $("#repEnd").value = dayKey(new Date());
+    const end = $("#repEnd").value, start = shift(end, -6), inRange = d => d >= start && d <= end;
+    const E = C.estimate(profile, BASE), days = [...Array(7)].map((_, i) => shift(start, i));
+    const logged = days.map(d => ({ d, items: log.filter(m => m.date === d).flatMap(m => m.items), meals: log.filter(m => m.date === d && !m.snack && !m.drink).length })).filter(x => x.items.length);
+    const n = logged.length;
+    const rows = [["Calories", "kcal", E.ceiling, "", 0], ["Carbs", "carb", profile.carbCap * profile.meals, "g", 0], ["Protein", "pro", profile.proG, "g", 0], ["Sodium", "na", profile.sodiumCap, "mg", 0],
+      ["Potassium", "k", profile.potCap, "mg", 0], ["Phosphorus", "ph", profile.phCap, "mg", 0], ["Total fat", "fat", profile.fatG, "g", 0], ["Saturated fat", "sat", profile.satG, "g", 0],
+      ["Fluids", "fl", profile.fluidCup, "cups", 1], ["Meat, fish, eggs", "meat", profile.meatOz, "oz", 1]];
+    const sums = logged.map(x => C.sumItems(x.items));
+    const range = niceDate(start, { month: "short", day: "numeric" }) + " to " + niceDate(end, { month: "short", day: "numeric", year: "numeric" });
+    const txt = ["DASH diet report, " + range, ""];
+    let h = "<h3>DASH diet report</h3><p class=\"sub\">" + range + ". Plan: " + fmt(E.floor) + " to " + fmt(E.ceiling) + " calories a day, " + profile.meals + " meals" + (profile.kidney ? ", kidney and diabetes limits on" : "") + ".</p>";
+    h += "<h4>Food, daily average</h4>";
+    if (!n) { h += '<p class="hint">Nothing was logged this week.</p>'; txt.push("Food: nothing logged this week."); }
+    else {
+      h += '<p class="sub">From ' + n + " day" + (n > 1 ? "s" : "") + " with food logged, " + (c => c + (c === 1 ? " meal" : " meals"))(logged.reduce((s, x) => s + x.meals, 0)) + ".</p><div class=\"scroll\"><table><thead><tr><th>Nutrient</th><th class=\"n\">Average a day</th><th class=\"n\">Limit</th><th class=\"n\">Days over</th></tr></thead><tbody>";
+      txt.push("Food, daily average over " + n + " logged days (limit, days over):");
+      rows.forEach(([label, key, lim, unit, frac]) => {
+        const avg = sums.reduce((s, t) => s + t[key], 0) / n, over = lim ? sums.filter(t => t[key] > lim + 1e-6).length : 0;
+        const show = v => frac ? C.frac(Math.round(v * 4) / 4) : fmt(v);
+        h += "<tr><td>" + label + '</td><td class="n">' + show(avg) + " " + unit + '</td><td class="n">' + (lim ? show(lim) + " " + unit : "none set") + '</td><td class="n' + (over ? " over" : "") + '">' + (lim ? over + " of " + n : "") + "</td></tr>";
+        txt.push("- " + label + ": " + show(avg) + " " + unit + (lim ? " (limit " + show(lim) + " " + unit + ", over on " + over + " of " + n + " days)" : ""));
+      });
+      const wk = C.sumItems(logged.flatMap(x => x.items));
+      h += "</tbody></table></div><p class=\"sub\">For the week: " + C.frac(Math.round(wk.sweet * 4) / 4) + " sweets (limit " + profile.sweetWeek + "), " + C.frac(Math.round(wk.nuts * 4) / 4) + " servings of nuts, seeds and beans (limit " + profile.nutsWeek + ").</p>";
+      txt.push("- Sweets this week: " + C.frac(Math.round(wk.sweet * 4) / 4) + " (limit " + profile.sweetWeek + "); nuts, seeds, beans: " + C.frac(Math.round(wk.nuts * 4) / 4) + " (limit " + profile.nutsWeek + ")");
+    }
+    // weight
+    const w = weights.slice().sort((a, b) => a.date < b.date ? -1 : 1), wIn = w.filter(x => inRange(x.date)), wTo = w.filter(x => x.date <= end);
+    h += "<h4>Weight</h4>"; txt.push("", "Weight:");
+    if (!wTo.length) { h += '<p class="hint">No weigh-ins yet.</p>'; txt.push("- No weigh-ins yet."); }
+    else {
+      const last = wTo[wTo.length - 1], first = w[0];
+      const lines = ["Latest: " + r1(last.lb) + " lb on " + niceDate(last.date) + ". Goal " + fmt(profile.goalLb) + " lb."];
+      if (wIn.length > 1) lines.push("This week: " + r1(wIn[0].lb) + " to " + r1(wIn[wIn.length - 1].lb) + " lb.");
+      if (first.date < last.date) { const wks = (fromKey(last.date) - fromKey(first.date)) / 6048e5; lines.push("Since " + niceDate(first.date, { month: "short", day: "numeric", year: "numeric" }) + ": " + (first.lb >= last.lb ? "down " : "up ") + r1(Math.abs(first.lb - last.lb)) + " lb" + (wks >= 1 ? ", about " + r1(Math.abs(first.lb - last.lb) / wks) + " lb a week" : "") + "."); }
+      h += lines.map(l => "<p>" + esc(l) + "</p>").join(""); lines.forEach(l => txt.push("- " + l));
+    }
+    // blood sugar
+    const rd = bg.filter(r => inRange(r.date)).sort((a, b) => (a.date + a.time) < (b.date + b.time) ? -1 : 1);
+    h += "<h4>Blood sugar (mg/dL)</h4>"; txt.push("", "Blood sugar (mg/dL):");
+    if (!rd.length) { h += '<p class="hint">No readings this week.</p>'; txt.push("- No readings this week."); }
+    else {
+      const avg = a => a.length ? Math.round(a.reduce((s, r) => s + r.v, 0) / a.length) : "–";
+      const fast = rd.filter(r => r.when === "fasting" || r.when === "before"), after = rd.filter(r => r.when === "after");
+      const sumLine = rd.length + (rd.length === 1 ? " reading." : " readings.") + " Average fasting or before meals " + avg(fast) + ", after meals " + avg(after) + ". High " + rd.filter(bgHigh).length + ", low " + rd.filter(bgLow).length + ".";
+      h += "<p>" + sumLine + '</p><div class="scroll"><table><thead><tr><th>When</th><th class="n">Reading</th><th>After</th></tr></thead><tbody>' + rd.map(r => {
+        const m = r.meal && log.find(x => x.id === r.meal), t = m ? C.sumItems(m.items) : null;
+        return "<tr><td>" + niceDate(r.date, { weekday: "short", month: "short", day: "numeric" }) + " " + clock(r.time) + (WHEN[r.when] ? ", " + WHEN[r.when] : "") + '</td><td class="n' + (bgHigh(r) || bgLow(r) ? " over" : "") + '">' + r.v + "</td><td>" + (m ? esc(mealName(m)) + " (" + Math.round(t.carb) + " g carbs)" : "") + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+      txt.push("- " + sumLine); rd.forEach(r => txt.push("- " + niceDate(r.date) + " " + clock(r.time) + (WHEN[r.when] ? " " + WHEN[r.when] : "") + ": " + r.v));
+    }
+    h += '<p class="hint">From the DASH portion helper. Food numbers are estimates from USDA averages and food labels.</p>';
+    $("#report").innerHTML = h; repText = txt.join("\n");
+  }
+  $("#repEnd").addEventListener("change", renderReport);
+  $("#repPrint").addEventListener("click", () => {
+    renderReport(); document.body.classList.add("print-report");
+    try { window.print(); } catch (err) {}
+    setTimeout(() => document.body.classList.remove("print-report"), 500);
+  });
+  window.addEventListener("afterprint", () => document.body.classList.remove("print-report"));
+  $("#repCopy").addEventListener("click", async () => {
+    renderReport();
+    try { await navigator.clipboard.writeText(repText); $("#repMsg").textContent = "Copied. Paste it into an email or a patient portal message."; }
+    catch (err) { $("#repMsg").textContent = "Couldn't copy here. Select the report below and copy it."; }
+  });
 
   // ---------- backup and restore ----------
   function backupText() { return JSON.stringify({ app: "DASH portion helper", backup: 1, saved: new Date().toISOString(), data: Store.get() }, null, 1); }
@@ -764,6 +837,7 @@
     renderHave(); renderShop();
   });
   const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+  $("#repPrint").hidden = inFrame;
   $("#shopPrint").hidden = inFrame; // printing is blocked inside Claude; it works in the PC version
   function shopOrder(x) { const f = byId[x.id]; return f ? GROUPS.findIndex(g => g.id === f.group) * 1000 + FOODS.indexOf(f) : 99999; }
   function renderShop() {
@@ -849,7 +923,7 @@
     fillForm(); renderAll(); route();
   });
 
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderShop(); }
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderReport(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }
