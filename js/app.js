@@ -33,6 +33,7 @@
   let snacks = cleanSnacks(st.snacks);
   let weights = Array.isArray(st.weights) ? st.weights.filter(w => w && w.date && w.lb > 0) : [];
   let bg = Array.isArray(st.bg) ? st.bg.filter(x => x && x.date && x.v > 0) : [];
+  let favs = Array.isArray(st.favs) ? st.favs.filter(x => x && x.id && Array.isArray(x.meal)) : [];
   let loggedId = st.loggedId || null; // the log entry made from the meal on screen, so it isn't counted twice
   function route() {
     st = Store.get();
@@ -122,11 +123,46 @@
       return "<span>" + l + "</span><b>" + v + "</b>" + (pct != null ? '<em' + (pct >= 50 ? ' class="hi"' : "") + ">" + pct + "% of " + fmt(lim) + " meal limit</em>" : "<em></em>");
     }).join("") + "</div>";
   }
+  function computeMeal(ids, a) {
+    const gi = id => GROUPS.findIndex(g => g.id === byId[id].group) * 1000 + FOODS.indexOf(byId[id]); // food-group order
+    const base = C.planMeal(profile, ids.filter(id => byId[id]).sort((x, y) => gi(x) - gi(y)).map(id => byId[id]));
+    return C.adjustMeal(profile, base, a || {});
+  }
+  // ---------- favorite meals ----------
+  function renderFavs() {
+    $("#favs").innerHTML = favs.length ? "<h3>Favorite meals</h3>" + favs.map(f => '<div class="fav"><div><b>' + esc(f.name) + "</b><small>" + esc(f.meal.filter(id => byId[id]).map(id => byId[id].name.split(",")[0]).join(", ")) + '</small></div><button type="button" class="ghost" data-fuse="' + esc(f.id) + '">Use</button><button type="button" class="solid" data-fate="' + esc(f.id) + '">I ate this</button><button type="button" class="x" data-fdel="' + esc(f.id) + '" aria-label="Remove favorite ' + esc(f.name) + '">×</button></div>').join("") + '<p class="hint" id="favMsg" role="status"></p>' : "";
+  }
+  $("#favSave").addEventListener("click", () => {
+    if (!meal.length) { $("#ateMsg").textContent = "Pick some foods first."; return; }
+    const f = $("#favForm"); f.hidden = false; f.name.value = ""; f.name.placeholder = meal.slice(0, 2).map(id => byId[id].name.split(",")[0]).join(" and "); f.name.focus();
+  });
+  $("#favCancel").addEventListener("click", () => { $("#favForm").hidden = true; });
+  $("#favForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target, name = (f.name.value.trim() || f.name.placeholder).slice(0, 50);
+    favs = favs.concat({ id: "f" + Date.now().toString(36), name, meal: meal.slice(), adj: Object.assign({}, adj) });
+    Store.set({ favs }); f.hidden = true; renderFavs();
+    $("#ateMsg").textContent = "Saved \"" + name + "\" to your favorite meals, at the top of the food list.";
+  });
+  $("#favs").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const id = b.dataset.fuse || b.dataset.fate || b.dataset.fdel, fav = favs.find(x => x.id === id); if (!fav) return;
+    if (b.dataset.fdel) { favs = favs.filter(x => x.id !== id); Store.set({ favs }); renderFavs(); return; }
+    if (b.dataset.fuse) {
+      isSample = false; meal = fav.meal.filter(x => byId[x]); adj = Object.assign({}, fav.adj || {}); loggedId = null; $("#ateMsg").textContent = "Loaded " + fav.name + ".";
+      Store.set({ meal, adj, loggedId }); renderChips(); renderMeal(); return;
+    }
+    const rows = computeMeal(fav.meal, fav.adj).rows.filter(r => r.d);
+    if (!rows.length) return;
+    const now = new Date();
+    log = log.concat({ id: "m" + now.getTime().toString(36), date: dayKey(now), time: pad(now.getHours()) + ":" + pad(now.getMinutes()), fav: fav.name, items: rows.map(C.logItem) });
+    saveLog(); renderLog(); renderMeal();
+    $("#favMsg").innerHTML = esc(fav.name) + ' logged for today. <a href="#log">See today\'s totals</a>';
+  });
+
   function renderMeal() {
     $("#sampleNote").hidden = !isSample;
-    const gi = id => GROUPS.findIndex(g => g.id === byId[id].group) * 1000 + FOODS.indexOf(byId[id]); // food-group order
-    const base = C.planMeal(profile, meal.slice().sort((a, b) => gi(a) - gi(b)).map(id => byId[id]));
-    const res = C.adjustMeal(profile, base, adj);
+    const res = computeMeal(meal, adj);
     lastRows = res.rows;
     drawPlate(res.rows);
     const pm = res.pm;
@@ -240,7 +276,7 @@
       const t = C.sumItems(m.items);
       const [hh, mm] = m.time.split(":").map(Number);
       const tm = ((hh + 11) % 12 + 1) + ":" + pad(mm) + (hh < 12 ? " AM" : " PM");
-      return '<li><div class="lmh"><b>' + esc(tm) + (m.snack ? '<span class="snacktag">snack</span>' : m.drink ? '<span class="snacktag">drink</span>' : "") + "</b><span>" + fmt(t.kcal) + ' cal</span><button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
+      return '<li><div class="lmh"><b>' + esc(tm) + (m.snack ? '<span class="snacktag">snack</span>' : m.drink ? '<span class="snacktag">drink</span>' : m.fav ? '<span class="snacktag">' + esc(m.fav) + "</span>" : "") + "</b><span>" + fmt(t.kcal) + ' cal</span><button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
         m.items.map(i => "<li>" + esc(i.big || "") + " · " + esc(i.name) + "</li>").join("") + "</ul></li>";
     }).join("") || '<li class="empty">Nothing logged for this day. On Build a meal, press "I ate this" after you eat.</li>';
     const day = C.sumItems(meals.flatMap(m => m.items));
@@ -917,13 +953,14 @@
     log = Array.isArray(s.log) ? s.log : [];
     loggedId = s.loggedId || null;
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
+    favs = Array.isArray(s.favs) ? s.favs.filter(x => x && x.id && Array.isArray(x.meal)) : [];
     snacks = cleanSnacks(s.snacks);
     bg = Array.isArray(s.bg) ? s.bg.filter(x => x && x.date && x.v > 0) : [];
     weights = Array.isArray(s.weights) ? s.weights.filter(w => w && w.date && w.lb > 0) : [];
     fillForm(); renderAll(); route();
   });
 
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderReport(); renderShop(); }
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderReport(); renderFavs(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }
