@@ -20,7 +20,7 @@
   const openNut = new Set(); // foods whose nutrient details are open on Build a meal
 
   // ---------- routing ----------
-  const VIEWS = ["meal", "log", "plan", "have", "facts", "shop", "recipes"];
+  const VIEWS = ["meal", "log", "progress", "plan", "have", "facts", "shop", "recipes"];
   let shop = Array.isArray(st.shop) ? st.shop.filter(x => x && x.id && x.name) : [];
   let tickMode = "have";
   let log = Array.isArray(st.log) ? st.log : [];
@@ -31,6 +31,7 @@
   ];
   const cleanSnacks = a => (Array.isArray(a) ? a.filter(x => x && x.id && x.name && x.qty > 0) : SNACK_SEED.slice());
   let snacks = cleanSnacks(st.snacks);
+  let weights = Array.isArray(st.weights) ? st.weights.filter(w => w && w.date && w.lb > 0) : [];
   let loggedId = st.loggedId || null; // the log entry made from the meal on screen, so it isn't counted twice
   function route() {
     st = Store.get();
@@ -324,6 +325,78 @@
   $("#dayNext").addEventListener("click", () => { logDay = shift(logDay, 1); renderLog(); });
   $("#dayToday").addEventListener("click", () => { logDay = dayKey(new Date()); renderLog(); });
 
+  // ---------- weight ----------
+  const wForm = $("#wForm");
+  const niceDate = (k, o) => fromKey(k).toLocaleDateString("en-US", o || { month: "short", day: "numeric" });
+  const r1 = n => Math.round(n * 10) / 10;
+  let wPts = [];
+  function renderWeight() {
+    if (!wForm.date.value) wForm.date.value = dayKey(new Date());
+    const w = weights.slice().sort((a, b) => a.date < b.date ? -1 : 1);
+    const goal = profile.goalLb;
+    if (!w.length) {
+      $("#wSummary").innerHTML = '<p class="hint">No weigh-ins yet. Your plan uses ' + fmt(profile.weightLb) + " lb from My plan. Save your first weigh-in to start the chart.</p>";
+      $("#wChart").innerHTML = ""; $("#wList").innerHTML = ""; wPts = []; return;
+    }
+    const first = w[0], last = w[w.length - 1];
+    const lost = first.lb - last.lb, toGo = Math.max(0, last.lb - goal);
+    const back = w.filter(x => x.date >= shift(last.date, -28) && x.date < last.date);
+    let rate = null;
+    if (back.length) { const a = back[0], days = (fromKey(last.date) - fromKey(a.date)) / 864e5; if (days >= 6) rate = (a.lb - last.lb) / days * 7; }
+    const next = shift(last.date, 7);
+    const stat = (l, v) => "<div><span>" + l + "</span><b>" + v + "</b></div>";
+    $("#wSummary").innerHTML = '<div class="wstats">' + stat("Now", r1(last.lb) + " lb") + stat("Lost so far", r1(lost) + " lb") + stat("To goal", r1(toGo) + " lb") +
+      (rate != null ? stat("Per week lately", (rate >= 0 ? "−" : "+") + C.frac(Math.round(Math.abs(rate) * 4) / 4) + " lb") : "") + "</div>" +
+      '<p class="hint">Next weigh-in: ' + niceDate(next, { weekday: "long", month: "short", day: "numeric" }) + ". Your plan uses " + fmt(profile.weightLb) + " lb.</p>";
+    // chart: one line, goal as a dashed reference line
+    const W = 640, H = 260, L = 48, R = 16, T = 16, B = 30;
+    const t0 = fromKey(first.date).getTime(), t1 = Math.max(fromKey(last.date).getTime(), t0 + 7 * 864e5);
+    const lo = Math.floor((Math.min(goal, ...w.map(x => x.lb)) - 5) / 10) * 10, hi = Math.ceil((Math.max(...w.map(x => x.lb)) + 5) / 10) * 10;
+    const X = d => L + (fromKey(d).getTime() - t0) / (t1 - t0) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    const stepV = Math.max(10, Math.ceil((hi - lo) / 5 / 10) * 10);
+    let g = "";
+    for (let v = Math.ceil(lo / stepV) * stepV; v <= hi; v += stepV) g += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text class="ax" x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + "</text>";
+    g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(goal) + '" y2="' + Y(goal) + '" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 5"/><text class="ax" x="' + (W - R) + '" y="' + (Y(goal) - 6) + '" text-anchor="end">Goal ' + fmt(goal) + " lb</text>";
+    g += '<text class="ax" x="' + L + '" y="' + (H - 8) + '">' + niceDate(first.date) + '</text><text class="ax" x="' + (W - R) + '" y="' + (H - 8) + '" text-anchor="end">' + niceDate(last.date) + "</text>";
+    wPts = w.map(x => ({ x: X(x.date), y: Y(x.lb), d: x }));
+    if (wPts.length > 1) g += '<polyline fill="none" stroke="var(--on)" stroke-width="2" stroke-linejoin="round" points="' + wPts.map(p => p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ") + '"/>';
+    g += wPts.map(p => '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4.5" fill="var(--on)" stroke="var(--card)" stroke-width="2"/>').join("");
+    g += '<circle id="wHi" r="7" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/>';
+    const svg = $("#wChart"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.innerHTML = g;
+    svg.setAttribute("aria-label", "Weight from " + fmt(first.lb) + " lb on " + niceDate(first.date) + " to " + fmt(last.lb) + " lb on " + niceDate(last.date) + ". Goal " + fmt(goal) + " lb.");
+    $("#wList").innerHTML = w.slice().reverse().map(x => "<li><span>" + niceDate(x.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + "</span><b>" + r1(x.lb) + ' lb</b><button type="button" class="reset" data-wdel="' + x.date + '">Delete</button></li>').join("");
+  }
+  $("#wChart").addEventListener("pointermove", e => {
+    if (!wPts.length) return;
+    const r = e.currentTarget.getBoundingClientRect(), sx = (e.clientX - r.left) * (640 / r.width);
+    const p = wPts.reduce((a, b) => Math.abs(b.x - sx) < Math.abs(a.x - sx) ? b : a);
+    const hiC = $("#wHi"); hiC.setAttribute("cx", p.x); hiC.setAttribute("cy", p.y); hiC.setAttribute("visibility", "visible");
+    const tip = $("#wTip"); tip.hidden = false; tip.textContent = niceDate(p.d.date) + ": " + r1(p.d.lb) + " lb";
+    tip.style.left = (p.x * r.width / 640) + "px"; tip.style.top = (p.y * r.width / 640) + "px";
+  });
+  $("#wChart").addEventListener("pointerleave", () => { $("#wTip").hidden = true; const h = $("#wHi"); if (h) h.setAttribute("visibility", "hidden"); });
+  function useLatestWeight() {
+    const last = weights.slice().sort((a, b) => a.date < b.date ? -1 : 1).pop();
+    if (last && Math.abs(last.lb - profile.weightLb) > 0.01) { profile = C.normalize(Object.assign({}, profile, { weightLb: last.lb })); return true; }
+    return false;
+  }
+  wForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const lb = parseFloat(wForm.lb.value.replace(",", ".")), date = wForm.date.value;
+    if (!(lb >= 80 && lb <= 900) || !date) { $("#wMsg").textContent = "Type your weight in pounds, like 352.5."; return; }
+    weights = weights.filter(x => x.date !== date).concat({ date, lb: r1(lb) });
+    const changed = useLatestWeight();
+    Store.set(changed ? { weights, profile } : { weights });
+    wForm.lb.value = "";
+    $("#wMsg").textContent = "Saved " + r1(lb) + " lb for " + niceDate(date) + "." + (changed ? " Your calories and portions now use this weight." : "");
+    fillForm(); renderAll();
+  });
+  $("#wList").addEventListener("click", e => {
+    const b = e.target.closest("[data-wdel]"); if (!b) return;
+    weights = weights.filter(x => x.date !== b.dataset.wdel);
+    const changed = useLatestWeight(); Store.set(changed ? { weights, profile } : { weights }); fillForm(); renderAll();
+  });
+
   // ---------- my plan ----------
   const LIMITS = ["sweetWeek", "nutsWeek", "fatTsp", "fatG", "satG", "dairyDay", "juiceCup", "coffeeCup"];
   const form = $("#profile");
@@ -404,7 +477,7 @@
   form.addEventListener("input", () => {
     profile = C.normalize(readForm());
     Store.set({ profile });
-    renderPlan(); renderMeal(); renderChips(); renderHave(); renderLog(); renderFacts();
+    renderPlan(); renderMeal(); renderChips(); renderHave(); renderLog(); renderFacts(); renderWeight();
   });
   form.addEventListener("submit", e => e.preventDefault());
   // when a box loses focus, show the value the app really uses (numbers out of range are clamped)
@@ -669,10 +742,11 @@
     loggedId = s.loggedId || null;
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
     snacks = cleanSnacks(s.snacks);
+    weights = Array.isArray(s.weights) ? s.weights.filter(w => w && w.date && w.lb > 0) : [];
     fillForm(); renderAll(); route();
   });
 
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderShop(); }
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }
