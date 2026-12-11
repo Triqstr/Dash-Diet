@@ -10,8 +10,8 @@
   };
 
   const DEFAULT_PROFILE = {
-    sex: "male", age: 55, heightFt: 5, heightIn: 9, weightLb: 360, goalLb: 200,
-    activity: "sedentary", pace: 1.5, meals: 2, kidney: true, carbCap: 60, sodiumCap: 2300, meatOz: 6,
+    sex: "male", age: 45, heightFt: 5, heightIn: 8, weightLb: 200, goalLb: 170,
+    activity: "sedentary", pace: 1, meals: 3, kidney: true, carbCap: 60, sodiumCap: 2300, meatOz: 6,
   };
 
   // DASH servings per day by calorie level (NHLBI tables; middle of each range).
@@ -33,13 +33,13 @@
 
   function normalize(p) {
     const q = Object.assign({}, DEFAULT_PROFILE, p || {});
-    q.age = Math.min(100, Math.max(18, num(q.age, 55)));
+    q.age = Math.min(100, Math.max(18, num(q.age, 45)));
     q.heightFt = Math.min(8, Math.max(3, num(q.heightFt, 5)));
-    q.heightIn = Math.min(11.9, Math.max(0, num(q.heightIn, 9)));
-    q.weightLb = Math.min(900, Math.max(80, num(q.weightLb, 360)));
+    q.heightIn = Math.min(11.9, Math.max(0, num(q.heightIn, 8)));
+    q.weightLb = Math.min(900, Math.max(80, num(q.weightLb, 200)));
     q.goalLb = Math.min(q.weightLb, Math.max(80, num(q.goalLb, q.weightLb)));
-    q.pace = Math.min(2, Math.max(0, num(q.pace, 1.5)));
-    q.meals = Math.min(4, Math.max(1, Math.round(num(q.meals, 2))));
+    q.pace = Math.min(2, Math.max(0, num(q.pace, 1)));
+    q.meals = Math.min(4, Math.max(1, Math.round(num(q.meals, 3))));
     q.carbCap = Math.min(150, Math.max(30, num(q.carbCap, 60)));
     q.sodiumCap = Math.min(3000, Math.max(1000, num(q.sodiumCap, 2300)));
     q.meatOz = Math.min(12, Math.max(0, num(q.meatOz, 6)));

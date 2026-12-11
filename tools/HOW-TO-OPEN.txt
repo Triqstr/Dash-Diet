@@ -29,6 +29,9 @@ Good to know
    - Your profile, grocery ticks and current meal are saved in this browser
      on this PC. Keep the file in the same folder and use the same browser,
      or the app will start fresh.
-   - It is separate from the copy inside Claude: settings you saved there
-     do not carry over, so enter your weight, height and limits once here.
+   - The first time you open it, go to "My plan" and enter your own age,
+     height, weight, goal and limits. The numbers shown at first are only
+     examples.
+   - On a Mac or Linux PC it works the same way: unzip, then open the
+     .html file in your browser.
    - Not medical advice. Check your numbers with your doctor or dietitian.
