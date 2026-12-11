@@ -11,7 +11,7 @@
 
   const DEFAULT_PROFILE = {
     sex: "male", age: 45, heightFt: 5, heightIn: 8, weightLb: 200, goalLb: 170,
-    activity: "sedentary", pace: 1, meals: 3, kidney: true, carbCap: 60, sodiumCap: 2300, meatOz: 6,
+    activity: "sedentary", pace: 1, meals: 3, kidney: true, carbCap: 60, sodiumCap: 2300, potCap: 2000, meatOz: 6,
   };
 
   // DASH servings per day by calorie level (NHLBI tables; middle of each range).
@@ -42,6 +42,7 @@
     q.meals = Math.min(4, Math.max(1, Math.round(num(q.meals, 3))));
     q.carbCap = Math.min(150, Math.max(30, num(q.carbCap, 60)));
     q.sodiumCap = Math.min(3000, Math.max(1000, num(q.sodiumCap, 2300)));
+    q.potCap = Math.min(6000, Math.max(500, num(q.potCap, 2000)));
     q.meatOz = Math.min(12, Math.max(0, num(q.meatOz, 6)));
     if (!ACTIVITY[q.activity]) q.activity = "sedentary";
     q.sex = q.sex === "female" ? "female" : "male";
@@ -95,7 +96,7 @@
       const weekly = k === "nuts" || k === "sweet";
       m[k] = weekly ? day[k] / 7 / p.meals : day[k] / p.meals;
     });
-    return { cal: c, day, meal: m, kcal: c.target / p.meals, carbCap: p.kidney ? p.carbCap : null, sodium: p.sodiumCap / p.meals };
+    return { cal: c, day, meal: m, kcal: c.target / p.meals, carbCap: p.kidney ? p.carbCap : null, sodium: p.sodiumCap / p.meals, potassium: p.potCap / p.meals };
   }
 
   // ---- rounding and wording -------------------------------------------------
@@ -162,6 +163,8 @@
   }
 
   const CARB_GROUPS = ["grain", "starch", "fruit", "nuts"];
+  // nutrients for a number of servings (k = potassium mg; unknown counts as 0)
+  function nut(food, serv) { return { kcal: serv * food.kcal, carb: serv * food.carb, na: serv * food.na, k: serv * (+food.k || 0) }; }
 
   // selected: array of food objects. Returns the portions for one meal.
   function planMeal(p, selected) {
@@ -216,10 +219,10 @@
 
     // round to real-world amounts, then add up what was actually served
     const out = rows.map(r => {
-      if (r.serv <= 0.01) return { food: r.food, serv: 0, skip: r.skip || "No room left in this group for this meal.", d: null, kcal: 0, carb: 0, na: 0 };
+      if (r.serv <= 0.01) return { food: r.food, serv: 0, skip: r.skip || "No room left in this group for this meal.", d: null, kcal: 0, carb: 0, na: 0, k: 0 };
       const d = describe(r.food, r.serv * r.food.qty);
       const serv = d.amount / r.food.qty;
-      return { food: r.food, serv, skip: "", d, kcal: serv * r.food.kcal, carb: serv * r.food.carb, na: serv * r.food.na };
+      return { food: r.food, serv, skip: "", d, ...nut(r.food, serv) };
     });
     // rounding up can push carbs over the cap: step the biggest grain/fruit down until it fits
     for (let guard = 0; pm.carbCap && guard < 20; guard++) {
@@ -231,9 +234,22 @@
       if (amt <= 0) break;
       const d = describe(big.food, amt), serv = d.amount / big.food.qty;
       if (d.amount >= big.d.amount) break;
-      Object.assign(big, { d, serv, kcal: serv * big.food.kcal, carb: serv * big.food.carb, na: serv * big.food.na });
+      Object.assign(big, { d, serv, ...nut(big.food, serv) });
     }
-    const tot = out.reduce((s, r) => ({ kcal: s.kcal + r.kcal, carb: s.carb + r.carb, na: s.na + r.na }), { kcal: 0, carb: 0, na: 0 });
+    // keep the suggestion under the potassium share: step the highest-potassium food (not meat) down
+    let kTrim = false;
+    for (let guard = 0; guard < 30; guard++) {
+      if (out.reduce((s, r) => s + r.k, 0) <= pm.potassium + 1) break;
+      const big = out.filter(r => r.d && r.food.group !== "meat" && r.k > 0).sort((x, y) => y.k - x.k)[0];
+      if (!big) break;
+      const amt = big.d.amount - step(big.food);
+      if (amt <= 0) { Object.assign(big, { d: null, serv: 0, skip: "Left out to stay under your potassium limit.", kcal: 0, carb: 0, na: 0, k: 0 }); kTrim = true; continue; }
+      const d = describe(big.food, amt), serv = d.amount / big.food.qty;
+      if (d.amount >= big.d.amount) break;
+      Object.assign(big, { d, serv }, nut(big.food, serv)); kTrim = true;
+    }
+    if (kTrim) notes.push("Trimmed some foods so this meal stays under " + Math.round(pm.potassium) + " mg of potassium.");
+    const tot = out.reduce((s, r) => ({ kcal: s.kcal + r.kcal, carb: s.carb + r.carb, na: s.na + r.na, k: s.k + r.k }), { kcal: 0, carb: 0, na: 0, k: 0 });
 
     const room = [];
     [["veg", "vegetable"], ["fruit", "fruit"], ["dairy", "dairy"], ["meat", "protein"], ["grain", "grain"]].forEach(([g, w]) => {
@@ -283,15 +299,16 @@
     const rows = res.rows.map(r => {
       if (!(r.food.id in adj)) return r;
       const amt = Math.max(0, +adj[r.food.id] || 0);
-      if (amt <= 0) return { food: r.food, serv: 0, skip: "Set to none. Tap + to add some.", d: null, kcal: 0, carb: 0, na: 0, adjusted: true };
+      if (amt <= 0) return { food: r.food, serv: 0, skip: "Set to none. Tap + to add some.", d: null, kcal: 0, carb: 0, na: 0, k: 0, adjusted: true };
       const d = describe(r.food, amt), serv = d.amount / r.food.qty;
-      return { food: r.food, serv, skip: "", d, kcal: serv * r.food.kcal, carb: serv * r.food.carb, na: serv * r.food.na, adjusted: true };
+      return { food: r.food, serv, skip: "", d, ...nut(r.food, serv), adjusted: true };
     });
-    const tot = rows.reduce((s, r) => ({ kcal: s.kcal + r.kcal, carb: s.carb + r.carb, na: s.na + r.na }), { kcal: 0, carb: 0, na: 0 });
+    const tot = rows.reduce((s, r) => ({ kcal: s.kcal + r.kcal, carb: s.carb + r.carb, na: s.na + r.na, k: s.k + r.k }), { kcal: 0, carb: 0, na: 0, k: 0 });
     const meatOz = rows.filter(r => r.food.group === "meat").reduce((s, r) => s + r.serv, 0);
     if (meatOz > pm.meal.meat + 0.01) warn.push("Meat is " + meatOz + " oz, over your " + (Math.round(pm.meal.meat * 10) / 10) + " oz for this meal (" + p.meatOz + " oz a day).");
     if (pm.carbCap && tot.carb > pm.carbCap + 0.5) warn.push("Carbs are " + Math.round(tot.carb) + " g, over your " + pm.carbCap + " g limit for a meal.");
     rows.forEach(r => { if ((p.kidney || r.food.mine) && r.food.maxMeal && r.serv > r.food.maxMeal + 0.01) warn.push(r.food.name + ": " + (r.food.mine ? "your limit is " : "keep to ") + frac(r.food.maxMeal * r.food.qty) + " " + r.food.unit + " a meal" + (r.food.id === "tomato" || r.food.id === "raisins" || r.food.id === "potato" ? " (potassium)" : "") + "."); });
+    if (tot.k > pm.potassium + 1) warn.push("Potassium is about " + Math.round(tot.k) + " mg, over your " + Math.round(pm.potassium) + " mg for this meal (" + p.potCap + " mg a day).");
     if (tot.na > pm.sodium) warn.push("Sodium is about " + Math.round(tot.na) + " mg, over your " + Math.round(pm.sodium) + " mg for this meal.");
     return { rows, tot, pm, warn, room: res.room, notes: Object.keys(adj).length ? [] : res.notes };
   }

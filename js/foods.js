@@ -173,3 +173,26 @@ window.RECIPES = [
   { id: "oatmeal_bowl", name: "Apple cinnamon oatmeal with raisins", foods: ["oatmeal", "apple", "raisins", "milk"], extras: "cinnamon, nutmeg",
     steps: ["Cook oats in water.", "Stir in diced apple, raisins and cinnamon for the last 2 minutes.", "Pour milk over the top."] },
 ];
+
+// Potassium, mg per serving above (approximate USDA FoodData Central values,
+// rounded). Meat is per ounce. Potato is after double-boiling.
+(function () {
+  const K = {
+    chicken: 73, chicken_thigh: 70, turkey: 80, ground_turkey: 75, beef: 105, ground_beef: 95, pork: 110, lamb: 90, veal: 100,
+    game: 110, duck: 85, white_fish: 70, salmon: 125, shrimp: 60, tuna: 67, canned_salmon: 93, eggs: 69, egg_whites: 108, tofu: 75,
+    green_beans: 91, broccoli: 144, cabbage: 147, carrots: 183, cauliflower: 88, celery: 131, cucumber: 76, eggplant: 61, lettuce: 116,
+    arugula: 74, spinach: 167, kale: 85, mushrooms: 111, onion: 117, peppers: 157, zucchini: 165, yellow_squash: 173, spaghetti_squash: 91,
+    asparagus: 202, okra: 108, radish: 135, snow_peas: 192, peas: 217, bean_sprouts: 77, leeks: 46, beets: 126, water_chestnuts: 83,
+    pumpkin: 252, tomato: 213,
+    ww_bread: 81, multigrain_bread: 70, dinner_roll: 35, bagel: 25, rice: 40, pasta: 32, barley: 73, couscous: 45, rice_noodles: 4,
+    oatmeal: 82, corn_tortilla: 40, corn: 160, potato: 150,
+    apple: 150, applesauce: 92, blueberries: 57, strawberries: 127, raspberries: 93, blackberries: 117, grapes: 145, cherries: 150,
+    peach: 160, pear: 103, pineapple: 90, watermelon: 85, plum: 104, tangerine: 146, grapefruit: 166, fruit_cocktail: 115,
+    raisins: 135, apple_juice: 100, banana: 211, orange: 237,
+    milk: 190, yogurt: 286, greek_yogurt: 160, cheese: 25,
+    olive_oil: 0, margarine: 1, mayo: 3, dressing: 20,
+    peanut_butter: 200, almonds: 330, beans: 360,
+    jam: 10, sorbet: 50, gelatin: 0,
+  };
+  window.FOODS.forEach(f => { f.k = K[f.id] != null ? K[f.id] : 0; });
+})();
