@@ -1,0 +1,174 @@
+// Food list for the DASH portion helper.
+// Foods come from the BC Renal "Diabetes Kidney-Friendly Grocery List" (2012)
+// plus a few common DASH foods. Nutrition numbers are approximate USDA averages
+// per serving, rounded. They are estimates, not label values.
+//
+// Fields:
+//   id, name, group (grain | starch | veg | fruit | dairy | meat | nuts | fat | sweet)
+//   qty + unit : one serving (unit: cup, slice, piece, oz, egg, tsp, tbsp, item)
+//   kcal, carb (g), na (sodium mg) : per serving
+//   measure : how to picture the amount (deck, checkbook, fist, dice ...)
+//   kidney  : "ok" | "limit" | "avoid"  (from the grocery list)
+//   maxMeal : most servings in one meal (kidney list caps), optional
+//   note    : shown under the food
+
+window.GROUPS = [
+  { id: "meat",  label: "Meat, fish, eggs", short: "Protein" },
+  { id: "veg",   label: "Vegetables", short: "Veg" },
+  { id: "grain", label: "Grains", short: "Grains" },
+  { id: "starch",label: "Starchy vegetables", short: "Starchy" },
+  { id: "fruit", label: "Fruit", short: "Fruit" },
+  { id: "dairy", label: "Dairy", short: "Dairy" },
+  { id: "fat",   label: "Fats and oils", short: "Fats" },
+  { id: "nuts",  label: "Nuts, seeds, beans", short: "Nuts/beans" },
+  { id: "sweet", label: "Sweets", short: "Sweets" },
+];
+
+window.FOODS = [
+  // Meat, fish, eggs: serving = 1 oz cooked. Shown by size, not weight.
+  { id: "chicken", name: "Chicken breast, skinless", group: "meat", qty: 1, unit: "oz", kcal: 47, carb: 0, na: 21, measure: "deck", kidney: "ok", note: "Buy plain, not \"seasoned\" (added phosphorus and salt)." },
+  { id: "chicken_thigh", name: "Chicken thigh, skinless", group: "meat", qty: 1, unit: "oz", kcal: 55, carb: 0, na: 30, measure: "deck", kidney: "ok" },
+  { id: "turkey", name: "Turkey breast", group: "meat", qty: 1, unit: "oz", kcal: 45, carb: 0, na: 20, measure: "deck", kidney: "ok" },
+  { id: "ground_turkey", name: "Ground turkey, lean", group: "meat", qty: 1, unit: "oz", kcal: 55, carb: 0, na: 25, measure: "patty", kidney: "ok" },
+  { id: "beef", name: "Beef, lean steak (sirloin)", group: "meat", qty: 1, unit: "oz", kcal: 53, carb: 0, na: 18, measure: "deck", kidney: "ok" },
+  { id: "ground_beef", name: "Ground beef, 90% lean", group: "meat", qty: 1, unit: "oz", kcal: 62, carb: 0, na: 22, measure: "patty", kidney: "ok" },
+  { id: "pork", name: "Pork loin or chop", group: "meat", qty: 1, unit: "oz", kcal: 55, carb: 0, na: 16, measure: "deck", kidney: "ok" },
+  { id: "lamb", name: "Lamb, lean", group: "meat", qty: 1, unit: "oz", kcal: 58, carb: 0, na: 22, measure: "deck", kidney: "ok" },
+  { id: "veal", name: "Veal", group: "meat", qty: 1, unit: "oz", kcal: 50, carb: 0, na: 25, measure: "deck", kidney: "ok" },
+  { id: "game", name: "Game meat (venison)", group: "meat", qty: 1, unit: "oz", kcal: 45, carb: 0, na: 15, measure: "deck", kidney: "ok" },
+  { id: "duck", name: "Duck, skinless", group: "meat", qty: 1, unit: "oz", kcal: 57, carb: 0, na: 30, measure: "deck", kidney: "ok" },
+  { id: "white_fish", name: "White fish (cod, tilapia, sole)", group: "meat", qty: 1, unit: "oz", kcal: 30, carb: 0, na: 25, measure: "checkbook", kidney: "ok", note: "Fresh is best. Some frozen fish has added phosphorus." },
+  { id: "salmon", name: "Salmon, fresh", group: "meat", qty: 1, unit: "oz", kcal: 58, carb: 0, na: 18, measure: "checkbook", kidney: "ok" },
+  { id: "shrimp", name: "Shrimp", group: "meat", qty: 1, unit: "oz", kcal: 28, carb: 0, na: 95, measure: "shrimp", kidney: "ok", note: "Check frozen shrimp for added phosphorus and salt." },
+  { id: "tuna", name: "Tuna, low-sodium canned", group: "meat", qty: 1, unit: "oz", kcal: 33, carb: 0, na: 30, measure: "can", kidney: "ok" },
+  { id: "canned_salmon", name: "Salmon, no-salt-added canned", group: "meat", qty: 1, unit: "oz", kcal: 40, carb: 0, na: 25, measure: "can", kidney: "ok", note: "Leave out the bones (high in phosphorus)." },
+  { id: "eggs", name: "Eggs", group: "meat", qty: 1, unit: "egg", kcal: 72, carb: 0.4, na: 71, measure: "egg", kidney: "ok" },
+  { id: "egg_whites", name: "Egg whites", group: "meat", qty: 1, unit: "egg", kcal: 34, carb: 0.5, na: 110, measure: "whites", kidney: "ok", note: "Low in phosphorus. 2 whites count as 1 oz." },
+  { id: "tofu", name: "Tofu, firm", group: "meat", qty: 0.25, unit: "cup", kcal: 45, carb: 1, na: 5, measure: "cup", kidney: "ok" },
+
+  // Vegetables: serving = 1/2 cup cooked or cut up, 1 cup raw leafy.
+  { id: "green_beans", name: "Green beans", group: "veg", qty: 0.5, unit: "cup", kcal: 22, carb: 5, na: 3, measure: "cup", kidney: "ok" },
+  { id: "broccoli", name: "Broccoli", group: "veg", qty: 0.5, unit: "cup", kcal: 15, carb: 3, na: 15, measure: "cup", kidney: "limit", maxMeal: 1, note: "Grocery list limit: 1/2 cup raw or 1/3 cup cooked." },
+  { id: "cabbage", name: "Cabbage (green, red, napa)", group: "veg", qty: 0.5, unit: "cup", kcal: 17, carb: 4, na: 6, measure: "cup", kidney: "ok" },
+  { id: "carrots", name: "Carrots", group: "veg", qty: 0.5, unit: "cup", kcal: 27, carb: 6, na: 45, measure: "cup", kidney: "ok" },
+  { id: "cauliflower", name: "Cauliflower", group: "veg", qty: 0.5, unit: "cup", kcal: 14, carb: 3, na: 9, measure: "cup", kidney: "ok" },
+  { id: "celery", name: "Celery, fresh", group: "veg", qty: 0.5, unit: "cup", kcal: 8, carb: 2, na: 40, measure: "cup", kidney: "ok" },
+  { id: "cucumber", name: "Cucumber", group: "veg", qty: 0.5, unit: "cup", kcal: 8, carb: 2, na: 1, measure: "cup", kidney: "ok" },
+  { id: "eggplant", name: "Eggplant", group: "veg", qty: 0.5, unit: "cup", kcal: 17, carb: 4, na: 1, measure: "cup", kidney: "ok" },
+  { id: "lettuce", name: "Lettuce (romaine, leaf, iceberg)", group: "veg", qty: 1, unit: "cup", kcal: 8, carb: 2, na: 4, measure: "cup", kidney: "ok" },
+  { id: "arugula", name: "Arugula, raw", group: "veg", qty: 1, unit: "cup", kcal: 5, carb: 1, na: 5, measure: "cup", kidney: "ok" },
+  { id: "spinach", name: "Spinach, raw", group: "veg", qty: 1, unit: "cup", kcal: 7, carb: 1, na: 24, measure: "cup", kidney: "ok", note: "Raw only on the grocery list." },
+  { id: "kale", name: "Kale, cooked", group: "veg", qty: 0.5, unit: "cup", kcal: 18, carb: 4, na: 15, measure: "cup", kidney: "ok" },
+  { id: "mushrooms", name: "Mushrooms, fresh", group: "veg", qty: 0.5, unit: "cup", kcal: 8, carb: 1.5, na: 2, measure: "cup", kidney: "ok" },
+  { id: "onion", name: "Onions", group: "veg", qty: 0.5, unit: "cup", kcal: 32, carb: 7, na: 3, measure: "cup", kidney: "ok" },
+  { id: "peppers", name: "Bell peppers", group: "veg", qty: 0.5, unit: "cup", kcal: 15, carb: 3.5, na: 2, measure: "cup", kidney: "ok" },
+  { id: "zucchini", name: "Zucchini", group: "veg", qty: 0.5, unit: "cup", kcal: 10, carb: 2, na: 5, measure: "cup", kidney: "ok" },
+  { id: "yellow_squash", name: "Yellow squash, cooked", group: "veg", qty: 0.5, unit: "cup", kcal: 18, carb: 4, na: 1, measure: "cup", kidney: "ok" },
+  { id: "spaghetti_squash", name: "Spaghetti squash, cooked", group: "veg", qty: 0.5, unit: "cup", kcal: 21, carb: 5, na: 14, measure: "cup", kidney: "ok" },
+  { id: "asparagus", name: "Asparagus, cooked", group: "veg", qty: 0.5, unit: "cup", kcal: 20, carb: 4, na: 13, measure: "cup", kidney: "ok" },
+  { id: "okra", name: "Okra", group: "veg", qty: 0.5, unit: "cup", kcal: 18, carb: 4, na: 5, measure: "cup", kidney: "ok" },
+  { id: "radish", name: "Radishes", group: "veg", qty: 0.5, unit: "cup", kcal: 9, carb: 2, na: 23, measure: "cup", kidney: "ok" },
+  { id: "snow_peas", name: "Snow peas", group: "veg", qty: 0.5, unit: "cup", kcal: 34, carb: 6, na: 3, measure: "cup", kidney: "ok" },
+  { id: "peas", name: "Green peas", group: "veg", qty: 0.5, unit: "cup", kcal: 62, carb: 11, na: 3, measure: "cup", kidney: "ok" },
+  { id: "bean_sprouts", name: "Bean sprouts", group: "veg", qty: 0.5, unit: "cup", kcal: 16, carb: 3, na: 3, measure: "cup", kidney: "ok" },
+  { id: "leeks", name: "Leeks", group: "veg", qty: 0.5, unit: "cup", kcal: 16, carb: 4, na: 5, measure: "cup", kidney: "ok" },
+  { id: "beets", name: "Beets, canned (not pickled)", group: "veg", qty: 0.5, unit: "cup", kcal: 26, carb: 6, na: 165, measure: "cup", kidney: "ok" },
+  { id: "water_chestnuts", name: "Water chestnuts, canned", group: "veg", qty: 0.5, unit: "cup", kcal: 35, carb: 9, na: 6, measure: "cup", kidney: "ok" },
+  { id: "pumpkin", name: "Pumpkin, canned", group: "veg", qty: 0.5, unit: "cup", kcal: 42, carb: 10, na: 6, measure: "cup", kidney: "ok" },
+  { id: "tomato", name: "Tomatoes", group: "veg", qty: 0.5, unit: "cup", kcal: 16, carb: 3.5, na: 5, measure: "cup", kidney: "avoid", note: "Not on the kidney-friendly list (high in potassium)." },
+
+  // Grains: serving = 1 slice bread or 1/2 cup cooked.
+  { id: "ww_bread", name: "Whole wheat bread", group: "grain", qty: 1, unit: "slice", kcal: 80, carb: 14, na: 140, measure: "slice", kidney: "ok" },
+  { id: "multigrain_bread", name: "Multigrain bread", group: "grain", qty: 1, unit: "slice", kcal: 75, carb: 13, na: 130, measure: "slice", kidney: "ok" },
+  { id: "dinner_roll", name: "Dinner roll or baguette", group: "grain", qty: 1, unit: "piece", kcal: 85, carb: 15, na: 150, measure: "roll", kidney: "ok" },
+  { id: "bagel", name: "Bagel", group: "grain", qty: 0.25, unit: "piece", kcal: 70, carb: 14, na: 110, measure: "bagel", kidney: "ok", note: "A whole bagel is about 4 grain servings." },
+  { id: "rice", name: "Rice, white or brown", group: "grain", qty: 0.5, unit: "cup", kcal: 108, carb: 22, na: 1, measure: "cup", kidney: "ok" },
+  { id: "pasta", name: "Pasta, plain", group: "grain", qty: 0.5, unit: "cup", kcal: 100, carb: 20, na: 1, measure: "cup", kidney: "ok", note: "Avoid seasoned packaged mixes." },
+  { id: "barley", name: "Barley", group: "grain", qty: 0.5, unit: "cup", kcal: 97, carb: 22, na: 2, measure: "cup", kidney: "ok" },
+  { id: "couscous", name: "Couscous", group: "grain", qty: 0.5, unit: "cup", kcal: 88, carb: 18, na: 4, measure: "cup", kidney: "ok" },
+  { id: "rice_noodles", name: "Rice noodles", group: "grain", qty: 0.5, unit: "cup", kcal: 95, carb: 21, na: 17, measure: "cup", kidney: "ok" },
+  { id: "oatmeal", name: "Oatmeal, cooked", group: "grain", qty: 0.5, unit: "cup", kcal: 83, carb: 14, na: 5, measure: "cup", kidney: "ok" },
+  { id: "corn_tortilla", name: "Corn tortilla, 6 inch", group: "grain", qty: 1, unit: "piece", kcal: 52, carb: 11, na: 10, measure: "tortilla", kidney: "ok" },
+
+  // Starchy vegetables count against the grain servings (they carry as many carbs).
+  { id: "corn", name: "Corn (fresh, frozen, no-salt canned)", group: "starch", qty: 0.5, unit: "cup", kcal: 70, carb: 15, na: 5, measure: "cup", kidney: "ok" },
+  { id: "potato", name: "Potato, double-boiled", group: "starch", qty: 0.5, unit: "cup", kcal: 68, carb: 15, na: 5, measure: "cup", kidney: "limit", maxMeal: 1, note: "Double-boil to lower potassium. Keep to 1/2 cup." },
+
+  // Fruit: serving = 1 medium or 1/2 cup.
+  { id: "apple", name: "Apple, with skin", group: "fruit", qty: 1, unit: "piece", kcal: 77, carb: 21, na: 1, measure: "small", kidney: "ok" },
+  { id: "applesauce", name: "Applesauce, unsweetened", group: "fruit", qty: 0.5, unit: "cup", kcal: 51, carb: 14, na: 2, measure: "cup", kidney: "ok" },
+  { id: "blueberries", name: "Blueberries", group: "fruit", qty: 0.5, unit: "cup", kcal: 42, carb: 11, na: 1, measure: "cup", kidney: "ok" },
+  { id: "strawberries", name: "Strawberries", group: "fruit", qty: 0.5, unit: "cup", kcal: 27, carb: 6.5, na: 1, measure: "cup", kidney: "ok" },
+  { id: "raspberries", name: "Raspberries", group: "fruit", qty: 0.5, unit: "cup", kcal: 32, carb: 7, na: 1, measure: "cup", kidney: "ok" },
+  { id: "blackberries", name: "Blackberries", group: "fruit", qty: 0.5, unit: "cup", kcal: 31, carb: 7, na: 1, measure: "cup", kidney: "ok" },
+  { id: "grapes", name: "Grapes", group: "fruit", qty: 15, unit: "item", kcal: 52, carb: 14, na: 2, measure: "count", kidney: "ok" },
+  { id: "cherries", name: "Cherries", group: "fruit", qty: 10, unit: "item", kcal: 51, carb: 13, na: 0, measure: "count", kidney: "ok" },
+  { id: "peach", name: "Peach", group: "fruit", qty: 1, unit: "piece", kcal: 59, carb: 14, na: 0, measure: "medium", kidney: "ok" },
+  { id: "pear", name: "Pear", group: "fruit", qty: 0.5, unit: "piece", kcal: 51, carb: 14, na: 1, measure: "medium", kidney: "ok" },
+  { id: "pineapple", name: "Pineapple", group: "fruit", qty: 0.5, unit: "cup", kcal: 41, carb: 11, na: 1, measure: "cup", kidney: "ok" },
+  { id: "watermelon", name: "Watermelon", group: "fruit", qty: 0.5, unit: "cup", kcal: 23, carb: 6, na: 1, measure: "cup", kidney: "ok" },
+  { id: "plum", name: "Plum", group: "fruit", qty: 1, unit: "piece", kcal: 30, carb: 7.5, na: 0, measure: "medium", kidney: "ok" },
+  { id: "tangerine", name: "Tangerine or mandarin", group: "fruit", qty: 1, unit: "piece", kcal: 47, carb: 12, na: 2, measure: "medium", kidney: "ok" },
+  { id: "grapefruit", name: "Grapefruit", group: "fruit", qty: 0.5, unit: "piece", kcal: 52, carb: 13, na: 0, measure: "medium", kidney: "ok", note: "Some medicines must not be taken with grapefruit. Ask your pharmacist." },
+  { id: "fruit_cocktail", name: "Fruit cocktail in juice, drained", group: "fruit", qty: 0.5, unit: "cup", kcal: 55, carb: 14, na: 5, measure: "cup", kidney: "ok" },
+  { id: "apple_juice", name: "Apple or cranberry juice", group: "fruit", qty: 0.5, unit: "cup", kcal: 60, carb: 15, na: 5, measure: "cup", kidney: "limit", maxMeal: 1, note: "No more than 1/2 cup of juice a day." },
+  { id: "banana", name: "Banana", group: "fruit", qty: 0.5, unit: "piece", kcal: 53, carb: 14, na: 1, measure: "medium", kidney: "avoid", note: "Not on the kidney-friendly list (high in potassium)." },
+  { id: "orange", name: "Orange", group: "fruit", qty: 1, unit: "piece", kcal: 62, carb: 15, na: 0, measure: "medium", kidney: "avoid", note: "Not on the kidney-friendly list (high in potassium)." },
+
+  // Dairy: kidney serving = 1/2 cup milk or yogurt, 1 oz cheese.
+  { id: "milk", name: "Milk, 1% or skim", group: "dairy", qty: 0.5, unit: "cup", kcal: 51, carb: 6, na: 54, measure: "cup", kidney: "ok" },
+  { id: "yogurt", name: "Yogurt, plain low-fat", group: "dairy", qty: 0.5, unit: "cup", kcal: 77, carb: 8.5, na: 85, measure: "cup", kidney: "ok" },
+  { id: "greek_yogurt", name: "Greek yogurt, plain nonfat", group: "dairy", qty: 0.5, unit: "cup", kcal: 67, carb: 4.5, na: 40, measure: "cup", kidney: "ok" },
+  { id: "cheese", name: "Cheese, lower fat (under 20% MF)", group: "dairy", qty: 1, unit: "oz", kcal: 75, carb: 1, na: 175, measure: "dice", kidney: "ok", note: "Cheese is salty. Count it in your sodium." },
+
+  // Fats: serving = 1 tsp oil or margarine.
+  { id: "olive_oil", name: "Olive or canola oil", group: "fat", qty: 1, unit: "tsp", kcal: 40, carb: 0, na: 0, measure: "tsp", kidney: "ok" },
+  { id: "margarine", name: "Soft margarine (non-hydrogenated)", group: "fat", qty: 1, unit: "tsp", kcal: 34, carb: 0, na: 30, measure: "tsp", kidney: "ok" },
+  { id: "mayo", name: "Light mayonnaise", group: "fat", qty: 1, unit: "tbsp", kcal: 50, carb: 1, na: 100, measure: "tbsp", kidney: "ok" },
+  { id: "dressing", name: "Light salad dressing", group: "fat", qty: 2, unit: "tbsp", kcal: 40, carb: 3, na: 220, measure: "tbsp", kidney: "ok", note: "Pick the lowest-sodium one you can find." },
+
+  // Nuts, seeds and beans: DASH counts these per week.
+  { id: "peanut_butter", name: "Peanut butter, unsalted", group: "nuts", qty: 2, unit: "tbsp", kcal: 190, carb: 7, na: 5, measure: "tbsp", kidney: "limit", note: "Higher in potassium. Keep it small." },
+  { id: "almonds", name: "Almonds, unsalted", group: "nuts", qty: 0.33, unit: "cup", kcal: 240, carb: 9, na: 0, measure: "cup", kidney: "limit", note: "Nuts are high in phosphorus. Check with your dietitian." },
+  { id: "beans", name: "Dried beans or lentils, cooked", group: "nuts", qty: 0.5, unit: "cup", kcal: 115, carb: 20, na: 2, measure: "cup", kidney: "limit", note: "High in potassium and phosphorus." },
+
+  // Sweets: DASH counts these per week.
+  { id: "jam", name: "Jam, jelly or honey", group: "sweet", qty: 1, unit: "tbsp", kcal: 52, carb: 13, na: 5, measure: "tbsp", kidney: "ok" },
+  { id: "sorbet", name: "Sorbet", group: "sweet", qty: 0.5, unit: "cup", kcal: 120, carb: 30, na: 15, measure: "cup", kidney: "ok" },
+  { id: "gelatin", name: "Gelatin, sugar-free", group: "sweet", qty: 0.5, unit: "cup", kcal: 10, carb: 1, na: 50, measure: "cup", kidney: "ok" },
+];
+
+// Recipe ideas built from foods on the grocery list. Seasonings (lemon, garlic,
+// herbs, vinegar, pepper) are free and listed as extras: no salt added.
+window.RECIPES = [
+  { id: "lemon_chicken", name: "Lemon herb chicken, green beans and rice", foods: ["chicken", "green_beans", "rice", "olive_oil"], extras: "lemon, garlic, dried thyme, black pepper",
+    steps: ["Rub chicken with oil, lemon zest, garlic and thyme.", "Bake at 400°F for 20 to 25 minutes, until 165°F inside.", "Steam the green beans and finish with a squeeze of lemon.", "Serve over rice."] },
+  { id: "beef_broccoli", name: "Beef and broccoli over rice noodles", foods: ["beef", "broccoli", "peppers", "onion", "rice_noodles", "olive_oil"], extras: "garlic, fresh ginger, rice vinegar, chili flakes",
+    steps: ["Slice beef thin. Sear in hot oil 2 minutes, then set aside.", "Stir-fry onion, peppers and broccoli 3 minutes with garlic and ginger.", "Return beef, add a splash of rice vinegar and water.", "Toss with soaked rice noodles. Skip soy sauce, it is very salty."] },
+  { id: "turkey_wraps", name: "Turkey burger lettuce wraps and cucumber salad", foods: ["ground_turkey", "lettuce", "onion", "cucumber", "mayo"], extras: "garlic powder, dill, vinegar",
+    steps: ["Mix turkey with garlic powder and a little chopped onion. Shape patties the size of your palm.", "Pan-cook 5 minutes a side, until 165°F.", "Wrap in big lettuce leaves with onion and a little mayo.", "Toss cucumber with vinegar and dill on the side."] },
+  { id: "baked_cod", name: "Baked cod, roasted carrots and couscous", foods: ["white_fish", "carrots", "couscous", "olive_oil"], extras: "lemon, paprika, parsley",
+    steps: ["Toss carrot sticks in half the oil and roast at 425°F for 20 minutes.", "Add cod to the pan, brush with the rest of the oil, dust with paprika.", "Roast 10 to 12 minutes more, until the fish flakes.", "Serve with couscous and lemon."] },
+  { id: "veggie_scramble", name: "Veggie egg scramble with toast", foods: ["eggs", "peppers", "onion", "mushrooms", "spinach", "ww_bread", "margarine"], extras: "black pepper, chives",
+    steps: ["Soften onion, peppers and mushrooms in a nonstick pan.", "Add spinach until it wilts.", "Pour in beaten eggs and stir gently until set.", "Serve with toast and a thin spread of margarine."] },
+  { id: "pork_cabbage", name: "Pork chop with cabbage and apples", foods: ["pork", "cabbage", "apple", "onion", "olive_oil"], extras: "caraway seed, cider vinegar, black pepper",
+    steps: ["Brown the pork chop in oil, 4 minutes a side, and set aside.", "Cook sliced onion and cabbage 8 minutes in the same pan.", "Add sliced apple, caraway and a splash of cider vinegar.", "Nestle the pork back in, cover and cook 5 minutes until 145°F."] },
+  { id: "tuna_pasta", name: "Tuna pasta salad", foods: ["tuna", "pasta", "celery", "peppers", "mayo", "lettuce"], extras: "lemon, dill, black pepper",
+    steps: ["Cook pasta and rinse it cool.", "Mix with drained low-sodium tuna, chopped celery and peppers.", "Stir in mayo, lemon and dill.", "Serve on a bed of lettuce."] },
+  { id: "salmon_barley", name: "Salmon with asparagus and barley", foods: ["salmon", "asparagus", "barley", "olive_oil"], extras: "lemon, dill, garlic",
+    steps: ["Simmer barley about 40 minutes, then drain.", "Lay salmon and asparagus on a sheet pan, brush with oil and garlic.", "Roast at 400°F for 12 to 15 minutes.", "Finish with lemon and dill."] },
+  { id: "fried_rice", name: "Chicken fried rice, no soy sauce", foods: ["chicken", "eggs", "rice", "peas", "carrots", "onion", "olive_oil"], extras: "garlic, ginger, green onion, rice vinegar",
+    steps: ["Use cold, day-old rice.", "Stir-fry diced chicken in oil until cooked, then set aside.", "Cook onion, carrots and peas 3 minutes. Push aside and scramble the egg.", "Add rice and chicken, season with garlic, ginger and a splash of rice vinegar."] },
+  { id: "zucchini_pasta", name: "Chicken, zucchini and squash pasta", foods: ["chicken", "zucchini", "yellow_squash", "onion", "pasta", "olive_oil", "cheese"], extras: "garlic, basil, black pepper",
+    steps: ["Cook pasta.", "Brown sliced chicken in oil, then add onion, zucchini and squash.", "Cook 5 minutes with garlic and basil.", "Toss with pasta and top with a little shredded cheese."] },
+  { id: "berry_bowl", name: "Yogurt berry bowl", foods: ["greek_yogurt", "blueberries", "strawberries"], extras: "cinnamon, vanilla",
+    steps: ["Spoon yogurt into a bowl.", "Top with berries, cinnamon and a drop of vanilla."] },
+  { id: "shrimp_stirfry", name: "Shrimp and snow pea stir-fry", foods: ["shrimp", "snow_peas", "peppers", "bean_sprouts", "rice", "olive_oil"], extras: "garlic, ginger, lime, chili flakes",
+    steps: ["Stir-fry garlic and ginger in oil 30 seconds.", "Add shrimp and cook 2 minutes until pink.", "Add snow peas, peppers and sprouts for 2 minutes.", "Finish with lime. Serve over rice."] },
+  { id: "patty_mash", name: "Beef patty with cauliflower mash", foods: ["ground_beef", "cauliflower", "margarine", "green_beans"], extras: "garlic, black pepper, onion powder",
+    steps: ["Boil cauliflower until soft, drain well, mash with margarine and garlic.", "Shape beef into a palm-size patty, season with onion powder and pepper.", "Pan-cook to 160°F inside.", "Serve with steamed green beans."] },
+  { id: "chicken_salad", name: "Big chicken salad", foods: ["chicken", "lettuce", "cucumber", "peppers", "radish", "carrots", "dressing"], extras: "fresh herbs, vinegar",
+    steps: ["Grill or bake the chicken and slice it.", "Pile lettuce with cucumber, peppers, radish and shredded carrot.", "Top with chicken and light dressing."] },
+  { id: "oatmeal_bowl", name: "Apple cinnamon oatmeal", foods: ["oatmeal", "apple", "milk"], extras: "cinnamon, nutmeg",
+    steps: ["Cook oats in water.", "Stir in diced apple and cinnamon for the last 2 minutes.", "Pour milk over the top."] },
+];
