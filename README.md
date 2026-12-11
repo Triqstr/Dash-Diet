@@ -10,6 +10,13 @@ Rules come from the NHLBI DASH guide, tightened by the BC Renal
 
 Not medical advice. Check numbers with your doctor or renal dietitian.
 
+## Download
+**[Download DASH-portion-helper.zip](https://github.com/Triqstr/Dash-Diet/raw/master/downloads/DASH-portion-helper.zip)**
+(one file, works offline in any web browser, no install).
+Unzip it, then double-click `DASH-portion-helper.html`. Full steps are in
+`HOW-TO-OPEN.txt` inside the zip. On first open, enter your own stats under
+"My plan": the starting numbers are only examples.
+
 ## Git workflow
 - `master`: released versions only.
 - `develop`: integration branch.
@@ -20,3 +27,5 @@ Not medical advice. Check numbers with your doctor or renal dietitian.
 `python3 tools/build_standalone.py` builds `dist/DASH-portion-helper.html`
 (one file, works offline) and `dist/DASH-portion-helper.zip` with
 `HOW-TO-OPEN.txt`. Settings save in that browser on that PC.
+For a release, copy `dist/DASH-portion-helper.zip` to `downloads/` and commit
+it, so the README download link serves the current version.
