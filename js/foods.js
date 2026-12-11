@@ -29,7 +29,7 @@ window.FOODS = [
   // Meat, fish, eggs: serving = 1 oz cooked. Shown by size, not weight.
   { id: "chicken", name: "Chicken breast, skinless", group: "meat", qty: 1, unit: "oz", kcal: 47, carb: 0, na: 21, measure: "deck", kidney: "ok", note: "Buy plain, not \"seasoned\" (added phosphorus and salt)." },
   { id: "chicken_thigh", name: "Chicken thigh, skinless", group: "meat", qty: 1, unit: "oz", kcal: 55, carb: 0, na: 30, measure: "deck", kidney: "ok" },
-  { id: "turkey", name: "Turkey breast", group: "meat", qty: 1, unit: "oz", kcal: 45, carb: 0, na: 20, measure: "deck", kidney: "ok" },
+  { id: "turkey", name: "Turkey breast", group: "meat", qty: 1, unit: "oz", kcal: 45, carb: 0, na: 28, measure: "deck", kidney: "ok" },
   { id: "ground_turkey", name: "Ground turkey, lean", group: "meat", qty: 1, unit: "oz", kcal: 55, carb: 0, na: 25, measure: "patty", kidney: "ok" },
   { id: "beef", name: "Beef, lean steak (sirloin)", group: "meat", qty: 1, unit: "oz", kcal: 53, carb: 0, na: 18, measure: "deck", kidney: "ok" },
   { id: "ground_beef", name: "Ground beef, 90% lean", group: "meat", qty: 1, unit: "oz", kcal: 62, carb: 0, na: 22, measure: "patty", kidney: "ok" },
@@ -37,15 +37,15 @@ window.FOODS = [
   { id: "lamb", name: "Lamb, lean", group: "meat", qty: 1, unit: "oz", kcal: 58, carb: 0, na: 22, measure: "deck", kidney: "ok" },
   { id: "veal", name: "Veal", group: "meat", qty: 1, unit: "oz", kcal: 50, carb: 0, na: 25, measure: "deck", kidney: "ok" },
   { id: "game", name: "Game meat (venison)", group: "meat", qty: 1, unit: "oz", kcal: 45, carb: 0, na: 15, measure: "deck", kidney: "ok" },
-  { id: "duck", name: "Duck, skinless", group: "meat", qty: 1, unit: "oz", kcal: 57, carb: 0, na: 30, measure: "deck", kidney: "ok" },
-  { id: "white_fish", name: "White fish (cod, tilapia, sole)", group: "meat", qty: 1, unit: "oz", kcal: 30, carb: 0, na: 25, measure: "checkbook", kidney: "ok", note: "Fresh is best. Some frozen fish has added phosphorus." },
+  { id: "duck", name: "Duck, skinless", group: "meat", qty: 1, unit: "oz", kcal: 57, carb: 0, na: 18, measure: "deck", kidney: "ok" },
+  { id: "white_fish", name: "White fish (cod, tilapia, sole)", group: "meat", qty: 1, unit: "oz", kcal: 30, carb: 0, na: 22, measure: "checkbook", kidney: "ok", note: "Fresh is best. Some frozen fish has added phosphorus." },
   { id: "salmon", name: "Salmon, fresh", group: "meat", qty: 1, unit: "oz", kcal: 58, carb: 0, na: 18, measure: "checkbook", kidney: "ok" },
   { id: "shrimp", name: "Shrimp", group: "meat", qty: 1, unit: "oz", kcal: 28, carb: 0, na: 95, measure: "shrimp", kidney: "ok", note: "Check frozen shrimp for added phosphorus and salt." },
   { id: "tuna", name: "Tuna, low-sodium canned", group: "meat", qty: 1, unit: "oz", kcal: 33, carb: 0, na: 30, measure: "can", kidney: "ok" },
   { id: "canned_salmon", name: "Salmon, no-salt-added canned", group: "meat", qty: 1, unit: "oz", kcal: 40, carb: 0, na: 25, measure: "can", kidney: "ok", note: "Leave out the bones (high in phosphorus)." },
   { id: "eggs", name: "Eggs", group: "meat", qty: 1, unit: "egg", kcal: 72, carb: 0.4, na: 71, measure: "egg", kidney: "ok" },
   { id: "egg_whites", name: "Egg whites", group: "meat", qty: 1, unit: "egg", kcal: 34, carb: 0.5, na: 110, measure: "whites", kidney: "ok", note: "Low in phosphorus. 2 whites count as 1 oz." },
-  { id: "tofu", name: "Tofu, firm", group: "meat", qty: 0.25, unit: "cup", kcal: 45, carb: 1, na: 5, measure: "cup", kidney: "ok" },
+  { id: "tofu", name: "Tofu, firm", group: "meat", qty: 0.25, unit: "cup", kcal: 90, carb: 2, na: 9, measure: "cup", kidney: "ok", note: "Firm tofu: ¼ cup has about as much protein as 1½ oz of meat." },
 
   // Vegetables: serving = 1/2 cup cooked or cut up, 1 cup raw leafy.
   { id: "green_beans", name: "Green beans", group: "veg", qty: 0.5, unit: "cup", kcal: 22, carb: 5, na: 3, measure: "cup", kidney: "ok" },
@@ -92,7 +92,7 @@ window.FOODS = [
   { id: "corn_tortilla", name: "Corn tortilla, 6 inch", group: "grain", qty: 1, unit: "piece", kcal: 52, carb: 11, na: 10, measure: "tortilla", kidney: "ok" },
 
   // Starchy vegetables count against the grain servings (they carry as many carbs).
-  { id: "corn", name: "Corn (fresh, frozen, no-salt canned)", group: "starch", qty: 0.5, unit: "cup", kcal: 70, carb: 15, na: 5, measure: "cup", kidney: "ok" },
+  { id: "corn", name: "Corn (fresh, frozen, no-salt canned)", group: "starch", qty: 0.5, unit: "cup", kcal: 70, carb: 15, na: 1, measure: "cup", kidney: "ok" },
   { id: "potato", name: "Potato, double-boiled", group: "starch", qty: 0.5, unit: "cup", kcal: 68, carb: 15, na: 5, measure: "cup", kidney: "limit", maxMeal: 1, note: "Double-boil to lower potassium. Keep to 1/2 cup." },
 
   // Fruit: serving = 1 medium or 1/2 cup.
@@ -178,23 +178,25 @@ window.RECIPES = [
 ];
 
 // Potassium, mg per serving above (approximate USDA FoodData Central values,
-// rounded). Meat is per ounce. Potato is after double-boiling.
+// rounded; checked again 2026-12-11). Meat is per cooked ounce. Potato is
+// after double-boiling. Canned peaches and juice use the higher (undrained,
+// apple juice) values to be safe.
 (function () {
   const K = {
-    chicken: 73, chicken_thigh: 70, turkey: 80, ground_turkey: 75, beef: 105, ground_beef: 95, pork: 110, lamb: 90, veal: 100,
-    game: 110, duck: 85, white_fish: 70, salmon: 125, shrimp: 60, tuna: 67, canned_salmon: 93, eggs: 69, egg_whites: 108, tofu: 75,
+    chicken: 73, chicken_thigh: 72, turkey: 71, ground_turkey: 85, beef: 98, ground_beef: 103, pork: 110, lamb: 90, veal: 100,
+    game: 94, duck: 71, white_fish: 70, salmon: 120, shrimp: 48, tuna: 51, canned_salmon: 93, eggs: 69, egg_whites: 108, tofu: 150,
     green_beans: 91, broccoli: 144, cabbage: 147, carrots: 183, cauliflower: 88, celery: 131, cucumber: 76, eggplant: 61, lettuce: 116,
-    arugula: 74, spinach: 167, kale: 85, mushrooms: 111, onion: 117, peppers: 157, zucchini: 165, yellow_squash: 173, spaghetti_squash: 91,
+    arugula: 74, spinach: 167, kale: 148, mushrooms: 111, onion: 117, peppers: 157, zucchini: 165, yellow_squash: 173, spaghetti_squash: 91,
     asparagus: 202, okra: 108, radish: 135, snow_peas: 192, peas: 217, bean_sprouts: 77, leeks: 46, beets: 126, water_chestnuts: 83,
     pumpkin: 252, tomato: 213,
-    ww_bread: 81, multigrain_bread: 70, dinner_roll: 35, bagel: 25, rice: 40, pasta: 32, barley: 73, couscous: 45, rice_noodles: 4,
-    oatmeal: 82, corn_tortilla: 40, corn: 160, potato: 150,
-    apple: 150, applesauce: 92, blueberries: 57, strawberries: 127, raspberries: 93, blackberries: 117, grapes: 145, cherries: 150,
+    ww_bread: 81, multigrain_bread: 60, dinner_roll: 38, bagel: 25, rice: 40, pasta: 32, barley: 73, couscous: 45, rice_noodles: 4,
+    oatmeal: 82, corn_tortilla: 48, corn: 179, potato: 150,
+    apple: 159, applesauce: 92, blueberries: 57, strawberries: 127, raspberries: 93, blackberries: 117, grapes: 145, cherries: 150,
     peach: 160, pear: 103, pineapple: 90, watermelon: 85, plum: 104, tangerine: 146, grapefruit: 166, fruit_cocktail: 115,
-    raisins: 135, apple_juice: 100, banana: 211, orange: 237,
-    milk: 190, yogurt: 286, greek_yogurt: 160, cheese: 25,
+    raisins: 135, apple_juice: 125, banana: 211, orange: 237,
+    milk: 183, yogurt: 286, greek_yogurt: 160, cheese: 25,
     olive_oil: 0, margarine: 1, mayo: 3, dressing: 20,
-    peanut_butter: 200, almonds: 330, beans: 360,
+    peanut_butter: 180, almonds: 352, beans: 360,
     jam: 10, sorbet: 50, gelatin: 0, coffee: 116, tea: 88,
   };
   // Fat and saturated fat, g per serving [fat, sat]. Unlisted foods: [0.2, 0].
@@ -210,19 +212,36 @@ window.RECIPES = [
   };
   // Phosphorus, mg per serving (approximate USDA values; meat per ounce). Labels often leave out added phosphorus.
   const PH = {
-    chicken: 65, chicken_thigh: 55, turkey: 63, ground_turkey: 60, beef: 63, ground_beef: 60, pork: 65, lamb: 55, veal: 70, game: 63,
-    duck: 57, white_fish: 45, salmon: 75, shrimp: 60, tuna: 46, canned_salmon: 80, eggs: 86, egg_whites: 10, tofu: 60,
-    green_beans: 20, broccoli: 30, cabbage: 20, carrots: 23, cauliflower: 20, celery: 12, cucumber: 12, eggplant: 7, lettuce: 14, arugula: 10,
+    chicken: 65, chicken_thigh: 60, turkey: 63, ground_turkey: 65, beef: 70, ground_beef: 60, pork: 70, lamb: 60, veal: 70, game: 63,
+    duck: 57, white_fish: 39, salmon: 72, shrimp: 60, tuna: 46, canned_salmon: 70, eggs: 99, egg_whites: 10, tofu: 120,
+    green_beans: 20, broccoli: 30, cabbage: 25, carrots: 23, cauliflower: 20, celery: 12, cucumber: 12, eggplant: 7, lettuce: 14, arugula: 10,
     spinach: 15, kale: 18, mushrooms: 30, onion: 23, peppers: 20, zucchini: 24, yellow_squash: 35, spaghetti_squash: 11, asparagus: 49,
     okra: 26, radish: 12, snow_peas: 44, peas: 94, bean_sprouts: 28, leeks: 9, beets: 15, water_chestnuts: 13, pumpkin: 43, tomato: 22,
     ww_bread: 57, multigrain_bread: 54, dinner_roll: 30, bagel: 25, rice: 55, pasta: 40, barley: 42, couscous: 20, rice_noodles: 18,
     oatmeal: 90, corn_tortilla: 80, corn: 65, potato: 30,
     apple: 15, applesauce: 7, blueberries: 9, strawberries: 18, raspberries: 18, blackberries: 16, grapes: 15, cherries: 14, peach: 14,
-    pear: 10, pineapple: 7, watermelon: 8, plum: 10, tangerine: 15, grapefruit: 18, fruit_cocktail: 14, raisins: 18, apple_juice: 9,
-    banana: 13, orange: 18, milk: 125, yogurt: 175, greek_yogurt: 135, cheese: 130,
-    olive_oil: 0, margarine: 1, mayo: 2, dressing: 15, peanut_butter: 107, almonds: 230, beans: 140,
+    pear: 10, pineapple: 7, watermelon: 8, plum: 10, tangerine: 18, grapefruit: 10, fruit_cocktail: 14, raisins: 18, apple_juice: 9,
+    banana: 13, orange: 18, milk: 116, yogurt: 175, greek_yogurt: 153, cheese: 130,
+    olive_oil: 0, margarine: 1, mayo: 2, dressing: 15, peanut_butter: 107, almonds: 230, beans: 126,
     jam: 1, sorbet: 10, gelatin: 0, coffee: 7, tea: 2,
   };
   window.FOODS.forEach(f => { f.ph = PH[f.id] != null ? PH[f.id] : 0; });
+  // Protein, g per serving (approximate USDA values; meat per cooked ounce).
+  const PRO = {
+    chicken: 8.8, chicken_thigh: 7.4, turkey: 8.5, ground_turkey: 7.7, beef: 8.5, ground_beef: 7.4, pork: 8.2, lamb: 8, veal: 8.8,
+    game: 8.6, duck: 6.7, white_fish: 6.5, salmon: 6.7, shrimp: 6.8, tuna: 7.2, canned_salmon: 7, eggs: 6.3, egg_whites: 7.2, tofu: 10,
+    green_beans: 1.2, broccoli: 1.2, cabbage: 0.8, carrots: 0.6, cauliflower: 1.1, celery: 0.4, cucumber: 0.3, eggplant: 0.4, lettuce: 0.6,
+    arugula: 0.5, spinach: 0.9, kale: 1.2, mushrooms: 1.1, onion: 0.9, peppers: 0.7, zucchini: 0.7, yellow_squash: 0.8, spaghetti_squash: 0.5,
+    asparagus: 2.2, okra: 1.5, radish: 0.4, snow_peas: 2.6, peas: 4.1, bean_sprouts: 1.6, leeks: 0.4, beets: 0.8, water_chestnuts: 0.6,
+    pumpkin: 1.3, tomato: 0.8,
+    ww_bread: 4, multigrain_bread: 3.5, dinner_roll: 2.5, bagel: 2.5, rice: 2.2, pasta: 4, barley: 1.8, couscous: 3, rice_noodles: 0.8,
+    oatmeal: 3, corn_tortilla: 1.4, corn: 2.8, potato: 1.3,
+    apple: 0.4, applesauce: 0.2, blueberries: 0.5, strawberries: 0.6, raspberries: 0.7, blackberries: 1, grapes: 0.5, cherries: 0.7,
+    peach: 0.8, pear: 0.3, pineapple: 0.4, watermelon: 0.5, plum: 0.5, tangerine: 0.7, grapefruit: 0.9, fruit_cocktail: 0.5, raisins: 0.6,
+    apple_juice: 0.1, banana: 0.6, orange: 1.2, milk: 4.1, yogurt: 6.4, greek_yogurt: 11.6, cheese: 6.9,
+    olive_oil: 0, margarine: 0, mayo: 0.1, dressing: 0.1, peanut_butter: 7, almonds: 10, beans: 7.7,
+    jam: 0, sorbet: 0.2, gelatin: 1, coffee: 0.3, tea: 0,
+  };
+  window.FOODS.forEach(f => { f.pro = PRO[f.id] != null ? PRO[f.id] : 0; });
   window.FOODS.forEach(f => { f.k = K[f.id] != null ? K[f.id] : 0; const t = FAT[f.id] || [0.2, 0]; f.fat = t[0]; f.sat = t[1]; });
 })();

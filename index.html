@@ -100,8 +100,9 @@
             <label>Sodium per day, mg<input name="sodiumCap" type="number" inputmode="numeric" min="1000" max="3000" step="100"></label>
             <label>Potassium per day, mg<input name="potCap" type="number" inputmode="numeric" min="500" max="6000" step="100"></label>
             <label>Phosphorus per day, mg<input name="phCap" type="number" inputmode="numeric" min="300" max="3000" step="50"></label>
+            <label>Protein per day, g (0 = no limit)<input name="proG" type="number" inputmode="numeric" min="0" max="300" step="5"></label>
           </div>
-          <p class="hint">Grocery list: 45 to 60 g carbs a meal, 1 to 2 small dairy servings a day, sodium 2,300 mg or less. Potassium starts at 2,000 mg and phosphorus at 1,000 mg a day, common kidney-diet limits (phosphorus is often 800 to 1,000 mg), split across your meals. Use your renal dietitian's numbers if they differ.</p>
+          <p class="hint">Grocery list: 45 to 60 g carbs a meal, 1 to 2 small dairy servings a day, sodium 2,300 mg or less. Potassium starts at 2,000 mg and phosphorus at 1,000 mg a day, common kidney-diet limits (phosphorus is often 800 to 1,000 mg), split across your meals. Kidney diets often limit protein too, commonly 0.6 to 0.8 g per kg of body weight a day; the protein box is off (0) until you enter your dietitian's number. Use your renal dietitian's numbers if they differ.</p>
         </fieldset>
         <fieldset>
           <legend>Daily and weekly limits for My log</legend>
@@ -149,6 +150,7 @@
           <label>Carbohydrate, g<input name="carb" type="number" inputmode="decimal" min="0" step="any" required></label>
           <label>Sodium, mg<input name="na" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
           <label>Potassium, mg<input name="k" type="number" inputmode="decimal" min="0" step="any" placeholder="from the label"></label>
+          <label>Protein, g<input name="pro" type="number" inputmode="decimal" min="0" step="any" placeholder="from the label"></label>
           <label>Phosphorus, mg<input name="ph" type="number" inputmode="decimal" min="0" step="any" placeholder="if the label has it"></label>
           <label>Total fat, g<input name="fat" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
           <label>Saturated fat, g<input name="sat" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
