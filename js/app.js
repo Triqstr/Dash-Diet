@@ -32,6 +32,7 @@
   const cleanSnacks = a => (Array.isArray(a) ? a.filter(x => x && x.id && x.name && x.qty > 0) : SNACK_SEED.slice());
   let snacks = cleanSnacks(st.snacks);
   let weights = Array.isArray(st.weights) ? st.weights.filter(w => w && w.date && w.lb > 0) : [];
+  let bg = Array.isArray(st.bg) ? st.bg.filter(x => x && x.date && x.v > 0) : [];
   let loggedId = st.loggedId || null; // the log entry made from the meal on screen, so it isn't counted twice
   function route() {
     st = Store.get();
@@ -209,6 +210,7 @@
     log = log.filter(m => m.date >= cut);
     if (loggedId && !log.some(m => m.id === loggedId)) loggedId = null;
     Store.set({ log, loggedId });
+    renderBg();
   }
   $("#ateIt").addEventListener("click", () => {
     const rows = lastRows.filter(r => r.d);
@@ -410,8 +412,56 @@
     const changed = useLatestWeight(); Store.set(changed ? { weights, profile } : { weights }); fillForm(); renderAll();
   });
 
+  // ---------- blood sugar ----------
+  const bgForm = $("#bgForm");
+  const WHEN = { after: "after a meal", fasting: "fasting", before: "before a meal", bedtime: "bedtime", other: "" };
+  const clock = t => { const [h, m] = t.split(":").map(Number); return ((h + 11) % 12 + 1) + ":" + pad(m) + (h < 12 ? " AM" : " PM"); };
+  const bgHigh = r => r.v > (r.when === "after" || r.when === "other" || r.when === "bedtime" ? profile.bgHighAfter : profile.bgHighFast);
+  const bgLow = r => r.v < profile.bgLow;
+  const mealName = m => m.items.map(i => i.name.split(",")[0]).join(", ");
+  function bgMealOptions() {
+    const d = bgForm.date.value, t = bgForm.time.value || "23:59";
+    const meals = log.filter(m => m.date === d && !m.drink && m.time <= t).sort((a, b) => a.time < b.time ? 1 : -1);
+    const cur = bgForm.meal.value;
+    bgForm.meal.innerHTML = meals.map(m => '<option value="' + esc(m.id) + '">' + esc(clock(m.time) + (m.snack ? " snack: " : ": ") + mealName(m)).slice(0, 90) + "</option>").join("") + '<option value="">Not linked to a meal</option>';
+    if (cur && meals.some(m => m.id === cur)) bgForm.meal.value = cur;
+    $("#bgMealWrap").hidden = bgForm.when.value !== "after";
+  }
+  function renderBg() {
+    const now = new Date();
+    if (!bgForm.date.value) bgForm.date.value = dayKey(now);
+    if (!bgForm.time.value) bgForm.time.value = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    bgMealOptions();
+    const list = bg.slice().sort((a, b) => (a.date + a.time) < (b.date + b.time) ? 1 : -1);
+    const since = shift(dayKey(now), -13), recent = list.filter(r => r.date >= since);
+    const avg = a => a.length ? Math.round(a.reduce((s, r) => s + r.v, 0) / a.length) : null;
+    const fast = recent.filter(r => r.when === "fasting" || r.when === "before"), after = recent.filter(r => r.when === "after");
+    const stat = (l, v) => "<div><span>" + l + "</span><b>" + v + "</b></div>";
+    $("#bgSummary").innerHTML = recent.length ? '<p class="hint">Last 14 days, ' + recent.length + " reading" + (recent.length > 1 ? "s" : "") + ':</p><div class="wstats">' +
+      stat("Fasting / before meals", avg(fast) != null ? avg(fast) + " avg" : "–") + stat("After meals", avg(after) != null ? avg(after) + " avg" : "–") +
+      stat("High", recent.filter(bgHigh).length) + stat("Low", recent.filter(bgLow).length) + "</div>" : '<p class="hint">No readings yet.</p>';
+    const highs = recent.filter(r => bgHigh(r) && r.meal).map(r => ({ r, m: log.find(m => m.id === r.meal) })).filter(x => x.m);
+    $("#bgHighMeals").innerHTML = highs.length ? "<h4>Meals before high readings</h4><ul class=\"bgmeals\">" + highs.map(({ r, m }) => {
+      const t = C.sumItems(m.items);
+      return '<li><b class="bghi">' + r.v + "</b> at " + clock(r.time) + ", " + niceDate(r.date) + "<br>After: " + esc(m.items.map(i => (i.big ? i.big + " " : "") + i.name.split(",")[0].toLowerCase()).join(", ")) + "<br><span class=\"hint\">" + Math.round(t.carb) + " g carbs, " + fmt(t.kcal) + " calories</span></li>";
+    }).join("") + "</ul>" : "";
+    $("#bgList").innerHTML = list.map(r => "<li><span>" + niceDate(r.date) + " " + clock(r.time) + (WHEN[r.when] ? ", " + WHEN[r.when] : "") + '</span><b class="' + (bgHigh(r) ? "bghi" : bgLow(r) ? "bglo" : "") + '">' + r.v + (bgHigh(r) ? " high" : bgLow(r) ? " low" : "") + '</b><button type="button" class="reset" data-bgdel="' + esc(r.id) + '">Delete</button></li>').join("") || '<li class="empty">No readings yet.</li>';
+  }
+  ["date", "time", "when"].forEach(k => bgForm[k].addEventListener("change", bgMealOptions));
+  bgForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const v = Math.round(parseFloat(bgForm.v.value));
+    if (!(v >= 20 && v <= 600)) { $("#bgMsg").textContent = "Type the number from your meter in mg/dL, like 142."; return; }
+    const r = { id: "b" + Date.now().toString(36), date: bgForm.date.value, time: bgForm.time.value, v, when: bgForm.when.value, meal: bgForm.when.value === "after" ? bgForm.meal.value || null : null };
+    bg = bg.concat(r); Store.set({ bg });
+    bgForm.v.value = "";
+    $("#bgMsg").textContent = "Saved " + v + (bgHigh(r) ? ". That's above your high line." : bgLow(r) ? ". That's below your low line: treat a low the way your doctor told you." : ".");
+    renderBg();
+  });
+  $("#bgList").addEventListener("click", e => { const b = e.target.closest("[data-bgdel]"); if (!b) return; bg = bg.filter(x => x.id !== b.dataset.bgdel); Store.set({ bg }); renderBg(); });
+
   // ---------- my plan ----------
-  const LIMITS = ["sweetWeek", "nutsWeek", "fatTsp", "fatG", "satG", "dairyDay", "juiceCup", "coffeeCup", "fluidCup"];
+  const LIMITS = ["sweetWeek", "nutsWeek", "fatTsp", "fatG", "satG", "dairyDay", "juiceCup", "coffeeCup", "fluidCup", "bgHighFast", "bgHighAfter", "bgLow"];
   const form = $("#profile");
   form.activity.innerHTML = Object.entries(C.ACTIVITY).map(([k, v]) => '<option value="' + k + '">' + esc(v.label) + "</option>").join("");
   function fillForm() {
@@ -490,7 +540,7 @@
   form.addEventListener("input", () => {
     profile = C.normalize(readForm());
     Store.set({ profile });
-    renderPlan(); renderMeal(); renderChips(); renderHave(); renderLog(); renderFacts(); renderWeight();
+    renderPlan(); renderMeal(); renderChips(); renderHave(); renderLog(); renderFacts(); renderWeight(); renderBg();
   });
   form.addEventListener("submit", e => e.preventDefault());
   // when a box loses focus, show the value the app really uses (numbers out of range are clamped)
@@ -755,11 +805,12 @@
     loggedId = s.loggedId || null;
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
     snacks = cleanSnacks(s.snacks);
+    bg = Array.isArray(s.bg) ? s.bg.filter(x => x && x.date && x.v > 0) : [];
     weights = Array.isArray(s.weights) ? s.weights.filter(w => w && w.date && w.lb > 0) : [];
     fillForm(); renderAll(); route();
   });
 
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderShop(); }
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }

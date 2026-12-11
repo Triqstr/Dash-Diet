@@ -12,6 +12,7 @@ LAYOUT: green header with tabs; food picker left, plate and portions right; stac
   --warn:light-dark(#fff3e6,#3a2a17);--warnink:light-dark(#7a3d0c,#ffcf9e);--ok:light-dark(#eaf5ec,#173322)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
 h2{font-size:clamp(22px,2.6vw,28px)}h3{font-size:18px}
@@ -102,6 +103,8 @@ main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px}
 .wtip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:4px 8px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-120%)}
 .wlist{list-style:none;padding:0;margin:8px 0 0;font-size:15px}.wlist li{display:flex;gap:12px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.wlist li span{flex:1}
 @media(max-width:900px){.prog{grid-template-columns:minmax(0,1fr)}}
+.bghi{color:#b8401f;font-weight:700}.bglo{color:#7a3d0c;font-weight:700}
+.bgmeals{list-style:none;padding:0;margin:8px 0}.bgmeals li{background:var(--bg);border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:15px}
 .snackcard{margin-bottom:22px;max-width:900px}.snackcard h3{margin:0 0 10px}
 .snackpick{align-items:end}.sl{display:grid;gap:4px;font-size:15px;font-weight:700;flex:1 1 200px}
 .amtrow{display:flex;gap:8px;align-items:center;font-weight:400}.amtrow input{width:7em}
