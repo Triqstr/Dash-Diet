@@ -208,5 +208,21 @@ window.RECIPES = [
     olive_oil: [4.5, 0.6], margarine: [3.8, 0.7], mayo: [4.9, 0.8], dressing: [3, 0.4],
     peanut_butter: [16, 3.3], almonds: [21, 1.6], beans: [0.4, 0.1], jam: [0, 0], sorbet: [0.1, 0], gelatin: [0, 0], coffee: [0, 0], tea: [0, 0],
   };
+  // Phosphorus, mg per serving (approximate USDA values; meat per ounce). Labels often leave out added phosphorus.
+  const PH = {
+    chicken: 65, chicken_thigh: 55, turkey: 63, ground_turkey: 60, beef: 63, ground_beef: 60, pork: 65, lamb: 55, veal: 70, game: 63,
+    duck: 57, white_fish: 45, salmon: 75, shrimp: 60, tuna: 46, canned_salmon: 80, eggs: 86, egg_whites: 10, tofu: 60,
+    green_beans: 20, broccoli: 30, cabbage: 20, carrots: 23, cauliflower: 20, celery: 12, cucumber: 12, eggplant: 7, lettuce: 14, arugula: 10,
+    spinach: 15, kale: 18, mushrooms: 30, onion: 23, peppers: 20, zucchini: 24, yellow_squash: 35, spaghetti_squash: 11, asparagus: 49,
+    okra: 26, radish: 12, snow_peas: 44, peas: 94, bean_sprouts: 28, leeks: 9, beets: 15, water_chestnuts: 13, pumpkin: 43, tomato: 22,
+    ww_bread: 57, multigrain_bread: 54, dinner_roll: 30, bagel: 25, rice: 55, pasta: 40, barley: 42, couscous: 20, rice_noodles: 18,
+    oatmeal: 90, corn_tortilla: 80, corn: 65, potato: 30,
+    apple: 15, applesauce: 7, blueberries: 9, strawberries: 18, raspberries: 18, blackberries: 16, grapes: 15, cherries: 14, peach: 14,
+    pear: 10, pineapple: 7, watermelon: 8, plum: 10, tangerine: 15, grapefruit: 18, fruit_cocktail: 14, raisins: 18, apple_juice: 9,
+    banana: 13, orange: 18, milk: 125, yogurt: 175, greek_yogurt: 135, cheese: 130,
+    olive_oil: 0, margarine: 1, mayo: 2, dressing: 15, peanut_butter: 107, almonds: 230, beans: 140,
+    jam: 1, sorbet: 10, gelatin: 0, coffee: 7, tea: 2,
+  };
+  window.FOODS.forEach(f => { f.ph = PH[f.id] != null ? PH[f.id] : 0; });
   window.FOODS.forEach(f => { f.k = K[f.id] != null ? K[f.id] : 0; const t = FAT[f.id] || [0.2, 0]; f.fat = t[0]; f.sat = t[1]; });
 })();
