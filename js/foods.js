@@ -111,6 +111,7 @@ window.FOODS = [
   { id: "tangerine", name: "Tangerine or mandarin", group: "fruit", qty: 1, unit: "piece", kcal: 47, carb: 12, na: 2, measure: "medium", kidney: "ok" },
   { id: "grapefruit", name: "Grapefruit", group: "fruit", qty: 0.5, unit: "piece", kcal: 52, carb: 13, na: 0, measure: "medium", kidney: "ok", note: "Some medicines must not be taken with grapefruit. Ask your pharmacist." },
   { id: "fruit_cocktail", name: "Fruit cocktail in juice, drained", group: "fruit", qty: 0.5, unit: "cup", kcal: 55, carb: 14, na: 5, measure: "cup", kidney: "ok" },
+  { id: "raisins", name: "Raisins", group: "fruit", qty: 2, unit: "tbsp", kcal: 54, carb: 14, na: 2, measure: "tbsp", kidney: "limit", maxMeal: 1, note: "Dried fruit is high in potassium. Keep to 2 tbsp (a small palmful) and ask your dietitian." },
   { id: "apple_juice", name: "Apple or cranberry juice", group: "fruit", qty: 0.5, unit: "cup", kcal: 60, carb: 15, na: 5, measure: "cup", kidney: "limit", maxMeal: 1, note: "No more than 1/2 cup of juice a day." },
   { id: "banana", name: "Banana", group: "fruit", qty: 0.5, unit: "piece", kcal: 53, carb: 14, na: 1, measure: "medium", kidney: "avoid", note: "Not on the kidney-friendly list (high in potassium)." },
   { id: "orange", name: "Orange", group: "fruit", qty: 1, unit: "piece", kcal: 62, carb: 15, na: 0, measure: "medium", kidney: "avoid", note: "Not on the kidney-friendly list (high in potassium)." },
@@ -169,6 +170,6 @@ window.RECIPES = [
     steps: ["Boil cauliflower until soft, drain well, mash with margarine and garlic.", "Shape beef into a palm-size patty, season with onion powder and pepper.", "Pan-cook to 160°F inside.", "Serve with steamed green beans."] },
   { id: "chicken_salad", name: "Big chicken salad", foods: ["chicken", "lettuce", "cucumber", "peppers", "radish", "carrots", "dressing"], extras: "fresh herbs, vinegar",
     steps: ["Grill or bake the chicken and slice it.", "Pile lettuce with cucumber, peppers, radish and shredded carrot.", "Top with chicken and light dressing."] },
-  { id: "oatmeal_bowl", name: "Apple cinnamon oatmeal", foods: ["oatmeal", "apple", "milk"], extras: "cinnamon, nutmeg",
-    steps: ["Cook oats in water.", "Stir in diced apple and cinnamon for the last 2 minutes.", "Pour milk over the top."] },
+  { id: "oatmeal_bowl", name: "Apple cinnamon oatmeal with raisins", foods: ["oatmeal", "apple", "raisins", "milk"], extras: "cinnamon, nutmeg",
+    steps: ["Cook oats in water.", "Stir in diced apple, raisins and cinnamon for the last 2 minutes.", "Pour milk over the top."] },
 ];
