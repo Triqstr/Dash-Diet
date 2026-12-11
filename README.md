@@ -29,3 +29,7 @@ Unzip it, then double-click `DASH-portion-helper.html`. Full steps are in
 `HOW-TO-OPEN.txt`. Settings save in that browser on that PC.
 For a release, copy `dist/DASH-portion-helper.zip` to `downloads/` and commit
 it, so the README download link serves the current version.
+
+## Tests
+`node tests/reload-warnings.test.js "$PWD/index.html"` (needs Playwright) checks that
+the same meal shows the same warnings after a reload and after "I ate this".
