@@ -17,9 +17,10 @@
   let isSample = !Array.isArray(st.meal);
   let adj = st.adj && typeof st.adj === "object" ? Object.assign({}, st.adj) : {}; // the person's own amounts
   let lastRows = [];
+  const openNut = new Set(); // foods whose nutrient details are open on Build a meal
 
   // ---------- routing ----------
-  const VIEWS = ["meal", "log", "plan", "have", "shop", "recipes"];
+  const VIEWS = ["meal", "log", "plan", "have", "facts", "shop", "recipes"];
   let shop = Array.isArray(st.shop) ? st.shop.filter(x => x && x.id && x.name) : [];
   let tickMode = "have";
   let log = Array.isArray(st.log) ? st.log : [];
@@ -94,6 +95,24 @@
     $("#plate").innerHTML = s;
   }
 
+  // nutrients of one food at its portion, with the share of this meal's limits
+  function nutPanel(r, pm) {
+    const it = C.logItem(r);
+    const lines = [
+      ["Calories", fmt(it.kcal), "", null],
+      ["Carbs", Math.round(it.carb) + " g", "", pm.carbCap],
+      ["Protein", (Math.round(it.pro * 10) / 10) + " g", "", pm.protein],
+      ["Sodium", fmt(it.na) + " mg", "", pm.sodium],
+      ["Potassium", r.food.k == null ? "not entered" : fmt(it.k) + " mg", "", r.food.k == null ? null : pm.potassium],
+      ["Phosphorus", r.food.ph == null ? "not entered" : fmt(it.ph) + " mg", "", r.food.ph == null ? null : pm.phosphorus],
+      ["Fat", (Math.round(it.fat * 10) / 10) + " g", "", profile.fatG ? profile.fatG / profile.meals : null],
+    ];
+    const raw = { Carbs: it.carb, Protein: it.pro, Sodium: it.na, Potassium: it.k, Phosphorus: it.ph, Fat: it.fat };
+    return '<div class="nut">' + lines.map(([l, v, , lim]) => {
+      const pct = lim ? Math.round((raw[l] / lim) * 100) : null;
+      return "<span>" + l + "</span><b>" + v + "</b>" + (pct != null ? '<em' + (pct >= 50 ? ' class="hi"' : "") + ">" + pct + "% of " + fmt(lim) + " meal limit</em>" : "<em></em>");
+    }).join("") + "</div>";
+  }
   function renderMeal() {
     $("#sampleNote").hidden = !isSample;
     const gi = id => GROUPS.findIndex(g => g.id === byId[id].group) * 1000 + FOODS.indexOf(byId[id]); // food-group order
@@ -114,10 +133,13 @@
       const stepper = '<div class="step"><button type="button" data-dn="' + f.id + '" aria-label="Less ' + nm + '"' + (r.d ? "" : " disabled") + '>−</button><button type="button" data-up="' + f.id + '" aria-label="More ' + nm + '">+</button></div>';
       const reset = r.adjusted ? '<button type="button" class="reset" data-reset="' + f.id + '">Back to suggested</button>' : "";
       const x = '<button class="x" data-rm="' + f.id + '" aria-label="Remove ' + nm + '">×</button>';
+      const open = openNut.has(f.id);
+      const nb = r.d ? '<button type="button" class="nutbtn" data-nut="' + f.id + '" aria-expanded="' + open + '">' + (open ? "Hide nutrients" : "Nutrients") + "</button>" : "";
+      const np = r.d && open ? nutPanel(r, pm) : "";
       if (!r.d) return '<li class="skip"><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + nm + '</span><b class="amt">none</b><small>' + esc(r.skip) + "</small>" + reset + "</div>" + stepper + '<span class="kc">0 cal</span>' + x + "</li>";
       return '<li' + (r.adjusted ? ' class="mine"' : "") + '><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + nm + (r.adjusted ? " · your amount" : "") + '</span><b class="amt">' + esc(r.d.big) + "</b>" +
-        (r.d.small ? "<small>" + esc(r.d.small) + "</small>" : "") + (f.note && profile.kidney ? '<small class="fnote">' + esc(f.note) + "</small>" : "") + reset +
-        "</div>" + stepper + '<span class="kc">' + fmt(r.kcal) + " cal</span>" + x + "</li>";
+        (r.d.small ? "<small>" + esc(r.d.small) + "</small>" : "") + (f.note && profile.kidney ? '<small class="fnote">' + esc(f.note) + "</small>" : "") + nb + reset +
+        "</div>" + stepper + '<span class="kc">' + fmt(r.kcal) + " cal</span>" + x + np + "</li>";
     }).join("") || '<li class="empty">Nothing picked yet. Tap the foods you have on the left.</li>';
     // what today would look like with this meal added
     const today = dayKey(new Date());
@@ -146,6 +168,11 @@
   $("#portions").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.rm) return toggleFood(b.dataset.rm);
+    if (b.dataset.nut) {
+      const n = b.dataset.nut; openNut.has(n) ? openNut.delete(n) : openNut.add(n); renderMeal();
+      const again = document.querySelector('#portions [data-nut="' + n + '"]'); if (again) again.focus();
+      return;
+    }
     const id = b.dataset.up || b.dataset.dn || b.dataset.reset; if (!id) return;
     if (b.dataset.reset) delete adj[id];
     else {
@@ -306,7 +333,7 @@
   form.addEventListener("input", () => {
     profile = C.normalize(readForm());
     Store.set({ profile });
-    renderPlan(); renderMeal(); renderChips(); renderHave(); renderLog();
+    renderPlan(); renderMeal(); renderChips(); renderHave(); renderLog(); renderFacts();
   });
   form.addEventListener("submit", e => e.preventDefault());
   // when a box loses focus, show the value the app really uses (numbers out of range are clamped)
@@ -418,6 +445,69 @@
   $("#haveAll").addEventListener("click", () => { have = new Set(FOODS.filter(f => f.kidney !== "avoid").map(f => f.id)); Store.set({ have: [...have] }); renderHave(); renderRecipes(); renderChips(); });
   $("#haveNone").addEventListener("click", () => { have = new Set(); Store.set({ have: [] }); renderHave(); renderRecipes(); renderChips(); });
 
+  // ---------- food facts ----------
+  const FCOLS = [["name", "Food"], ["serv", "Serving"], ["kcal", "Calories"], ["carb", "Carbs g"], ["pro", "Protein g"], ["na", "Sodium mg"], ["k", "Potassium mg"], ["ph", "Phosphorus mg"], ["fat", "Fat g"], ["sat", "Sat. fat g"]];
+  const OPTIONAL = ["k", "ph", "pro"]; // blank means "not entered" for your own foods
+  let fSort = { key: "name", dir: 1 };
+  $("#fgroup").innerHTML = '<option value="">All groups</option>' + GROUPS.map(g => '<option value="' + g.id + '">' + esc(g.label) + "</option>").join("");
+  const isMeatOz = f => f.group === "meat" && f.unit === "oz";
+  const fMult = f => (isMeatOz(f) && $("#fdeck").checked ? 3 : 1);
+  function factServing(f) {
+    if (isMeatOz(f)) return fMult(f) === 3 ? "3 oz cooked = 1 deck" : "1 oz cooked";
+    return servingText(f);
+  }
+  function factVal(f, key) { const v = f[key]; return v == null || v === "" ? null : +v * fMult(f); }
+  function renderFacts() {
+    const pm = C.perMeal(profile);
+    const lim = { carb: pm.carbCap, pro: pm.protein, na: pm.sodium, k: pm.potassium, ph: pm.phosphorus, fat: profile.fatG ? profile.fatG / profile.meals : null, sat: profile.satG ? profile.satG / profile.meals : null };
+    $("#factLimits").textContent = "Your limits for one meal: " + [pm.carbCap ? pm.carbCap + " g carbs" : "", pm.protein ? fmt(pm.protein) + " g protein" : "", fmt(pm.sodium) + " mg sodium", fmt(pm.potassium) + " mg potassium", fmt(pm.phosphorus) + " mg phosphorus"].filter(Boolean).join(", ") + ". Change them on My plan.";
+    const q = $("#fq").value.trim().toLowerCase(), g = $("#fgroup").value;
+    const gi = f => GROUPS.findIndex(x => x.id === f.group) * 1000 + FOODS.indexOf(f);
+    const list = FOODS.filter(f => (!q || f.name.toLowerCase().includes(q)) && (!g || f.group === g)).sort((a, b) => {
+      const k = fSort.key;
+      if (k === "name") return fSort.dir * (gi(a) - gi(b));
+      if (k === "serv") return fSort.dir * factServing(a).localeCompare(factServing(b));
+      const va = factVal(a, k), vb = factVal(b, k);
+      if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1; // blanks last
+      return fSort.dir * (va - vb);
+    });
+    const head = "<thead><tr>" + FCOLS.map(([k, l]) => '<th scope="col"' + (fSort.key === k ? ' aria-sort="' + (fSort.dir > 0 ? "ascending" : "descending") + '"' : "") + (k !== "name" && k !== "serv" ? ' class="n"' : "") + '><button type="button" data-fsort="' + k + '">' + l + "</button></th>").join("") + "</tr></thead>";
+    const body = list.map(f => {
+      const cells = FCOLS.slice(2).map(([k]) => {
+        const v = factVal(f, k);
+        const shown = v == null ? "" : (k === "pro" || k === "fat" || k === "sat") ? String(Math.round(v * 10) / 10) : String(Math.round(v));
+        if (f.mine) return '<td class="n"><input type="text" inputmode="decimal" data-fe="' + f.id + '" data-key="' + k + '" value="' + shown + '" placeholder="' + (OPTIONAL.includes(k) ? "?" : "0") + '" aria-label="' + esc(FCOLS.find(c => c[0] === k)[1]) + " for " + esc(f.name) + '"></td>';
+        const hi = lim[k] && v != null && v >= lim[k] / 4;
+        return '<td class="n' + (hi ? " hi" : "") + '">' + (v == null ? "?" : shown) + "</td>";
+      }).join("");
+      return '<tr><td><i style="background:' + COLOR[f.group] + '"></i>' + esc(f.name) + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + '<span class="grp">' + esc(GROUPS.find(x => x.id === f.group).label) + "</span></td><td>" + esc(factServing(f)) + "</td>" + cells + "</tr>";
+    }).join("") || '<tr><td colspan="' + FCOLS.length + '" class="empty">No food matches that search.</td></tr>';
+    $("#factTable").innerHTML = head + "<tbody>" + body + "</tbody>";
+  }
+  $("#factTable").addEventListener("click", e => {
+    const b = e.target.closest("[data-fsort]"); if (!b) return;
+    const k = b.dataset.fsort;
+    fSort = fSort.key === k ? { key: k, dir: -fSort.dir } : { key: k, dir: k === "name" || k === "serv" ? 1 : -1 }; // numbers: highest first
+    renderFacts();
+    const again = document.querySelector('[data-fsort="' + k + '"]'); if (again) again.focus();
+  });
+  $("#factTable").addEventListener("change", e => {
+    const id = e.target.dataset.fe, key = e.target.dataset.key; if (!id) return;
+    const raw = e.target.value.trim(), n = parseFloat(raw.replace(",", "."));
+    if (raw && !(n >= 0)) { e.target.value = ""; e.target.placeholder = "number"; return; }
+    custom = custom.map(f => {
+      if (f.id !== id) return f;
+      const c = Object.assign({}, f);
+      if (!raw) { if (OPTIONAL.includes(key)) delete c[key]; else c[key] = 0; }
+      else c[key] = n / fMult(f);
+      return c;
+    });
+    rebuildFoods(); Store.set({ custom }); renderAll();
+  });
+  $("#fq").addEventListener("input", renderFacts);
+  $("#fgroup").addEventListener("change", renderFacts);
+  $("#fdeck").addEventListener("change", renderFacts);
+
   // ---------- shopping list ----------
   document.querySelector(".seg").addEventListener("click", e => {
     const b = e.target.closest("[data-mode]"); if (!b) return;
@@ -510,7 +600,7 @@
     fillForm(); renderAll(); route();
   });
 
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderRecipes(); renderLog(); renderShop(); }
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }
