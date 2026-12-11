@@ -24,6 +24,13 @@
   let shop = Array.isArray(st.shop) ? st.shop.filter(x => x && x.id && x.name) : [];
   let tickMode = "have";
   let log = Array.isArray(st.log) ? st.log : [];
+  // snacks: label facts for one label serving; logged on their own, not as a meal
+  const SNACK_SEED = [
+    { id: "sn_icecream", name: "Ice cream, vanilla", qty: 0.5, unit: "cup", kcal: 137, carb: 16, pro: 2.3, na: 53, k: 131, ph: 69, fat: 7.3, sat: 4.5, sweet: true },
+    { id: "sn_crackers", name: "Crackers, saltine", qty: 5, unit: "crackers", kcal: 63, carb: 11, pro: 1.4, na: 140, k: 19, ph: 17, fat: 1.3, sat: 0.3, sweet: false },
+  ];
+  const cleanSnacks = a => (Array.isArray(a) ? a.filter(x => x && x.id && x.name && x.qty > 0) : SNACK_SEED.slice());
+  let snacks = cleanSnacks(st.snacks);
   let loggedId = st.loggedId || null; // the log entry made from the meal on screen, so it isn't counted twice
   function route() {
     st = Store.get();
@@ -229,7 +236,7 @@
       const t = C.sumItems(m.items);
       const [hh, mm] = m.time.split(":").map(Number);
       const tm = ((hh + 11) % 12 + 1) + ":" + pad(mm) + (hh < 12 ? " AM" : " PM");
-      return '<li><div class="lmh"><b>' + esc(tm) + "</b><span>" + fmt(t.kcal) + ' cal</span><button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
+      return '<li><div class="lmh"><b>' + esc(tm) + (m.snack ? '<span class="snacktag">snack</span>' : "") + "</b><span>" + fmt(t.kcal) + ' cal</span><button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
         m.items.map(i => "<li>" + esc(i.big || "") + " · " + esc(i.name) + "</li>").join("") + "</ul></li>";
     }).join("") || '<li class="empty">Nothing logged for this day. On Build a meal, press "I ate this" after you eat.</li>';
     const day = C.sumItems(meals.flatMap(m => m.items));
@@ -246,6 +253,70 @@
     $("#weekTotals").innerHTML = C.weekChecks(profile, wk).map(bar).join("") +
       '<div class="wk">' + days.map(x => '<button type="button" data-day="' + x.k + '"' + (x.k === logDay ? ' aria-current="true"' : "") + "><span>" + fromKey(x.k).toLocaleDateString("en-US", { weekday: "short" }) + "</span><b>" + (x.kcal ? fmt(x.kcal) : "–") + "</b></button>").join("") + "</div>";
   }
+  // ---------- snacks ----------
+  const SNACK_KEYS = ["kcal", "carb", "pro", "na", "k", "ph", "fat", "sat"];
+  let snackSel = snacks.length ? snacks[0].id : "new";
+  function snackText(sn, serv) {
+    const r = k => sn[k] * serv;
+    return fmt(r("kcal")) + " cal · " + Math.round(r("carb")) + " g carbs · " + (Math.round(r("pro") * 10) / 10) + " g protein · " + fmt(r("na")) + " mg sodium · " + fmt(r("k")) + " mg potassium · " + fmt(r("ph")) + " mg phosphorus · " + (Math.round(r("fat") * 10) / 10) + " g fat" + (sn.sweet ? " · " + C.frac(Math.round(serv * 4) / 4) + " sweet" + (serv > 1 ? "s" : "") : "");
+  }
+  function snackPreview() {
+    const sn = snacks.find(x => x.id === snackSel);
+    if (!sn) { $("#snackPreview").textContent = "Fill in the label facts below and save, then log it."; return; }
+    const raw = $("#snackAmt").value.trim(), amt = raw ? parseAmt(raw) : sn.qty;
+    $("#snackPreview").textContent = amt > 0 ? (raw ? "" : "One label serving (" + C.frac(sn.qty) + " " + sn.unit + "): ") + snackText(sn, amt / sn.qty) : "Type how much, like 1/2 or 8.";
+  }
+  function fillSnackForm() {
+    const f = $("#snackForm"), sn = snacks.find(x => x.id === snackSel);
+    f.reset();
+    if (sn) { f.name.value = sn.name; f.qty.value = C.frac(sn.qty); f.unit.value = sn.unit; SNACK_KEYS.forEach(k => { f[k].value = sn[k] ? Math.round(sn[k] * 10) / 10 : ""; }); f.sweet.checked = !!sn.sweet; }
+    $("#snackDel").hidden = !sn;
+    $("#snackEditSum").textContent = sn ? "Change this snack's label facts" : "New snack: enter its label facts";
+    if (!sn) $("#snackEdit").open = true;
+  }
+  function renderSnacks() {
+    if (snackSel !== "new" && !snacks.some(x => x.id === snackSel)) snackSel = snacks.length ? snacks[0].id : "new";
+    $("#snackPick").innerHTML = snacks.map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + "</option>").join("") + '<option value="new">+ New snack…</option>';
+    $("#snackPick").value = snackSel;
+    const sn = snacks.find(x => x.id === snackSel);
+    $("#snackUnit").textContent = sn ? sn.unit : "";
+    $("#snackAmt").placeholder = sn ? C.frac(sn.qty) : "";
+    $("#snackAmt").disabled = $("#snackLog").disabled = !sn;
+    fillSnackForm(); snackPreview();
+  }
+  $("#snackPick").addEventListener("change", e => { snackSel = e.target.value; $("#snackAmt").value = ""; $("#snackMsg").textContent = ""; renderSnacks(); if (snackSel === "new") $("#snackForm").name.focus(); });
+  $("#snackAmt").addEventListener("input", snackPreview);
+  $("#snackForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target, qty = parseAmt(f.qty.value), name = f.name.value.trim().slice(0, 60), unit = f.unit.value.trim().slice(0, 20);
+    if (!name || !(qty > 0) || !unit) { $("#snackMsg").textContent = "Please fill in the name, serving size (like 1/2) and what it's measured in."; return; }
+    const sn = { id: snackSel !== "new" ? snackSel : "sn_" + Date.now().toString(36), name, qty, unit, sweet: f.sweet.checked };
+    SNACK_KEYS.forEach(k => { const n = parseFloat(f[k].value); sn[k] = n >= 0 ? n : 0; });
+    snacks = snackSel !== "new" ? snacks.map(x => x.id === sn.id ? sn : x) : snacks.concat(sn);
+    snackSel = sn.id; Store.set({ snacks });
+    $("#snackEdit").open = false; $("#snackMsg").textContent = name + " saved to your snacks.";
+    renderSnacks();
+  });
+  $("#snackDel").addEventListener("click", () => {
+    const sn = snacks.find(x => x.id === snackSel); if (!sn) return;
+    snacks = snacks.filter(x => x.id !== sn.id); Store.set({ snacks });
+    $("#snackMsg").textContent = sn.name + " removed from your snacks. Snacks you already logged stay in your log.";
+    snackSel = snacks.length ? snacks[0].id : "new"; renderSnacks();
+  });
+  $("#snackLog").addEventListener("click", () => {
+    const sn = snacks.find(x => x.id === snackSel); if (!sn) return;
+    const raw = $("#snackAmt").value.trim(), amt = raw ? parseAmt(raw) : sn.qty;
+    if (!(amt > 0)) { $("#snackMsg").textContent = "I couldn't read how much. Type a number like 1/2 or 8."; return; }
+    const serv = amt / sn.qty, now = new Date();
+    const item = { id: sn.id, name: sn.name, group: sn.sweet ? "sweet" : "snack", big: C.frac(Math.round(amt * 100) / 100) + " " + sn.unit, serv, amount: amt, unit: sn.unit };
+    SNACK_KEYS.forEach(k => { item[k] = sn[k] * serv; });
+    log = log.concat({ id: "s" + now.getTime().toString(36), date: logDay, time: pad(now.getHours()) + ":" + pad(now.getMinutes()), snack: true, items: [item] });
+    saveLog();
+    $("#snackMsg").textContent = item.big + " " + sn.name.toLowerCase() + " logged" + (logDay === dayKey(now) ? " for today." : " for " + fromKey(logDay).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) + ".");
+    $("#snackAmt").value = ""; snackPreview();
+    renderLog(); renderMeal();
+  });
+
   $("#logMeals").addEventListener("click", e => { const b = e.target.closest("[data-unlog]"); if (!b) return; log = log.filter(m => m.id !== b.dataset.unlog); saveLog(); renderLog(); renderMeal(); });
   $("#weekTotals").addEventListener("click", e => { const b = e.target.closest("[data-day]"); if (b) { logDay = b.dataset.day; renderLog(); } });
   $("#logDate").addEventListener("change", e => { if (e.target.value) { logDay = e.target.value; renderLog(); } });
@@ -597,10 +668,11 @@
     log = Array.isArray(s.log) ? s.log : [];
     loggedId = s.loggedId || null;
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
+    snacks = cleanSnacks(s.snacks);
     fillForm(); renderAll(); route();
   });
 
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderShop(); }
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }
