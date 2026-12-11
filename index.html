@@ -147,6 +147,17 @@
         <details><summary>All readings</summary><ol id="bgList" class="wlist"></ol></details>
         <p class="hint">High and low lines come from My plan (blood sugar targets). They are common targets for adults with diabetes; your doctor's targets come first.</p>
       </div>
+      <div class="card" id="reportCard">
+        <h3 class="noprint">Report for your doctor</h3>
+        <p class="noprint">A one-page summary of a week: daily averages against your limits, your weight and your blood sugar. Print it or copy it into an email before an appointment.</p>
+        <div class="row noprint wform">
+          <label class="sl">Week ending<input type="date" id="repEnd"></label>
+          <button class="solid" type="button" id="repPrint">Print the report</button>
+          <button class="ghost" type="button" id="repCopy">Copy as text</button>
+        </div>
+        <p class="hint noprint" id="repMsg" role="status"></p>
+        <div id="report" class="report"></div>
+      </div>
       <div class="card" id="backupCard">
         <h3>Back up your data</h3>
         <p>A backup is one small file with everything you've entered: your plan, log, snacks, foods you added, weigh-ins and blood sugar. Save one every week or two. If you get a new computer, or your browser is cleared, open the app and restore the file to get it all back.</p>
