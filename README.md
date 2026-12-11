@@ -15,3 +15,8 @@ Not medical advice. Check numbers with your doctor or renal dietitian.
 - `develop`: integration branch.
 - `feature/<name>`: one branch per change, merged into `develop`, then
   `develop` merged into `master` for a release.
+
+## Run it on your own PC (no Claude needed)
+`python3 tools/build_standalone.py` builds `dist/DASH-portion-helper.html`
+(one file, works offline) and `dist/DASH-portion-helper.zip` with
+`HOW-TO-OPEN.txt`. Settings save in that browser on that PC.
