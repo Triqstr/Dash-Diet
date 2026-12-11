@@ -123,13 +123,13 @@
   const form = $("#profile");
   form.activity.innerHTML = Object.entries(C.ACTIVITY).map(([k, v]) => '<option value="' + k + '">' + esc(v.label) + "</option>").join("");
   function fillForm() {
-    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "meals", "carbCap", "sodiumCap"].forEach(k => { form[k].value = profile[k]; });
+    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "meals", "carbCap", "sodiumCap", "meatOz"].forEach(k => { form[k].value = profile[k]; });
     form.pace.value = String(profile.pace);
     form.kidney.checked = profile.kidney;
   }
   function readForm() {
     const p = {};
-    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "pace", "meals", "carbCap", "sodiumCap"].forEach(k => { p[k] = form[k].value; });
+    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "pace", "meals", "carbCap", "sodiumCap", "meatOz"].forEach(k => { p[k] = form[k].value; });
     p.kidney = form.kidney.checked;
     return p;
   }
@@ -140,7 +140,7 @@
       case "veg": return [f(n) + " servings", "½ cup cooked or cut up, 1 cup raw leafy greens"];
       case "fruit": return [f(n) + " servings", "1 medium fruit or ½ cup. Juice: ½ cup a day at most."];
       case "dairy": return [f(n) + " servings", profile.kidney ? "½ cup milk or yogurt, or 1 oz cheese (grocery list size)" : "½ cup milk or yogurt, or 1 oz cheese"];
-      case "meat": return [f(n / 3) + " decks of cards", n + " oz cooked meat, fish or poultry. 1 egg = 1 oz."];
+      case "meat": return [n + " oz (" + f(n / 3) + " deck" + (n / 3 > 1.1 ? "s" : "") + " of cards)", "3 oz cooked meat, fish or poultry, about 1 deck of cards. 1 egg = 1 oz."];
       case "fat": return [f(n) + " tsp", "oil or soft margarine"];
       case "nuts": return [f(n) + " a week", "⅓ cup nuts, 2 tbsp peanut butter or ½ cup cooked beans"];
       case "sweet": return [f(n) + " a week", "1 tbsp jam or sugar, ½ cup sorbet"];
@@ -152,7 +152,7 @@
     const yrs = c.weeks ? (c.weeks > 104 ? " (about " + (c.weeks / 52).toFixed(1) + " years)" : c.weeks > 8 ? " (about " + Math.round(c.weeks / 4.35) + " months)" : "") : "";
     const rows = ["meat", "veg", "grain", "fruit", "dairy", "fat", "nuts", "sweet"].map(k => {
       const [a, b] = servLine(k, pm.day[k]);
-      const per = k === "meat" ? C.frac(pm.meal.meat / 3) + " deck" : k === "nuts" || k === "sweet" ? "now and then" : C.frac(pm.meal[k]) + (k === "fat" ? " tsp" : "");
+      const per = k === "meat" ? (Math.round(pm.meal.meat * 10) / 10) + " oz" : k === "nuts" || k === "sweet" ? "now and then" : C.frac(pm.meal[k]) + (k === "fat" ? " tsp" : "");
       return "<tr><td><i style=\"background:" + COLOR[k] + '"></i>' + esc(GROUPS.find(g => g.id === k).label) + "</td><td class=\"n\">" + esc(a) + '</td><td class="n">' + esc(per) + '</td><td class="what">' + esc(b) + "</td></tr>";
     }).join("");
     let warn = "";
