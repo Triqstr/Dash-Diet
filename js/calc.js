@@ -12,7 +12,7 @@
   const DEFAULT_PROFILE = {
     sex: "male", age: 45, heightFt: 5, heightIn: 8, weightLb: 200, goalLb: 170,
     activity: "sedentary", pace: 1, meals: 3, kidney: true, carbCap: 60, sodiumCap: 2300, potCap: 2000, phCap: 1000, proG: 0, meatOz: 6,
-    sweetWeek: 5, nutsWeek: 5, fatTsp: 3, fatG: 60, satG: 15, dairyDay: 2, juiceCup: 0.5, coffeeCup: 2, fluidCup: 0,
+    sweetWeek: 5, nutsWeek: 5, fatTsp: 3, fatG: 60, satG: 15, dairyDay: 2, juiceCup: 0.5, coffeeCup: 2, fluidCup: 0, bgHighFast: 130, bgHighAfter: 180, bgLow: 70,
   };
 
   // DASH servings per day by calorie level (NHLBI tables; middle of each range).
@@ -47,7 +47,7 @@
     q.phCap = Math.min(3000, Math.max(300, num(q.phCap, 1000)));
     q.proG = Math.min(300, Math.max(0, num(q.proG, 0))); // 0 = no protein limit
     [["sweetWeek", 5, 0, 30], ["nutsWeek", 5, 0, 30], ["fatTsp", 3, 0, 20], ["fatG", 60, 10, 200], ["satG", 15, 5, 60],
-     ["dairyDay", 2, 0, 8], ["juiceCup", 0.5, 0, 4], ["coffeeCup", 2, 0, 10], ["fluidCup", 0, 0, 20]].forEach(([k, d, lo, hi]) => { q[k] = Math.min(hi, Math.max(lo, num(q[k], d))); });
+     ["dairyDay", 2, 0, 8], ["juiceCup", 0.5, 0, 4], ["coffeeCup", 2, 0, 10], ["fluidCup", 0, 0, 20], ["bgHighFast", 130, 80, 250], ["bgHighAfter", 180, 100, 300], ["bgLow", 70, 50, 100]].forEach(([k, d, lo, hi]) => { q[k] = Math.min(hi, Math.max(lo, num(q[k], d))); });
     q.meatOz = Math.min(12, Math.max(0, num(q.meatOz, 6)));
     if (!ACTIVITY[q.activity]) q.activity = "sedentary";
     q.sex = q.sex === "female" ? "female" : "male";
