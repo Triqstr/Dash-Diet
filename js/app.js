@@ -20,17 +20,20 @@
   const openNut = new Set(); // foods whose nutrient details are open on Build a meal
 
   // ---------- routing ----------
-  const VIEWS = ["meal", "log", "plan", "have", "facts", "shop", "recipes"];
+  const VIEWS = ["meal", "log", "progress", "plan", "have", "facts", "shop", "recipes"];
   let shop = Array.isArray(st.shop) ? st.shop.filter(x => x && x.id && x.name) : [];
   let tickMode = "have";
   let log = Array.isArray(st.log) ? st.log : [];
   // snacks: label facts for one label serving; logged on their own, not as a meal
   const SNACK_SEED = [
-    { id: "sn_icecream", name: "Ice cream, vanilla", qty: 0.5, unit: "cup", kcal: 137, carb: 16, pro: 2.3, na: 53, k: 131, ph: 69, fat: 7.3, sat: 4.5, sweet: true },
+    { id: "sn_icecream", name: "Ice cream, vanilla", qty: 0.5, unit: "cup", kcal: 137, carb: 16, pro: 2.3, na: 53, k: 131, ph: 69, fat: 7.3, sat: 4.5, fl: 0.5, sweet: true },
     { id: "sn_crackers", name: "Crackers, saltine", qty: 5, unit: "crackers", kcal: 63, carb: 11, pro: 1.4, na: 140, k: 19, ph: 17, fat: 1.3, sat: 0.3, sweet: false },
   ];
   const cleanSnacks = a => (Array.isArray(a) ? a.filter(x => x && x.id && x.name && x.qty > 0) : SNACK_SEED.slice());
   let snacks = cleanSnacks(st.snacks);
+  let weights = Array.isArray(st.weights) ? st.weights.filter(w => w && w.date && w.lb > 0) : [];
+  let bg = Array.isArray(st.bg) ? st.bg.filter(x => x && x.date && x.v > 0) : [];
+  let favs = Array.isArray(st.favs) ? st.favs.filter(x => x && x.id && Array.isArray(x.meal)) : [];
   let loggedId = st.loggedId || null; // the log entry made from the meal on screen, so it isn't counted twice
   function route() {
     st = Store.get();
@@ -120,11 +123,46 @@
       return "<span>" + l + "</span><b>" + v + "</b>" + (pct != null ? '<em' + (pct >= 50 ? ' class="hi"' : "") + ">" + pct + "% of " + fmt(lim) + " meal limit</em>" : "<em></em>");
     }).join("") + "</div>";
   }
+  function computeMeal(ids, a) {
+    const gi = id => GROUPS.findIndex(g => g.id === byId[id].group) * 1000 + FOODS.indexOf(byId[id]); // food-group order
+    const base = C.planMeal(profile, ids.filter(id => byId[id]).sort((x, y) => gi(x) - gi(y)).map(id => byId[id]));
+    return C.adjustMeal(profile, base, a || {});
+  }
+  // ---------- favorite meals ----------
+  function renderFavs() {
+    $("#favs").innerHTML = favs.length ? "<h3>Favorite meals</h3>" + favs.map(f => '<div class="fav"><div><b>' + esc(f.name) + "</b><small>" + esc(f.meal.filter(id => byId[id]).map(id => byId[id].name.split(",")[0]).join(", ")) + '</small></div><button type="button" class="ghost" data-fuse="' + esc(f.id) + '">Use</button><button type="button" class="solid" data-fate="' + esc(f.id) + '">I ate this</button><button type="button" class="x" data-fdel="' + esc(f.id) + '" aria-label="Remove favorite ' + esc(f.name) + '">×</button></div>').join("") + '<p class="hint" id="favMsg" role="status"></p>' : "";
+  }
+  $("#favSave").addEventListener("click", () => {
+    if (!meal.length) { $("#ateMsg").textContent = "Pick some foods first."; return; }
+    const f = $("#favForm"); f.hidden = false; f.name.value = ""; f.name.placeholder = meal.slice(0, 2).map(id => byId[id].name.split(",")[0]).join(" and "); f.name.focus();
+  });
+  $("#favCancel").addEventListener("click", () => { $("#favForm").hidden = true; });
+  $("#favForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target, name = (f.name.value.trim() || f.name.placeholder).slice(0, 50);
+    favs = favs.concat({ id: "f" + Date.now().toString(36), name, meal: meal.slice(), adj: Object.assign({}, adj) });
+    Store.set({ favs }); f.hidden = true; renderFavs();
+    $("#ateMsg").textContent = "Saved \"" + name + "\" to your favorite meals, at the top of the food list.";
+  });
+  $("#favs").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const id = b.dataset.fuse || b.dataset.fate || b.dataset.fdel, fav = favs.find(x => x.id === id); if (!fav) return;
+    if (b.dataset.fdel) { favs = favs.filter(x => x.id !== id); Store.set({ favs }); renderFavs(); return; }
+    if (b.dataset.fuse) {
+      isSample = false; meal = fav.meal.filter(x => byId[x]); adj = Object.assign({}, fav.adj || {}); loggedId = null; $("#ateMsg").textContent = "Loaded " + fav.name + ".";
+      Store.set({ meal, adj, loggedId }); renderChips(); renderMeal(); return;
+    }
+    const rows = computeMeal(fav.meal, fav.adj).rows.filter(r => r.d);
+    if (!rows.length) return;
+    const now = new Date();
+    log = log.concat({ id: "m" + now.getTime().toString(36), date: dayKey(now), time: pad(now.getHours()) + ":" + pad(now.getMinutes()), fav: fav.name, items: rows.map(C.logItem) });
+    saveLog(); renderLog(); renderMeal();
+    $("#favMsg").innerHTML = esc(fav.name) + ' logged for today. <a href="#log">See today\'s totals</a>';
+  });
+
   function renderMeal() {
     $("#sampleNote").hidden = !isSample;
-    const gi = id => GROUPS.findIndex(g => g.id === byId[id].group) * 1000 + FOODS.indexOf(byId[id]); // food-group order
-    const base = C.planMeal(profile, meal.slice().sort((a, b) => gi(a) - gi(b)).map(id => byId[id]));
-    const res = C.adjustMeal(profile, base, adj);
+    const res = computeMeal(meal, adj);
     lastRows = res.rows;
     drawPlate(res.rows);
     const pm = res.pm;
@@ -204,10 +242,12 @@
   function fromKey(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); }
   function shift(k, n) { const d = fromKey(k); d.setDate(d.getDate() + n); return dayKey(d); }
   function saveLog() {
+    setTimeout(renderReport, 0);
     const cut = shift(dayKey(new Date()), -90); // keep about three months
     log = log.filter(m => m.date >= cut);
     if (loggedId && !log.some(m => m.id === loggedId)) loggedId = null;
     Store.set({ log, loggedId });
+    renderBg();
   }
   $("#ateIt").addEventListener("click", () => {
     const rows = lastRows.filter(r => r.d);
@@ -225,7 +265,7 @@
     const num = ["mg", "g", "cal"].includes(c.unit);
     const v = num ? fmt(c.v) : C.frac(Math.round(c.v * 4) / 4);
     const lim = num ? fmt(c.lim) : C.frac(c.lim);
-    if (c.nolimit) return '<div class="lrow"><span class="ll">' + esc(c.label) + '</span><span class="lv">' + fmt(c.v) + " " + esc(c.unit) + " (no limit set)</span></div>";
+    if (c.nolimit) return '<div class="lrow"><span class="ll">' + esc(c.label) + '</span><span class="lv">' + (num ? fmt(c.v) : C.frac(Math.round(c.v * 4) / 4)) + " " + esc(c.unit) + " (no limit set)</span></div>";
     return '<div class="lrow' + (c.over ? " over" : "") + '"><span class="ll">' + esc(c.label) + '</span><span class="lv">' + (c.v ? v : "0") + " of " + lim + " " + esc(c.unit) + (c.over ? " · over" : "") +
       '</span><span class="lb"><span style="width:' + pct.toFixed(0) + '%"></span></span></div>';
   }
@@ -236,7 +276,7 @@
       const t = C.sumItems(m.items);
       const [hh, mm] = m.time.split(":").map(Number);
       const tm = ((hh + 11) % 12 + 1) + ":" + pad(mm) + (hh < 12 ? " AM" : " PM");
-      return '<li><div class="lmh"><b>' + esc(tm) + (m.snack ? '<span class="snacktag">snack</span>' : "") + "</b><span>" + fmt(t.kcal) + ' cal</span><button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
+      return '<li><div class="lmh"><b>' + esc(tm) + (m.snack ? '<span class="snacktag">snack</span>' : m.drink ? '<span class="snacktag">drink</span>' : m.fav ? '<span class="snacktag">' + esc(m.fav) + "</span>" : "") + "</b><span>" + fmt(t.kcal) + ' cal</span><button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
         m.items.map(i => "<li>" + esc(i.big || "") + " · " + esc(i.name) + "</li>").join("") + "</ul></li>";
     }).join("") || '<li class="empty">Nothing logged for this day. On Build a meal, press "I ate this" after you eat.</li>';
     const day = C.sumItems(meals.flatMap(m => m.items));
@@ -254,11 +294,11 @@
       '<div class="wk">' + days.map(x => '<button type="button" data-day="' + x.k + '"' + (x.k === logDay ? ' aria-current="true"' : "") + "><span>" + fromKey(x.k).toLocaleDateString("en-US", { weekday: "short" }) + "</span><b>" + (x.kcal ? fmt(x.kcal) : "–") + "</b></button>").join("") + "</div>";
   }
   // ---------- snacks ----------
-  const SNACK_KEYS = ["kcal", "carb", "pro", "na", "k", "ph", "fat", "sat"];
+  const SNACK_KEYS = ["kcal", "carb", "pro", "na", "k", "ph", "fat", "sat", "fl"];
   let snackSel = snacks.length ? snacks[0].id : "new";
   function snackText(sn, serv) {
     const r = k => sn[k] * serv;
-    return fmt(r("kcal")) + " cal · " + Math.round(r("carb")) + " g carbs · " + (Math.round(r("pro") * 10) / 10) + " g protein · " + fmt(r("na")) + " mg sodium · " + fmt(r("k")) + " mg potassium · " + fmt(r("ph")) + " mg phosphorus · " + (Math.round(r("fat") * 10) / 10) + " g fat" + (sn.sweet ? " · " + C.frac(Math.round(serv * 4) / 4) + " sweet" + (serv > 1 ? "s" : "") : "");
+    return fmt(r("kcal")) + " cal · " + Math.round(r("carb")) + " g carbs · " + (Math.round(r("pro") * 10) / 10) + " g protein · " + fmt(r("na")) + " mg sodium · " + fmt(r("k")) + " mg potassium · " + fmt(r("ph")) + " mg phosphorus · " + (Math.round(r("fat") * 10) / 10) + " g fat" + (sn.fl ? " · " + C.frac(Math.round(sn.fl * serv * 4) / 4) + " cup fluid" : "") + (sn.sweet ? " · " + C.frac(Math.round(serv * 4) / 4) + " sweet" + (serv > 1 ? "s" : "") : "");
   }
   function snackPreview() {
     const sn = snacks.find(x => x.id === snackSel);
@@ -317,6 +357,19 @@
     renderLog(); renderMeal();
   });
 
+  // ---------- drinks ----------
+  $("#drinkLog").addEventListener("click", () => {
+    const raw = $("#drinkAmt").value.trim(), amt = raw ? parseAmt(raw) : 1, u = $("#drinkUnit").value;
+    if (!(amt > 0)) { $("#drinkMsg").textContent = "I couldn't read how much. Type a number like 1 or 1/2."; return; }
+    const cups = u === "oz" ? amt / 8 : u === "ml" ? amt / 240 : amt, type = $("#drinkType").value, now = new Date();
+    const big = C.frac(Math.round(amt * 100) / 100) + " " + (u === "cup" ? (amt > 1 ? "cups" : "cup") : u === "ml" ? "mL" : "oz");
+    log = log.concat({ id: "d" + now.getTime().toString(36), date: logDay, time: pad(now.getHours()) + ":" + pad(now.getMinutes()), drink: true,
+      items: [{ id: "drink", name: type, group: "fluid", big, serv: 0, amount: cups, unit: "cup", kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0, fat: 0, sat: 0, fl: cups }] });
+    saveLog(); $("#drinkAmt").value = "";
+    $("#drinkMsg").textContent = big + " " + type.toLowerCase() + " logged" + (logDay === dayKey(now) ? " for today." : " for " + fromKey(logDay).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) + ".");
+    renderLog(); renderMeal();
+  });
+
   $("#logMeals").addEventListener("click", e => { const b = e.target.closest("[data-unlog]"); if (!b) return; log = log.filter(m => m.id !== b.dataset.unlog); saveLog(); renderLog(); renderMeal(); });
   $("#weekTotals").addEventListener("click", e => { const b = e.target.closest("[data-day]"); if (b) { logDay = b.dataset.day; renderLog(); } });
   $("#logDate").addEventListener("change", e => { if (e.target.value) { logDay = e.target.value; renderLog(); } });
@@ -324,8 +377,239 @@
   $("#dayNext").addEventListener("click", () => { logDay = shift(logDay, 1); renderLog(); });
   $("#dayToday").addEventListener("click", () => { logDay = dayKey(new Date()); renderLog(); });
 
+  // ---------- weight ----------
+  const wForm = $("#wForm");
+  const niceDate = (k, o) => fromKey(k).toLocaleDateString("en-US", o || { month: "short", day: "numeric" });
+  const r1 = n => Math.round(n * 10) / 10;
+  let wPts = [];
+  function renderWeight() {
+    if (!wForm.date.value) wForm.date.value = dayKey(new Date());
+    const w = weights.slice().sort((a, b) => a.date < b.date ? -1 : 1);
+    const goal = profile.goalLb;
+    if (!w.length) {
+      $("#wSummary").innerHTML = '<p class="hint">No weigh-ins yet. Your plan uses ' + fmt(profile.weightLb) + " lb from My plan. Save your first weigh-in to start the chart.</p>";
+      $("#wChart").innerHTML = ""; $("#wList").innerHTML = ""; wPts = []; return;
+    }
+    const first = w[0], last = w[w.length - 1];
+    const lost = first.lb - last.lb, toGo = Math.max(0, last.lb - goal);
+    const back = w.filter(x => x.date >= shift(last.date, -28) && x.date < last.date);
+    let rate = null;
+    if (back.length) { const a = back[0], days = (fromKey(last.date) - fromKey(a.date)) / 864e5; if (days >= 6) rate = (a.lb - last.lb) / days * 7; }
+    const next = shift(last.date, 7);
+    const stat = (l, v) => "<div><span>" + l + "</span><b>" + v + "</b></div>";
+    $("#wSummary").innerHTML = '<div class="wstats">' + stat("Now", r1(last.lb) + " lb") + stat("Lost so far", r1(lost) + " lb") + stat("To goal", r1(toGo) + " lb") +
+      (rate != null ? stat("Per week lately", (rate >= 0 ? "−" : "+") + C.frac(Math.round(Math.abs(rate) * 4) / 4) + " lb") : "") + "</div>" +
+      '<p class="hint">Next weigh-in: ' + niceDate(next, { weekday: "long", month: "short", day: "numeric" }) + ". Your plan uses " + fmt(profile.weightLb) + " lb.</p>";
+    // chart: one line, goal as a dashed reference line
+    const W = 640, H = 260, L = 48, R = 16, T = 16, B = 30;
+    const t0 = fromKey(first.date).getTime(), t1 = Math.max(fromKey(last.date).getTime(), t0 + 7 * 864e5);
+    const lo = Math.floor((Math.min(goal, ...w.map(x => x.lb)) - 5) / 10) * 10, hi = Math.ceil((Math.max(...w.map(x => x.lb)) + 5) / 10) * 10;
+    const X = d => L + (fromKey(d).getTime() - t0) / (t1 - t0) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    const stepV = Math.max(10, Math.ceil((hi - lo) / 5 / 10) * 10);
+    let g = "";
+    for (let v = Math.ceil(lo / stepV) * stepV; v <= hi; v += stepV) g += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text class="ax" x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + "</text>";
+    g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(goal) + '" y2="' + Y(goal) + '" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 5"/><text class="ax" x="' + (W - R) + '" y="' + (Y(goal) - 6) + '" text-anchor="end">Goal ' + fmt(goal) + " lb</text>";
+    g += '<text class="ax" x="' + L + '" y="' + (H - 8) + '">' + niceDate(first.date) + '</text><text class="ax" x="' + (W - R) + '" y="' + (H - 8) + '" text-anchor="end">' + niceDate(last.date) + "</text>";
+    wPts = w.map(x => ({ x: X(x.date), y: Y(x.lb), d: x }));
+    if (wPts.length > 1) g += '<polyline fill="none" stroke="var(--on)" stroke-width="2" stroke-linejoin="round" points="' + wPts.map(p => p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ") + '"/>';
+    g += wPts.map(p => '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4.5" fill="var(--on)" stroke="var(--card)" stroke-width="2"/>').join("");
+    g += '<circle id="wHi" r="7" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/>';
+    const svg = $("#wChart"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.innerHTML = g;
+    svg.setAttribute("aria-label", "Weight from " + fmt(first.lb) + " lb on " + niceDate(first.date) + " to " + fmt(last.lb) + " lb on " + niceDate(last.date) + ". Goal " + fmt(goal) + " lb.");
+    $("#wList").innerHTML = w.slice().reverse().map(x => "<li><span>" + niceDate(x.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + "</span><b>" + r1(x.lb) + ' lb</b><button type="button" class="reset" data-wdel="' + x.date + '">Delete</button></li>').join("");
+  }
+  $("#wChart").addEventListener("pointermove", e => {
+    if (!wPts.length) return;
+    const r = e.currentTarget.getBoundingClientRect(), sx = (e.clientX - r.left) * (640 / r.width);
+    const p = wPts.reduce((a, b) => Math.abs(b.x - sx) < Math.abs(a.x - sx) ? b : a);
+    const hiC = $("#wHi"); hiC.setAttribute("cx", p.x); hiC.setAttribute("cy", p.y); hiC.setAttribute("visibility", "visible");
+    const tip = $("#wTip"); tip.hidden = false; tip.textContent = niceDate(p.d.date) + ": " + r1(p.d.lb) + " lb";
+    tip.style.left = (p.x * r.width / 640) + "px"; tip.style.top = (p.y * r.width / 640) + "px";
+  });
+  $("#wChart").addEventListener("pointerleave", () => { $("#wTip").hidden = true; const h = $("#wHi"); if (h) h.setAttribute("visibility", "hidden"); });
+  function useLatestWeight() {
+    const last = weights.slice().sort((a, b) => a.date < b.date ? -1 : 1).pop();
+    if (last && Math.abs(last.lb - profile.weightLb) > 0.01) { profile = C.normalize(Object.assign({}, profile, { weightLb: last.lb })); return true; }
+    return false;
+  }
+  wForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const lb = parseFloat(wForm.lb.value.replace(",", ".")), date = wForm.date.value;
+    if (!(lb >= 80 && lb <= 900) || !date) { $("#wMsg").textContent = "Type your weight in pounds, like 352.5."; return; }
+    weights = weights.filter(x => x.date !== date).concat({ date, lb: r1(lb) });
+    const changed = useLatestWeight();
+    Store.set(changed ? { weights, profile } : { weights });
+    wForm.lb.value = "";
+    $("#wMsg").textContent = "Saved " + r1(lb) + " lb for " + niceDate(date) + "." + (changed ? " Your calories and portions now use this weight." : "");
+    fillForm(); renderAll();
+  });
+  $("#wList").addEventListener("click", e => {
+    const b = e.target.closest("[data-wdel]"); if (!b) return;
+    weights = weights.filter(x => x.date !== b.dataset.wdel);
+    const changed = useLatestWeight(); Store.set(changed ? { weights, profile } : { weights }); fillForm(); renderAll();
+  });
+
+  // ---------- blood sugar ----------
+  const bgForm = $("#bgForm");
+  const WHEN = { after: "after a meal", fasting: "fasting", before: "before a meal", bedtime: "bedtime", other: "" };
+  const clock = t => { const [h, m] = t.split(":").map(Number); return ((h + 11) % 12 + 1) + ":" + pad(m) + (h < 12 ? " AM" : " PM"); };
+  const bgHigh = r => r.v > (r.when === "after" || r.when === "other" || r.when === "bedtime" ? profile.bgHighAfter : profile.bgHighFast);
+  const bgLow = r => r.v < profile.bgLow;
+  const mealName = m => m.items.map(i => i.name.split(",")[0]).join(", ");
+  function bgMealOptions() {
+    const d = bgForm.date.value, t = bgForm.time.value || "23:59";
+    const meals = log.filter(m => m.date === d && !m.drink && m.time <= t).sort((a, b) => a.time < b.time ? 1 : -1);
+    const cur = bgForm.meal.value;
+    bgForm.meal.innerHTML = meals.map(m => '<option value="' + esc(m.id) + '">' + esc(clock(m.time) + (m.snack ? " snack: " : ": ") + mealName(m)).slice(0, 90) + "</option>").join("") + '<option value="">Not linked to a meal</option>';
+    if (cur && meals.some(m => m.id === cur)) bgForm.meal.value = cur;
+    $("#bgMealWrap").hidden = bgForm.when.value !== "after";
+  }
+  function renderBg() {
+    const now = new Date();
+    if (!bgForm.date.value) bgForm.date.value = dayKey(now);
+    if (!bgForm.time.value) bgForm.time.value = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    bgMealOptions();
+    const list = bg.slice().sort((a, b) => (a.date + a.time) < (b.date + b.time) ? 1 : -1);
+    const since = shift(dayKey(now), -13), recent = list.filter(r => r.date >= since);
+    const avg = a => a.length ? Math.round(a.reduce((s, r) => s + r.v, 0) / a.length) : null;
+    const fast = recent.filter(r => r.when === "fasting" || r.when === "before"), after = recent.filter(r => r.when === "after");
+    const stat = (l, v) => "<div><span>" + l + "</span><b>" + v + "</b></div>";
+    $("#bgSummary").innerHTML = recent.length ? '<p class="hint">Last 14 days, ' + recent.length + " reading" + (recent.length > 1 ? "s" : "") + ':</p><div class="wstats">' +
+      stat("Fasting / before meals", avg(fast) != null ? avg(fast) + " avg" : "–") + stat("After meals", avg(after) != null ? avg(after) + " avg" : "–") +
+      stat("High", recent.filter(bgHigh).length) + stat("Low", recent.filter(bgLow).length) + "</div>" : '<p class="hint">No readings yet.</p>';
+    const highs = recent.filter(r => bgHigh(r) && r.meal).map(r => ({ r, m: log.find(m => m.id === r.meal) })).filter(x => x.m);
+    $("#bgHighMeals").innerHTML = highs.length ? "<h4>Meals before high readings</h4><ul class=\"bgmeals\">" + highs.map(({ r, m }) => {
+      const t = C.sumItems(m.items);
+      return '<li><b class="bghi">' + r.v + "</b> at " + clock(r.time) + ", " + niceDate(r.date) + "<br>After: " + esc(m.items.map(i => (i.big ? i.big + " " : "") + i.name.split(",")[0].toLowerCase()).join(", ")) + "<br><span class=\"hint\">" + Math.round(t.carb) + " g carbs, " + fmt(t.kcal) + " calories</span></li>";
+    }).join("") + "</ul>" : "";
+    $("#bgList").innerHTML = list.map(r => "<li><span>" + niceDate(r.date) + " " + clock(r.time) + (WHEN[r.when] ? ", " + WHEN[r.when] : "") + '</span><b class="' + (bgHigh(r) ? "bghi" : bgLow(r) ? "bglo" : "") + '">' + r.v + (bgHigh(r) ? " high" : bgLow(r) ? " low" : "") + '</b><button type="button" class="reset" data-bgdel="' + esc(r.id) + '">Delete</button></li>').join("") || '<li class="empty">No readings yet.</li>';
+  }
+  const _renderBg = renderBg; renderBg = function () { _renderBg(); renderReport(); };
+  ["date", "time", "when"].forEach(k => bgForm[k].addEventListener("change", bgMealOptions));
+  bgForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const v = Math.round(parseFloat(bgForm.v.value));
+    if (!(v >= 20 && v <= 600)) { $("#bgMsg").textContent = "Type the number from your meter in mg/dL, like 142."; return; }
+    const r = { id: "b" + Date.now().toString(36), date: bgForm.date.value, time: bgForm.time.value, v, when: bgForm.when.value, meal: bgForm.when.value === "after" ? bgForm.meal.value || null : null };
+    bg = bg.concat(r); Store.set({ bg });
+    bgForm.v.value = "";
+    $("#bgMsg").textContent = "Saved " + v + (bgHigh(r) ? ". That's above your high line." : bgLow(r) ? ". That's below your low line: treat a low the way your doctor told you." : ".");
+    renderBg();
+  });
+  $("#bgList").addEventListener("click", e => { const b = e.target.closest("[data-bgdel]"); if (!b) return; bg = bg.filter(x => x.id !== b.dataset.bgdel); Store.set({ bg }); renderBg(); });
+
+  // ---------- doctor report ----------
+  let repText = "";
+  function renderReport() {
+    if (!$("#repEnd").value) $("#repEnd").value = dayKey(new Date());
+    const end = $("#repEnd").value, start = shift(end, -6), inRange = d => d >= start && d <= end;
+    const E = C.estimate(profile, BASE), days = [...Array(7)].map((_, i) => shift(start, i));
+    const logged = days.map(d => ({ d, items: log.filter(m => m.date === d).flatMap(m => m.items), meals: log.filter(m => m.date === d && !m.snack && !m.drink).length })).filter(x => x.items.length);
+    const n = logged.length;
+    const rows = [["Calories", "kcal", E.ceiling, "", 0], ["Carbs", "carb", profile.carbCap * profile.meals, "g", 0], ["Protein", "pro", profile.proG, "g", 0], ["Sodium", "na", profile.sodiumCap, "mg", 0],
+      ["Potassium", "k", profile.potCap, "mg", 0], ["Phosphorus", "ph", profile.phCap, "mg", 0], ["Total fat", "fat", profile.fatG, "g", 0], ["Saturated fat", "sat", profile.satG, "g", 0],
+      ["Fluids", "fl", profile.fluidCup, "cups", 1], ["Meat, fish, eggs", "meat", profile.meatOz, "oz", 1]];
+    const sums = logged.map(x => C.sumItems(x.items));
+    const range = niceDate(start, { month: "short", day: "numeric" }) + " to " + niceDate(end, { month: "short", day: "numeric", year: "numeric" });
+    const txt = ["DASH diet report, " + range, ""];
+    let h = "<h3>DASH diet report</h3><p class=\"sub\">" + range + ". Plan: " + fmt(E.floor) + " to " + fmt(E.ceiling) + " calories a day, " + profile.meals + " meals" + (profile.kidney ? ", kidney and diabetes limits on" : "") + ".</p>";
+    h += "<h4>Food, daily average</h4>";
+    if (!n) { h += '<p class="hint">Nothing was logged this week.</p>'; txt.push("Food: nothing logged this week."); }
+    else {
+      h += '<p class="sub">From ' + n + " day" + (n > 1 ? "s" : "") + " with food logged, " + (c => c + (c === 1 ? " meal" : " meals"))(logged.reduce((s, x) => s + x.meals, 0)) + ".</p><div class=\"scroll\"><table><thead><tr><th>Nutrient</th><th class=\"n\">Average a day</th><th class=\"n\">Limit</th><th class=\"n\">Days over</th></tr></thead><tbody>";
+      txt.push("Food, daily average over " + n + " logged days (limit, days over):");
+      rows.forEach(([label, key, lim, unit, frac]) => {
+        const avg = sums.reduce((s, t) => s + t[key], 0) / n, over = lim ? sums.filter(t => t[key] > lim + 1e-6).length : 0;
+        const show = v => frac ? C.frac(Math.round(v * 4) / 4) : fmt(v);
+        h += "<tr><td>" + label + '</td><td class="n">' + show(avg) + " " + unit + '</td><td class="n">' + (lim ? show(lim) + " " + unit : "none set") + '</td><td class="n' + (over ? " over" : "") + '">' + (lim ? over + " of " + n : "") + "</td></tr>";
+        txt.push("- " + label + ": " + show(avg) + " " + unit + (lim ? " (limit " + show(lim) + " " + unit + ", over on " + over + " of " + n + " days)" : ""));
+      });
+      const wk = C.sumItems(logged.flatMap(x => x.items));
+      h += "</tbody></table></div><p class=\"sub\">For the week: " + C.frac(Math.round(wk.sweet * 4) / 4) + " sweets (limit " + profile.sweetWeek + "), " + C.frac(Math.round(wk.nuts * 4) / 4) + " servings of nuts, seeds and beans (limit " + profile.nutsWeek + ").</p>";
+      txt.push("- Sweets this week: " + C.frac(Math.round(wk.sweet * 4) / 4) + " (limit " + profile.sweetWeek + "); nuts, seeds, beans: " + C.frac(Math.round(wk.nuts * 4) / 4) + " (limit " + profile.nutsWeek + ")");
+    }
+    // weight
+    const w = weights.slice().sort((a, b) => a.date < b.date ? -1 : 1), wIn = w.filter(x => inRange(x.date)), wTo = w.filter(x => x.date <= end);
+    h += "<h4>Weight</h4>"; txt.push("", "Weight:");
+    if (!wTo.length) { h += '<p class="hint">No weigh-ins yet.</p>'; txt.push("- No weigh-ins yet."); }
+    else {
+      const last = wTo[wTo.length - 1], first = w[0];
+      const lines = ["Latest: " + r1(last.lb) + " lb on " + niceDate(last.date) + ". Goal " + fmt(profile.goalLb) + " lb."];
+      if (wIn.length > 1) lines.push("This week: " + r1(wIn[0].lb) + " to " + r1(wIn[wIn.length - 1].lb) + " lb.");
+      if (first.date < last.date) { const wks = (fromKey(last.date) - fromKey(first.date)) / 6048e5; lines.push("Since " + niceDate(first.date, { month: "short", day: "numeric", year: "numeric" }) + ": " + (first.lb >= last.lb ? "down " : "up ") + r1(Math.abs(first.lb - last.lb)) + " lb" + (wks >= 1 ? ", about " + r1(Math.abs(first.lb - last.lb) / wks) + " lb a week" : "") + "."); }
+      h += lines.map(l => "<p>" + esc(l) + "</p>").join(""); lines.forEach(l => txt.push("- " + l));
+    }
+    // blood sugar
+    const rd = bg.filter(r => inRange(r.date)).sort((a, b) => (a.date + a.time) < (b.date + b.time) ? -1 : 1);
+    h += "<h4>Blood sugar (mg/dL)</h4>"; txt.push("", "Blood sugar (mg/dL):");
+    if (!rd.length) { h += '<p class="hint">No readings this week.</p>'; txt.push("- No readings this week."); }
+    else {
+      const avg = a => a.length ? Math.round(a.reduce((s, r) => s + r.v, 0) / a.length) : "–";
+      const fast = rd.filter(r => r.when === "fasting" || r.when === "before"), after = rd.filter(r => r.when === "after");
+      const sumLine = rd.length + (rd.length === 1 ? " reading." : " readings.") + " Average fasting or before meals " + avg(fast) + ", after meals " + avg(after) + ". High " + rd.filter(bgHigh).length + ", low " + rd.filter(bgLow).length + ".";
+      h += "<p>" + sumLine + '</p><div class="scroll"><table><thead><tr><th>When</th><th class="n">Reading</th><th>After</th></tr></thead><tbody>' + rd.map(r => {
+        const m = r.meal && log.find(x => x.id === r.meal), t = m ? C.sumItems(m.items) : null;
+        return "<tr><td>" + niceDate(r.date, { weekday: "short", month: "short", day: "numeric" }) + " " + clock(r.time) + (WHEN[r.when] ? ", " + WHEN[r.when] : "") + '</td><td class="n' + (bgHigh(r) || bgLow(r) ? " over" : "") + '">' + r.v + "</td><td>" + (m ? esc(mealName(m)) + " (" + Math.round(t.carb) + " g carbs)" : "") + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+      txt.push("- " + sumLine); rd.forEach(r => txt.push("- " + niceDate(r.date) + " " + clock(r.time) + (WHEN[r.when] ? " " + WHEN[r.when] : "") + ": " + r.v));
+    }
+    h += '<p class="hint">From the DASH portion helper. Food numbers are estimates from USDA averages and food labels.</p>';
+    $("#report").innerHTML = h; repText = txt.join("\n");
+  }
+  $("#repEnd").addEventListener("change", renderReport);
+  $("#repPrint").addEventListener("click", () => {
+    renderReport(); document.body.classList.add("print-report");
+    try { window.print(); } catch (err) {}
+    setTimeout(() => document.body.classList.remove("print-report"), 500);
+  });
+  window.addEventListener("afterprint", () => document.body.classList.remove("print-report"));
+  $("#repCopy").addEventListener("click", async () => {
+    renderReport();
+    try { await navigator.clipboard.writeText(repText); $("#repMsg").textContent = "Copied. Paste it into an email or a patient portal message."; }
+    catch (err) { $("#repMsg").textContent = "Couldn't copy here. Select the report below and copy it."; }
+  });
+
+  // ---------- backup and restore ----------
+  function backupText() { return JSON.stringify({ app: "DASH portion helper", backup: 1, saved: new Date().toISOString(), data: Store.get() }, null, 1); }
+  $("#bkSave").addEventListener("click", () => {
+    try {
+      const url = URL.createObjectURL(new Blob([backupText()], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = "DASH-helper-backup-" + dayKey(new Date()) + ".json";
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      $("#bkMsg").textContent = "Saved as " + a.download + " in your Downloads folder. Keep it somewhere safe, like a USB stick or email it to yourself." + (inFrame ? " If nothing downloaded, use Copy backup as text and paste it into a note or email." : "");
+    } catch (err) { $("#bkMsg").textContent = "This window can't save files. Use Copy backup as text instead."; }
+  });
+  $("#bkCopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(backupText()); $("#bkMsg").textContent = "Copied. Paste it into an email to yourself or a note, and keep it."; }
+    catch (err) { $("#bkText").value = backupText(); $("#bkText").closest("details").open = true; $("#bkMsg").textContent = "Couldn't copy here. The backup text is in the box below: select it all and copy it."; }
+  });
+  let pendingBackup = null, bkArmed = false;
+  function checkBackup(txt) {
+    let o; try { o = JSON.parse(txt); } catch (e) { o = null; }
+    const d = o && o.data && typeof o.data === "object" ? o.data : null;
+    if (!d || !(d.profile || Array.isArray(d.log) || Array.isArray(d.have))) { pendingBackup = null; $("#bkPreview").hidden = true; $("#bkMsg").textContent = "That doesn't look like a backup from this app. Pick the .json file the app saved."; return; }
+    pendingBackup = d; bkArmed = false; $("#bkGo").textContent = "Replace my data with this backup";
+    const n = (a, one, many) => { const c = Array.isArray(a) ? a.length : 0; return c + " " + (c === 1 ? one : many); };
+    const when = o.saved ? new Date(o.saved).toLocaleString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "an unknown date";
+    $("#bkInfo").textContent = "Backup from " + when + ": " + [n(d.log, "log entry", "log entries"), n(d.weights, "weigh-in", "weigh-ins"), n(d.bg, "blood sugar reading", "blood sugar readings"), n(d.snacks, "saved snack", "saved snacks"), n(d.custom, "food you added", "foods you added"), n(d.favs, "favorite meal", "favorite meals")].join(", ") + ". Restoring replaces what's in the app now.";
+    $("#bkPreview").hidden = false; $("#bkMsg").textContent = "";
+  }
+  $("#bkFile").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 5e6) { $("#bkMsg").textContent = "That file is too big to be a backup."; return; }
+    const r = new FileReader(); r.onload = () => checkBackup(String(r.result)); r.readAsText(f); e.target.value = "";
+  });
+  $("#bkRead").addEventListener("click", () => checkBackup($("#bkText").value));
+  $("#bkCancel").addEventListener("click", () => { pendingBackup = null; $("#bkPreview").hidden = true; });
+  $("#bkGo").addEventListener("click", () => {
+    if (!pendingBackup) return;
+    if (!bkArmed) { bkArmed = true; $("#bkGo").textContent = "Tap again to replace everything"; return; }
+    Store.replace(pendingBackup); pendingBackup = null; $("#bkPreview").hidden = true; $("#bkText").value = "";
+    $("#bkMsg").textContent = "Restored. Everything from the backup is back.";
+  });
+
   // ---------- my plan ----------
-  const LIMITS = ["sweetWeek", "nutsWeek", "fatTsp", "fatG", "satG", "dairyDay", "juiceCup", "coffeeCup"];
+  const LIMITS = ["sweetWeek", "nutsWeek", "fatTsp", "fatG", "satG", "dairyDay", "juiceCup", "coffeeCup", "fluidCup", "bgHighFast", "bgHighAfter", "bgLow"];
   const form = $("#profile");
   form.activity.innerHTML = Object.entries(C.ACTIVITY).map(([k, v]) => '<option value="' + k + '">' + esc(v.label) + "</option>").join("");
   function fillForm() {
@@ -404,7 +688,7 @@
   form.addEventListener("input", () => {
     profile = C.normalize(readForm());
     Store.set({ profile });
-    renderPlan(); renderMeal(); renderChips(); renderHave(); renderLog(); renderFacts();
+    renderPlan(); renderMeal(); renderChips(); renderHave(); renderLog(); renderFacts(); renderWeight(); renderBg();
   });
   form.addEventListener("submit", e => e.preventDefault());
   // when a box loses focus, show the value the app really uses (numbers out of range are clamped)
@@ -589,6 +873,7 @@
     renderHave(); renderShop();
   });
   const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+  $("#repPrint").hidden = inFrame;
   $("#shopPrint").hidden = inFrame; // printing is blocked inside Claude; it works in the PC version
   function shopOrder(x) { const f = byId[x.id]; return f ? GROUPS.findIndex(g => g.id === f.group) * 1000 + FOODS.indexOf(f) : 99999; }
   function renderShop() {
@@ -668,11 +953,14 @@
     log = Array.isArray(s.log) ? s.log : [];
     loggedId = s.loggedId || null;
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
+    favs = Array.isArray(s.favs) ? s.favs.filter(x => x && x.id && Array.isArray(x.meal)) : [];
     snacks = cleanSnacks(s.snacks);
+    bg = Array.isArray(s.bg) ? s.bg.filter(x => x && x.date && x.v > 0) : [];
+    weights = Array.isArray(s.weights) ? s.weights.filter(w => w && w.date && w.lb > 0) : [];
     fillForm(); renderAll(); route();
   });
 
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderShop(); }
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderReport(); renderFavs(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }

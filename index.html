@@ -19,6 +19,7 @@
   <nav class="tabs scroll" aria-label="Sections">
     <a href="#meal" data-v="meal">Build a meal</a>
     <a href="#log" data-v="log">My log</a>
+    <a href="#progress" data-v="progress">Progress</a>
     <a href="#plan" data-v="plan">My plan</a>
     <a href="#have" data-v="have">Grocery list</a>
     <a href="#facts" data-v="facts">Food facts</a>
@@ -40,10 +41,12 @@
           </div>
           <p class="hint" id="sampleNote">Showing a sample meal. Tap foods to add or remove them.</p>
         </div>
+        <div id="favs" class="favs"></div>
         <div id="chips"></div>
       </div>
       <div class="result" aria-live="polite">
-        <div class="res-head"><h2>Eat this much</h2><div class="row"><button class="solid" id="ateIt" type="button">I ate this</button><button class="ghost" id="clearMeal" type="button">Clear meal</button></div></div>
+        <div class="res-head"><h2>Eat this much</h2><div class="row"><button class="solid" id="ateIt" type="button">I ate this</button><button class="ghost" id="favSave" type="button">Save as favorite</button><button class="ghost" id="clearMeal" type="button">Clear meal</button></div></div>
+        <form id="favForm" class="row" hidden autocomplete="off"><input name="name" maxlength="50" aria-label="Name for this favorite meal" placeholder="Name, like Sunday chicken dinner" style="flex:1 1 220px;width:auto"><button class="solid" type="submit">Save favorite</button><button class="ghost" type="button" id="favCancel">Cancel</button></form>
         <p class="hint" id="ateMsg" role="status"></p>
         <div class="plate-wrap"><svg id="plate" viewBox="0 0 300 300" role="img" aria-label="Plate showing this meal"></svg>
           <div class="plate-sum" id="plateSum"></div></div>
@@ -88,17 +91,86 @@
             <label>Phosphorus, mg<input name="ph" type="number" inputmode="decimal" min="0" step="any"></label>
             <label>Total fat, g<input name="fat" type="number" inputmode="decimal" min="0" step="any"></label>
             <label>Saturated fat, g<input name="sat" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Fluid, cups (if it melts or is soup)<input name="fl" type="number" inputmode="decimal" min="0" step="any"></label>
           </div>
           <label class="switch"><input type="checkbox" name="sweet"> Counts as a sweet (1 label serving = 1 of your weekly sweets)</label>
           <div class="row"><button class="solid" type="submit" id="snackSave">Save snack</button><button class="ghost" type="button" id="snackDel">Remove from my snacks</button></div>
         </form>
       </details>
     </div>
+    <div class="card snackcard" id="drinkCard">
+      <h3>Log a drink</h3>
+      <div class="row snackpick">
+        <label class="sl">Drink<select id="drinkType"><option>Water</option><option>Soup</option><option>Ice or ice chips</option><option>Other drink</option></select></label>
+        <label class="sl">How much<span class="amtrow"><input id="drinkAmt" type="text" inputmode="decimal" placeholder="1" aria-label="How much you drank"><select id="drinkUnit" aria-label="Measured in" style="width:auto"><option value="cup">cups</option><option value="oz">oz</option><option value="ml">mL</option></select></span></label>
+        <button class="solid" type="button" id="drinkLog">Log this drink</button>
+      </div>
+      <p class="hint" id="drinkMsg" role="status">Coffee, tea, milk and juice from Build a meal, and ice cream from snacks, count as fluids on their own.</p>
+    </div>
     <div class="logwrap">
       <div><h3>Meals and snacks</h3><ol id="logMeals" class="logmeals"></ol></div>
       <div><h3 id="dayTitle">This day</h3><div id="dayTotals"></div>
         <h3 id="weekTitle" style="margin-top:22px">This week</h3><div id="weekTotals"></div>
         <p class="note">Phosphorus numbers are estimates and leave out phosphorus additives, which labels often don't list. Check ingredient lists for any word with "phos" in it, such as phosphoric acid or sodium phosphate, and skip foods that have it. Your real total may be higher than shown.</p></div>
+    </div>
+  </section>
+
+  <!-- Progress -->
+  <section class="view" id="v-progress" hidden>
+    <div class="band-head"><h2>Your progress</h2>
+      <p>Weigh in once a week, same day and time, before breakfast. Your calories and portions update from your newest weight.</p></div>
+    <div class="prog">
+      <div class="card" id="weightCard">
+        <h3>Weight</h3>
+        <form id="wForm" class="row wform" autocomplete="off">
+          <label class="sl">Date<input type="date" name="date" required></label>
+          <label class="sl">Weight, lb<input name="lb" type="text" inputmode="decimal" required placeholder="for example 352.5"></label>
+          <button class="solid" type="submit">Save weigh-in</button>
+        </form>
+        <p class="hint" id="wMsg" role="status"></p>
+        <div id="wSummary"></div>
+        <div class="wchart"><svg id="wChart" role="img" aria-label="Weight over time"></svg><div class="wtip" id="wTip" hidden></div></div>
+        <details><summary>All weigh-ins</summary><ol id="wList" class="wlist"></ol></details>
+      </div>
+      <div class="card" id="bgCard">
+        <h3>Blood sugar</h3>
+        <form id="bgForm" class="form" autocomplete="off">
+          <div class="grid2">
+            <label>Reading, mg/dL<input name="v" type="text" inputmode="numeric" required placeholder="for example 142"></label>
+            <label>When<select name="when"><option value="after">1 to 2 hours after a meal</option><option value="fasting">Fasting (on waking)</option><option value="before">Before a meal</option><option value="bedtime">Bedtime</option><option value="other">Other</option></select></label>
+            <label>Date<input name="date" type="date" required></label>
+            <label>Time<input name="time" type="time" required></label>
+          </div>
+          <label id="bgMealWrap">After which meal<select name="meal"></select></label>
+          <div class="row"><button class="solid" type="submit">Save reading</button><span class="hint" id="bgMsg" role="status"></span></div>
+        </form>
+        <div id="bgSummary"></div>
+        <div id="bgHighMeals"></div>
+        <details><summary>All readings</summary><ol id="bgList" class="wlist"></ol></details>
+        <p class="hint">High and low lines come from My plan (blood sugar targets). They are common targets for adults with diabetes; your doctor's targets come first.</p>
+      </div>
+      <div class="card" id="reportCard">
+        <h3 class="noprint">Report for your doctor</h3>
+        <p class="noprint">A one-page summary of a week: daily averages against your limits, your weight and your blood sugar. Print it or copy it into an email before an appointment.</p>
+        <div class="row noprint wform">
+          <label class="sl">Week ending<input type="date" id="repEnd"></label>
+          <button class="solid" type="button" id="repPrint">Print the report</button>
+          <button class="ghost" type="button" id="repCopy">Copy as text</button>
+        </div>
+        <p class="hint noprint" id="repMsg" role="status"></p>
+        <div id="report" class="report"></div>
+      </div>
+      <div class="card" id="backupCard">
+        <h3>Back up your data</h3>
+        <p>A backup is one small file with everything you've entered: your plan, log, snacks, foods you added, weigh-ins and blood sugar. Save one every week or two. If you get a new computer, or your browser is cleared, open the app and restore the file to get it all back.</p>
+        <div class="row"><button class="solid" type="button" id="bkSave">Save a backup file</button><button class="ghost" type="button" id="bkCopy">Copy backup as text</button></div>
+        <p class="hint" id="bkMsg" role="status"></p>
+        <h4>Restore from a backup</h4>
+        <p class="hint">This replaces what's in the app now with what's in the backup.</p>
+        <label class="ghost filebtn">Choose a backup file<input type="file" id="bkFile" accept=".json,application/json"></label>
+        <details><summary>Or paste backup text</summary><textarea id="bkText" rows="4" placeholder="Paste the backup text here"></textarea><button class="ghost" type="button" id="bkRead">Check this backup</button></details>
+        <div id="bkPreview" hidden><p id="bkInfo"></p><div class="row"><button class="solid" type="button" id="bkGo">Replace my data with this backup</button><button class="ghost" type="button" id="bkCancel">Cancel</button></div></div>
+      </div>
     </div>
   </section>
 
@@ -112,7 +184,7 @@
           <label>Age<input name="age" type="number" inputmode="numeric" min="18" max="100"></label>
           <label>Height, feet<input name="heightFt" type="number" inputmode="numeric" min="3" max="8"></label>
           <label>Height, inches<input name="heightIn" type="number" inputmode="decimal" min="0" max="11.9" step="0.5"></label>
-          <label>Weight now, lb<input name="weightLb" type="number" inputmode="decimal" min="80" max="900"></label>
+          <label>Weight now, lb (updates from your weigh-ins)<input name="weightLb" type="number" inputmode="decimal" min="80" max="900"></label>
           <label>Goal weight, lb<input name="goalLb" type="number" inputmode="decimal" min="80" max="900"></label>
         </div>
         <p class="hint" id="ageHint">These are example numbers, not yours. Enter your own age, sex, height, weight, goal and activity, then save.</p>
@@ -147,8 +219,14 @@
             <label>Dairy servings a day<input name="dairyDay" type="number" inputmode="decimal" min="0" max="8" step="0.5"></label>
             <label>Juice, cups a day<input name="juiceCup" type="number" inputmode="decimal" min="0" max="4" step="0.25"></label>
             <label>Coffee, cups a day<input name="coffeeCup" type="number" inputmode="decimal" min="0" max="10" step="0.5"></label>
+            <label>All fluids, cups a day (0 = no limit)<input name="fluidCup" type="number" inputmode="decimal" min="0" max="20" step="0.5"></label>
           </div>
-          <p class="hint">Starting values: DASH says sweets 5 or fewer a week, nuts, seeds and beans 4 to 5 a week, fats 2 to 3 tsp a day. Your grocery list says fat 60 g or less, saturated fat under 15 g, dairy 1 to 2 small servings, juice ½ cup and coffee 2 cups a day.</p>
+          <div class="grid2" style="margin-top:12px">
+            <label>Blood sugar high, fasting or before meals<input name="bgHighFast" type="number" inputmode="numeric" min="80" max="250" step="5"></label>
+            <label>Blood sugar high, after meals<input name="bgHighAfter" type="number" inputmode="numeric" min="100" max="300" step="5"></label>
+            <label>Blood sugar low<input name="bgLow" type="number" inputmode="numeric" min="50" max="100" step="5"></label>
+          </div>
+          <p class="hint">Starting values: DASH says sweets 5 or fewer a week, nuts, seeds and beans 4 to 5 a week, fats 2 to 3 tsp a day. Your grocery list says fat 60 g or less, saturated fat under 15 g, dairy 1 to 2 small servings, juice ½ cup and coffee 2 cups a day. Fluids count water, coffee, tea, milk, juice, soup and foods that melt, like ice cream and gelatin; 1 cup is 8 oz or about 240 mL. Some kidney patients have a fluid limit and some don't: use your doctor's number, or leave it at 0. Blood sugar targets in mg/dL start at common ADA targets: 80 to 130 fasting and under 180 one to two hours after eating.</p>
         </fieldset>
         <p class="hint" id="saveState">Saved on this device.</p>
       </form>

@@ -12,6 +12,7 @@ LAYOUT: green header with tabs; food picker left, plate and portions right; stac
   --warn:light-dark(#fff3e6,#3a2a17);--warnink:light-dark(#7a3d0c,#ffcf9e);--ok:light-dark(#eaf5ec,#173322)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
 h2{font-size:clamp(22px,2.6vw,28px)}h3{font-size:18px}
@@ -89,9 +90,36 @@ main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px}
 .shoplist li.got .sname{text-decoration:line-through;color:var(--mute)}
 .sname{font-size:17px}.pqty,.printonly{display:none}
 @media(max-width:600px){.shoplist li{grid-template-columns:auto minmax(0,1fr) auto}.sqty{grid-column:2/3}}
-@media print{.top,.foot,.noprint,.view:not(#v-shop),.x,.sqty{display:none!important}#v-shop{display:block!important}.printonly{display:block}.pqty{display:block;font-weight:700}body{background:#fff;color:#000}.shoplist li{grid-template-columns:auto minmax(0,1fr) auto}}
+@media print{body:not(.print-report) :is(.top,.foot,.noprint,.view:not(#v-shop),.x,.sqty){display:none!important}body:not(.print-report) #v-shop{display:block!important}body:not(.print-report) .printonly{display:block}body:not(.print-report) .pqty{display:block;font-weight:700}body{background:#fff;color:#000}.shoplist li{grid-template-columns:auto minmax(0,1fr) auto}
+  body.print-report :is(.top,.foot,.view:not(#v-progress),#v-progress>.band-head,.prog>.card:not(#reportCard),#reportCard .noprint){display:none!important}
+  body.print-report #v-progress{display:block!important}body.print-report #reportCard{background:none;padding:0}body.print-report .prog{display:block}
+  .report table{font-size:12pt}.report{color:#000}}
 
 /* log */
+.prog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.prog .card h3{margin:0 0 10px}
+.wform{align-items:end}
+.wstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:8px 0 12px}
+.wstats div{background:var(--bg);border-radius:12px;padding:8px 10px}.wstats span{display:block;font-size:13px;color:var(--mute)}.wstats b{font:700 20px/1.2 Outfit,sans-serif}
+.wchart{position:relative}.wchart svg{width:100%;height:auto;display:block;touch-action:pan-y}
+.wchart .ax{font-size:14px;fill:var(--mute)}.wchart .grid{stroke:var(--line);stroke-width:1}
+.wtip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:4px 8px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-120%)}
+.wlist{list-style:none;padding:0;margin:8px 0 0;font-size:15px}.wlist li{display:flex;gap:12px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.wlist li span{flex:1}
+@media(max-width:900px){.prog{grid-template-columns:minmax(0,1fr)}}
+.bghi{color:#b8401f;font-weight:700}.bglo{color:#7a3d0c;font-weight:700}
+.bgmeals{list-style:none;padding:0;margin:8px 0}.bgmeals li{background:var(--bg);border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:15px}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer;margin:4px 0}.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn:focus-within{outline:2px solid var(--on)}
+#backupCard textarea{width:100%;font:14px/1.4 ui-monospace,monospace;border:1.5px solid var(--line);border-radius:10px;padding:8px;background:var(--chip);color:var(--ink);margin:6px 0}
+#bkPreview{background:var(--warn);color:var(--warnink);border-radius:12px;padding:10px 14px;margin-top:10px}
+#reportCard{grid-column:1/-1}
+.report{margin-top:14px}.report h4{margin:18px 0 6px;font:700 18px/1.3 Outfit,sans-serif}.report h3{margin:0}
+.report td.over{color:#b8401f;font-weight:700}.report .sub{color:var(--mute);font-size:14px;margin:2px 0 10px}
+.favs{margin:0 0 14px}.favs h3{font-size:16px;margin:0 0 6px}
+.fav{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;background:var(--card);border-radius:12px;padding:8px 12px;margin-bottom:6px}
+.fav b{display:block}.fav small{display:block;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fav button{min-height:40px;padding:6px 12px}
+#favForm{margin:4px 0 10px}
 .snackcard{margin-bottom:22px;max-width:900px}.snackcard h3{margin:0 0 10px}
 .snackpick{align-items:end}.sl{display:grid;gap:4px;font-size:15px;font-weight:700;flex:1 1 200px}
 .amtrow{display:flex;gap:8px;align-items:center;font-weight:400}.amtrow input{width:7em}
