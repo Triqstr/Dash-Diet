@@ -23,6 +23,7 @@
   let shop = Array.isArray(st.shop) ? st.shop.filter(x => x && x.id && x.name) : [];
   let tickMode = "have";
   let log = Array.isArray(st.log) ? st.log : [];
+  let loggedId = st.loggedId || null; // the log entry made from the meal on screen, so it isn't counted twice
   function route() {
     st = Store.get();
     const h = location.hash.replace("#", "");
@@ -120,11 +121,12 @@
     }).join("") || '<li class="empty">Nothing picked yet. Tap the foods you have on the left.</li>';
     // what today would look like with this meal added
     const today = dayKey(new Date());
-    const soFar = log.filter(m => m.date === today).flatMap(m => m.items);
+    const soFar = log.filter(m => m.date === today && m.id !== loggedId).flatMap(m => m.items);
     if (meal.length && soFar.length) {
       const over = C.dayChecks(profile, C.sumItems(soFar.concat(res.rows.filter(r => r.d).map(C.logItem)))).filter(c => c.over).map(c => c.label.toLowerCase());
       if (over.length) res.warn.push("With what you've already logged today, this meal puts you over your daily limit for " + over.join(", ") + ".");
     }
+    if (Store.pending()) res.warn = ["Loading your saved settings…"];
     $("#mealWarn").innerHTML = res.warn.map(n => '<p class="note warn">' + esc(n) + "</p>").join("");
     let notes = res.notes.map(n => '<p class="note">' + esc(n) + "</p>").join("");
     if (meal.length && res.room.length) notes += '<p class="note ok">Still room for: ' + esc(res.room.join(", ")) + ".</p>";
@@ -136,7 +138,8 @@
   function toggleFood(id) {
     if (isSample) { isSample = false; }
     if (meal.includes(id)) { meal = meal.filter(x => x !== id); delete adj[id]; } else meal = meal.concat(id);
-    Store.set({ meal, adj });
+    loggedId = null; $("#ateMsg").textContent = "";
+    Store.set({ meal, adj, loggedId });
     renderChips(); renderMeal();
   }
   $("#chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) toggleFood(b.dataset.id); });
@@ -151,15 +154,15 @@
       const next = b.dataset.up ? Math.floor(now / s + 1e-6) * s + s : Math.ceil(now / s - 1e-6) * s - s;
       adj[id] = Math.max(0, Math.round(next * 1000) / 1000);
     }
-    isSample = false;
-    Store.set({ adj });
+    isSample = false; loggedId = null; $("#ateMsg").textContent = "";
+    Store.set({ adj, loggedId });
     renderMeal();
     const again = document.querySelector('#portions [data-' + (b.dataset.up ? "up" : b.dataset.dn ? "dn" : "up") + '="' + id + '"]');
     if (again) again.focus();
   });
   $("#q").addEventListener("input", renderChips);
   $("#onlyHave").addEventListener("change", renderChips);
-  $("#clearMeal").addEventListener("click", () => { isSample = false; meal = []; adj = {}; Store.set({ meal, adj }); renderChips(); renderMeal(); });
+  $("#clearMeal").addEventListener("click", () => { isSample = false; meal = []; adj = {}; loggedId = null; $("#ateMsg").textContent = ""; Store.set({ meal, adj, loggedId }); renderChips(); renderMeal(); });
 
   // ---------- food log ----------
   const pad = n => String(n).padStart(2, "0");
@@ -169,13 +172,15 @@
   function saveLog() {
     const cut = shift(dayKey(new Date()), -90); // keep about three months
     log = log.filter(m => m.date >= cut);
-    Store.set({ log });
+    if (loggedId && !log.some(m => m.id === loggedId)) loggedId = null;
+    Store.set({ log, loggedId });
   }
   $("#ateIt").addEventListener("click", () => {
     const rows = lastRows.filter(r => r.d);
     if (!rows.length) { $("#ateMsg").textContent = "Pick some foods first."; return; }
     const now = new Date();
-    log = log.concat({ id: "m" + now.getTime().toString(36), date: dayKey(now), time: pad(now.getHours()) + ":" + pad(now.getMinutes()), items: rows.map(C.logItem) });
+    loggedId = "m" + now.getTime().toString(36);
+    log = log.concat({ id: loggedId, date: dayKey(now), time: pad(now.getHours()) + ":" + pad(now.getMinutes()), items: rows.map(C.logItem) });
     saveLog();
     $("#ateMsg").innerHTML = 'Saved to today\'s log. <a href="#log">See today\'s totals</a>';
     renderMeal(); renderLog();
@@ -303,6 +308,8 @@
     renderPlan(); renderMeal(); renderChips(); renderHave(); renderLog();
   });
   form.addEventListener("submit", e => e.preventDefault());
+  // when a box loses focus, show the value the app really uses (numbers out of range are clamped)
+  form.addEventListener("change", e => { if (e.target.type === "number") e.target.value = profile[e.target.name]; });
 
   // ---------- grocery list ----------
   function renderHave() {
@@ -481,7 +488,7 @@
   $("#recipeList").addEventListener("click", e => {
     const b = e.target.closest("[data-r]"); if (!b) return;
     const r = RECIPES.find(x => x.id === b.dataset.r);
-    isSample = false; meal = r.foods.slice(); adj = {}; Store.set({ meal, adj });
+    isSample = false; meal = r.foods.slice(); adj = {}; loggedId = null; $("#ateMsg").textContent = ""; Store.set({ meal, adj, loggedId });
     renderChips(); renderMeal(); location.hash = "meal"; window.scrollTo(0, 0);
   });
 
@@ -489,16 +496,18 @@
   function showStatus() { $("#saveState").textContent = Store.status() === "account" ? "Saved to your Claude account, so it follows you to other devices." : "Saved on this device."; }
   Store.on((s, why) => {
     showStatus();
-    if (why !== "remote") return;
+    if (why !== "remote") { if (!Store.pending()) renderMeal(); return; }
     custom = Array.isArray(s.custom) ? s.custom.filter(f => f && f.id && f.group) : []; rebuildFoods();
     st = s; profile = C.normalize(s.profile); have = new Set((s.have || []).filter(id => byId[id]));
     if (Array.isArray(s.meal)) { meal = s.meal.filter(id => byId[id]); isSample = false; }
     adj = s.adj && typeof s.adj === "object" ? Object.assign({}, s.adj) : {};
     log = Array.isArray(s.log) ? s.log : [];
+    loggedId = s.loggedId || null;
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
     fillForm(); renderAll(); route();
   });
 
   function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderRecipes(); renderLog(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
+  if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }
