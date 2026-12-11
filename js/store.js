@@ -7,12 +7,15 @@
   const listeners = [];
   let state = { profile: null, have: [], meal: null, savedAt: 0 };
   let remote = null, timer = null, status = "local";
+  // true while a Claude-hosted copy is still fetching the saved state from the account
+  let pending = !!(window.claude && typeof window.claude.use === "function");
 
   try { const raw = localStorage.getItem(KEY); if (raw) state = Object.assign(state, JSON.parse(raw)); } catch (e) { /* no storage */ }
 
   function emit(why) { listeners.forEach(fn => { try { fn(state, why); } catch (e) { console.error(e); } }); }
 
   async function connect() {
+    const giveUp = setTimeout(() => { if (pending) { pending = false; emit("status"); } }, 5000);
     try {
       if (!window.claude || typeof window.claude.use !== "function") return;
       const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
@@ -27,29 +30,33 @@
         if ((d.savedAt || 0) > (state.savedAt || 0)) {
           state = Object.assign({}, state, JSON.parse(JSON.stringify(d)));
           try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
-          status = "account"; emit("remote");
+          status = "account"; pending = false; emit("remote");
           return;
         }
       }
       status = "account";
       if (state.savedAt) save();
-      emit("status");
     } catch (e) { console.warn("account storage unavailable", e); }
+    finally { clearTimeout(giveUp); if (pending) { pending = false; emit("status"); } }
   }
 
-  function save() {
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
-      if (!remote) return;
-      try { await remote.set(JSON.parse(JSON.stringify(state))); status = "account"; }
-      catch (e) { status = "local"; console.warn("save failed", e); }
-      emit("status");
-    }, 900);
+  async function flush() {
+    clearTimeout(timer); timer = null;
+    if (!remote) return;
+    try { await remote.set(JSON.parse(JSON.stringify(state))); status = "account"; }
+    catch (e) { status = "local"; console.warn("save failed", e); }
+    emit("status");
   }
+  function save() { clearTimeout(timer); timer = setTimeout(flush, 300); }
+  // save right away when the page is hidden or closed, so nothing is lost
+  const flushNow = () => { if (timer) flush(); };
+  window.addEventListener("pagehide", flushNow);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushNow(); });
 
   window.Store = {
     get: () => state,
     status: () => status,
+    pending: () => pending,
     set(patch) {
       state = Object.assign({}, state, patch, { savedAt: Date.now() });
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
