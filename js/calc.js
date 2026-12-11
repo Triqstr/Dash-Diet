@@ -11,7 +11,7 @@
 
   const DEFAULT_PROFILE = {
     sex: "male", age: 55, heightFt: 5, heightIn: 9, weightLb: 360, goalLb: 200,
-    activity: "sedentary", pace: 1.5, meals: 2, kidney: true, carbCap: 60, sodiumCap: 2300,
+    activity: "sedentary", pace: 1.5, meals: 2, kidney: true, carbCap: 60, sodiumCap: 2300, meatOz: 6,
   };
 
   // DASH servings per day by calorie level (NHLBI tables; middle of each range).
@@ -42,6 +42,7 @@
     q.meals = Math.min(4, Math.max(1, Math.round(num(q.meals, 2))));
     q.carbCap = Math.min(150, Math.max(30, num(q.carbCap, 60)));
     q.sodiumCap = Math.min(3000, Math.max(1000, num(q.sodiumCap, 2300)));
+    q.meatOz = Math.min(12, Math.max(0, num(q.meatOz, 6)));
     if (!ACTIVITY[q.activity]) q.activity = "sedentary";
     q.sex = q.sex === "female" ? "female" : "male";
     q.kidney = q.kidney !== false;
@@ -69,7 +70,8 @@
     };
   }
 
-  function dailyServings(kcal, kidney) {
+  // meatOz: the person's own daily meat limit (DASH: 6 oz or less; a doctor's number wins)
+  function dailyServings(kcal, kidney, meatOz) {
     let lo = TIERS[0], hi = TIERS[TIERS.length - 1];
     if (kcal <= lo.kcal) hi = lo;
     else if (kcal >= hi.kcal) lo = hi;
@@ -79,7 +81,7 @@
     const t = hi.kcal === lo.kcal ? 0 : (kcal - lo.kcal) / (hi.kcal - lo.kcal);
     const s = {};
     KEYS.forEach(k => { s[k] = Math.round((lo[k] + (hi[k] - lo[k]) * t) * 2) / 2; });
-    s.meat = Math.min(s.meat, 6); // DASH: no more than 6 oz a day
+    s.meat = meatOz != null ? meatOz : Math.min(s.meat, 6);
     if (kidney) s.dairy = Math.min(s.dairy, 2); // grocery list: 1 to 2 servings a day
     return s;
   }
@@ -87,7 +89,7 @@
   function perMeal(p) {
     p = normalize(p);
     const c = calories(p);
-    const day = dailyServings(c.target, p.kidney);
+    const day = dailyServings(c.target, p.kidney, p.meatOz);
     const m = {};
     KEYS.forEach(k => {
       const weekly = k === "nuts" || k === "sweet";
@@ -129,7 +131,7 @@
     const u = food.unit;
     let a, big, small = "";
     if (u === "oz") {
-      a = Math.max(0.5, half(amount));
+      a = Math.max(0.5, Math.floor(amount * 2 + 1e-6) / 2); // round meat down so a meal never goes over the limit
       const oz = a + " oz cooked";
       if (food.measure === "checkbook") { big = frac(a / 3) + " checkbook" + (a / 3 > 1.1 ? "s" : "") ; small = "a fillet the size of a checkbook is 3 oz · " + oz; }
       else if (food.measure === "patty") { big = "a patty " + (a >= 2.5 ? "the size of your palm" : "half your palm") + (a > 3.5 ? ", a bit thicker" : ""); small = "¾ inch thick, about " + oz + " (" + (Math.round(a * 1.33 * 2) / 2) + " oz raw)"; }
@@ -138,8 +140,8 @@
       else if (food.measure === "dice") { big = a === 1 ? "4 stacked dice" : frac(a) + " × 4 stacked dice"; small = a + " oz, about the size of your thumb" + (a > 1 ? " each" : ""); }
       else { const d = a / 3; big = d > 0.9 && d < 1.1 ? "1 deck of cards" : frac(d) + " deck" + (d > 1.1 ? "s" : "") + " of cards"; small = "palm-size, no fingers, as thick as a deck · " + oz; }
     } else if (u === "egg") {
-      a = Math.max(1, Math.round(amount));
-      if (food.measure === "whites") { const n = Math.max(1, Math.round(amount * 2)); a = n / 2; big = n + " egg " + plural(n, "white", "whites"); small = "2 whites count as 1 oz"; }
+      a = Math.max(1, Math.floor(amount + 1e-6));
+      if (food.measure === "whites") { const n = Math.max(1, Math.floor(amount * 2 + 1e-6)); a = n / 2; big = n + " egg " + plural(n, "white", "whites"); small = "2 whites count as 1 oz"; }
       else { big = a + " " + plural(a, "egg", "eggs"); small = "1 egg counts as 1 oz"; }
     } else if (u === "cup") {
       a = roundCup(amount); big = cups(a); small = cupCue(a);
