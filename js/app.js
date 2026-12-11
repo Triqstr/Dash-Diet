@@ -96,9 +96,11 @@
     lastRows = res.rows;
     drawPlate(res.rows);
     const pm = res.pm;
+    const E = C.estimate(profile, FOODS), lo = Math.round(E.floorMeal / 10) * 10, hi = Math.round(E.ceilingMeal / 10) * 10, k = res.tot.kcal;
+    const where = k < lo ? '<em class="left">' + fmt(lo - k) + " more to reach " + fmt(lo) + "</em>" : k > hi ? '<em class="over">' + fmt(k - hi) + " over " + fmt(hi) + "</em>" : '<em class="left">in your range</em>';
     $("#plateSum").innerHTML = meal.length
-      ? '<b>' + fmt(res.tot.kcal) + "</b> of " + fmt(pm.kcal) + " calories <em class=\"" + (res.tot.kcal > pm.kcal ? "over" : "left") + "\">" + (res.tot.kcal > pm.kcal ? fmt(res.tot.kcal - pm.kcal) + " over" : fmt(pm.kcal - res.tot.kcal) + " left") + "</em><br><span>" + Math.round(res.tot.carb) + (pm.carbCap ? " of " + pm.carbCap : "") + " g carbs · " + fmt(res.tot.na) + " mg sodium</span>"
-      : "<span>Your meal budget: " + fmt(pm.kcal) + " calories</span>";
+      ? '<b>' + fmt(k) + "</b> calories " + where + "<br><span>Good range " + fmt(lo) + " to " + fmt(hi) + " a meal</span><br><span>" + Math.round(res.tot.carb) + (pm.carbCap ? " of " + pm.carbCap : "") + " g carbs · " + fmt(res.tot.na) + " mg sodium</span>"
+      : "<span>Good range " + fmt(lo) + " to " + fmt(hi) + " calories a meal</span>";
     $("#portions").innerHTML = res.rows.map(r => {
       const f = r.food;
       const nm = esc(f.name);
@@ -114,7 +116,7 @@
     let notes = res.notes.map(n => '<p class="note">' + esc(n) + "</p>").join("");
     if (meal.length && res.room.length) notes += '<p class="note ok">Still room for: ' + esc(res.room.join(", ")) + ".</p>";
     if (meal.length && !Object.keys(adj).length) notes += '<p class="note ok">Use − and + to change any amount. The calories above update as you go.</p>';
-    if (meal.length && res.tot.kcal < pm.kcal * 0.6) notes += '<p class="note">This meal is well under your ' + fmt(pm.kcal) + " calorie share. Add vegetables, a dairy serving or fruit to fill it out" + (pm.carbCap ? " (they will be trimmed if carbs go over " + pm.carbCap + " g)" : "") + ".</p>";
+    if (meal.length && k < lo) notes += '<p class="note">This meal is under ' + fmt(lo) + " calories. To fill it without more carbs or meat, add an egg (if your meat allows), a dairy serving, or a teaspoon of oil on your vegetables.</p>";
     $("#mealNotes").innerHTML = notes;
   }
 
@@ -209,13 +211,15 @@
       const per = weekly ? "now and then" : (k === "meat" || k === "fat" ? "" : C.frac(pm.meal[k]) + (pm.meal[k] > 1 ? " servings = " : " serving = ")) + amountFor(k, pm.meal[k]);
       return "<tr><td><i style=\"background:" + COLOR[k] + '"></i>' + esc(GROUPS.find(g => g.id === k).label) + "</td><td>" + esc(day) + "</td><td><b>" + esc(per) + '</b></td><td class="what">' + esc(b) + "</td></tr>";
     }).join("");
+    const E = C.estimate(profile, FOODS);
     let warn = "";
     if (c.floorHit) warn += '<p class="note">Your pace was capped so you eat at least ' + fmt(c.floor) + " calories a day. Going lower is not safe without a doctor.</p>";
-    if (profile.kidney && profile.meals <= 2 && pm.kcal > 800) warn += '<p class="note">With ' + profile.meals + " meal" + (profile.meals > 1 ? "s" : "") + " a day and a " + profile.carbCap + " g carb limit per meal, most meals land well under " + fmt(pm.kcal) + " calories, so you may eat far less than " + fmt(c.target) + " a day. Eating too little for a long time can backfire. Ask your dietitian whether to add a small third meal in your eating window or raise the carb limit.</p>";
+    if (E.underFloor) warn += '<p class="note">Your carb, meat and dairy limits only add up to about ' + fmt(E.day) + " calories a day, under the " + fmt(E.floor) + " minimum. Ask your doctor or dietitian whether to raise a limit or add a meal.</p>";
     $("#planOut").innerHTML =
-      '<p class="kick">Eat about</p><p class="big">' + fmt(c.target) + '<span> calories a day</span></p>' +
-      '<p class="lede">That is about <b>' + fmt(pm.kcal) + "</b> per meal over " + profile.meals + " meal" + (profile.meals > 1 ? "s" : "") + ". Your body uses about " + fmt(c.tdee) + " a day" +
-      (c.pace > 0 ? ", so you should lose about " + C.frac(Math.round(c.pace * 2) / 2) + " lb a week" + (c.toLose ? " and reach " + fmt(profile.goalLb) + " lb in about " + c.weeks + " weeks" + yrs : "") : "") + ".</p>" +
+      '<p class="kick">Eat between</p><p class="big">' + fmt(E.floor) + "–" + fmt(c.target) + '<span> calories a day</span></p>' +
+      '<p class="lede">That is <b>' + fmt(E.floorMeal) + " to " + fmt(E.ceilingMeal) + "</b> per meal over " + profile.meals + " meal" + (profile.meals > 1 ? "s" : "") + ". " + fmt(c.target) + " is a ceiling, not a goal you must reach. " +
+      (!E.underFloor && E.day < c.target ? "Your DASH servings with your carb, dairy and meat limits add up to about <b>" + fmt(E.day) + "</b> a day, and that's fine. " : "") +
+      "Your body uses about " + fmt(c.tdee) + " a day, so you should lose " + C.frac(Math.round(c.pace * 2) / 2) + (E.pace > c.pace + 0.25 ? " to " + C.frac(Math.round(E.pace * 2) / 2) : "") + " lb a week" + (c.toLose && c.weeks ? " and reach " + fmt(profile.goalLb) + " lb in about " + c.weeks + " weeks or sooner" + yrs : "") + ".</p>" +
       '<p class="hint">Body mass index now ' + c.bmi.toFixed(1) + ", at goal " + c.goalBmi.toFixed(1) + ". Update your weight every 10 lb or so: the numbers go down as you lose.</p>" + warn +
       '<h3>Your DASH servings</h3><div class="scroll"><table class="stack"><thead><tr><th>Group</th><th>Per day</th><th>Per meal</th><th>One serving is</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
       '<p class="hint">Calories use the Mifflin-St Jeor formula. Servings follow the DASH tables for ' + fmt(c.target) + " calories" + (profile.kidney ? ", with dairy capped at 2 small servings and carbs at " + profile.carbCap + " g a meal from your grocery list" : "") + ".</p>";
