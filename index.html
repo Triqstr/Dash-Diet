@@ -19,6 +19,7 @@
   <nav class="tabs scroll" aria-label="Sections">
     <a href="#meal" data-v="meal">Build a meal</a>
     <a href="#log" data-v="log">My log</a>
+    <a href="#progress" data-v="progress">Progress</a>
     <a href="#plan" data-v="plan">My plan</a>
     <a href="#have" data-v="have">Grocery list</a>
     <a href="#facts" data-v="facts">Food facts</a>
@@ -102,6 +103,26 @@
     </div>
   </section>
 
+  <!-- Progress -->
+  <section class="view" id="v-progress" hidden>
+    <div class="band-head"><h2>Your progress</h2>
+      <p>Weigh in once a week, same day and time, before breakfast. Your calories and portions update from your newest weight.</p></div>
+    <div class="prog">
+      <div class="card" id="weightCard">
+        <h3>Weight</h3>
+        <form id="wForm" class="row wform" autocomplete="off">
+          <label class="sl">Date<input type="date" name="date" required></label>
+          <label class="sl">Weight, lb<input name="lb" type="text" inputmode="decimal" required placeholder="for example 352.5"></label>
+          <button class="solid" type="submit">Save weigh-in</button>
+        </form>
+        <p class="hint" id="wMsg" role="status"></p>
+        <div id="wSummary"></div>
+        <div class="wchart"><svg id="wChart" role="img" aria-label="Weight over time"></svg><div class="wtip" id="wTip" hidden></div></div>
+        <details><summary>All weigh-ins</summary><ol id="wList" class="wlist"></ol></details>
+      </div>
+    </div>
+  </section>
+
   <!-- My plan -->
   <section class="view" id="v-plan" hidden>
     <div class="plan">
@@ -112,7 +133,7 @@
           <label>Age<input name="age" type="number" inputmode="numeric" min="18" max="100"></label>
           <label>Height, feet<input name="heightFt" type="number" inputmode="numeric" min="3" max="8"></label>
           <label>Height, inches<input name="heightIn" type="number" inputmode="decimal" min="0" max="11.9" step="0.5"></label>
-          <label>Weight now, lb<input name="weightLb" type="number" inputmode="decimal" min="80" max="900"></label>
+          <label>Weight now, lb (updates from your weigh-ins)<input name="weightLb" type="number" inputmode="decimal" min="80" max="900"></label>
           <label>Goal weight, lb<input name="goalLb" type="number" inputmode="decimal" min="80" max="900"></label>
         </div>
         <p class="hint" id="ageHint">These are example numbers, not yours. Enter your own age, sex, height, weight, goal and activity, then save.</p>
