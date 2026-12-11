@@ -131,13 +131,13 @@
     const u = food.unit;
     let a, big, small = "";
     if (u === "oz") {
-      a = Math.max(0.5, Math.floor(amount * 2 + 1e-6) / 2); // round meat down so a meal never goes over the limit
+      a = Math.max(0.5, food.group === "meat" ? Math.floor(amount * 2 + 1e-6) / 2 : half(amount)); // round meat down so a meal never goes over the limit
       const oz = a + " oz cooked";
       if (food.measure === "checkbook") { big = frac(a / 3) + " checkbook" + (a / 3 > 1.1 ? "s" : "") ; small = "a fillet the size of a checkbook is 3 oz · " + oz; }
       else if (food.measure === "patty") { big = "a patty " + (a >= 2.5 ? "the size of your palm" : "half your palm") + (a > 3.5 ? ", a bit thicker" : ""); small = "¾ inch thick, about " + oz + " (" + (Math.round(a * 1.33 * 2) / 2) + " oz raw)"; }
       else if (food.measure === "shrimp") { const n = Math.round(a * 2.5); big = n + " large shrimp"; small = oz; }
       else if (food.measure === "can") { const c = roundCup(a / 6); big = cups(c) + " flaked"; small = oz + ", drained"; }
-      else if (food.measure === "dice") { big = a === 1 ? "4 stacked dice" : frac(a) + " × 4 stacked dice"; small = a + " oz, about the size of your thumb" + (a > 1 ? " each" : ""); }
+      else if (food.measure === "dice") { big = Math.round(a * 4) + " stacked dice"; small = a + " oz, about the size of your thumb" + (a > 1 ? " each" : ""); }
       else { const d = a / 3; big = d > 0.9 && d < 1.1 ? "1 deck of cards" : frac(d) + " deck" + (d > 1.1 ? "s" : "") + " of cards"; small = "palm-size, no fingers, as thick as a deck · " + oz; }
     } else if (u === "egg") {
       a = Math.max(1, Math.floor(amount + 1e-6));
@@ -230,6 +230,27 @@
     return { rows: out, tot, pm, room, notes };
   }
 
+  // What the DASH servings add up to with this person's limits, using the
+  // average food in each group. The calorie target is a ceiling; this is what
+  // the serving, dairy, meat and carb limits really allow. Eating anywhere
+  // between the safety floor and the ceiling still loses weight.
+  function estimate(p, foods) {
+    p = normalize(p);
+    const pm = perMeal(p), c = pm.cal;
+    const avg = {};
+    ["meat", "veg", "grain", "fruit", "dairy", "fat", "nuts", "sweet"].forEach(g => {
+      const l = foods.filter(f => f.group === g && !(p.kidney && f.kidney === "avoid"));
+      avg[g] = { k: l.reduce((s, f) => s + f.kcal, 0) / l.length, c: l.reduce((s, f) => s + f.carb, 0) / l.length };
+    });
+    let kcal = 0, carb = 0;
+    Object.keys(avg).forEach(g => { const n = pm.day[g] / (g === "nuts" || g === "sweet" ? 7 : 1); kcal += n * avg[g].k; carb += n * avg[g].c; });
+    if (pm.carbCap && carb > pm.carbCap * p.meals) kcal -= (carb - pm.carbCap * p.meals) * 5; // trimmed grains and fruit
+    const day = Math.min(c.target, Math.round(kcal / 50) * 50);
+    const low = Math.min(c.floor, c.target);
+    return { day, meal: day / p.meals, ceiling: c.target, ceilingMeal: c.target / p.meals, floor: low, floorMeal: low / p.meals,
+      underFloor: day < low, pace: Math.max(0, (c.tdee - Math.max(day, low)) / 500) };
+  }
+
   // how much one tap of - or + changes a food, in the food's own unit
   function step(food) {
     switch (food.unit) {
@@ -262,7 +283,7 @@
     return { rows, tot, pm, warn, room: res.room, notes: Object.keys(adj).length ? [] : res.notes };
   }
 
-  const api = { step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup };
+  const api = { estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Calc = api;
 })(typeof window !== "undefined" ? window : globalThis);
