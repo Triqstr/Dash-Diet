@@ -1,0 +1,234 @@
+// Calorie and portion math. No DOM here, so it can be tested with node.
+(function (root) {
+  "use strict";
+
+  const ACTIVITY = {
+    sedentary: { f: 1.2, label: "Mostly sitting" },
+    light: { f: 1.375, label: "Light: walks a few days a week" },
+    moderate: { f: 1.55, label: "Moderate: exercise most days" },
+    active: { f: 1.725, label: "Very active" },
+  };
+
+  const DEFAULT_PROFILE = {
+    sex: "male", age: 55, heightFt: 5, heightIn: 9, weightLb: 360, goalLb: 200,
+    activity: "sedentary", pace: 1.5, meals: 2, kidney: true, carbCap: 60, sodiumCap: 2300,
+  };
+
+  // DASH servings per day by calorie level (NHLBI tables; middle of each range).
+  // meat is ounces per day, nuts and sweets are servings per WEEK.
+  // dairy is in grocery-list servings (1/2 cup milk or yogurt, 1 oz cheese),
+  // which are half of a DASH serving (1 cup milk, 1.5 oz cheese).
+  const TIERS = [
+    { kcal: 1200, grain: 4.5, veg: 3.5, fruit: 3.5, dairy: 5, meat: 3, nuts: 3, fat: 1, sweet: 3 },
+    { kcal: 1400, grain: 5.5, veg: 3.5, fruit: 4, dairy: 5, meat: 3.5, nuts: 3, fat: 1, sweet: 3 },
+    { kcal: 1600, grain: 6, veg: 3.5, fruit: 4, dairy: 5, meat: 4.5, nuts: 3, fat: 2, sweet: 0 },
+    { kcal: 1800, grain: 6, veg: 3.5, fruit: 4.5, dairy: 5, meat: 6, nuts: 4, fat: 2.5, sweet: 5 },
+    { kcal: 2000, grain: 7, veg: 4.5, fruit: 4.5, dairy: 5, meat: 6, nuts: 4.5, fat: 2.5, sweet: 5 },
+    { kcal: 2600, grain: 10.5, veg: 5.5, fruit: 5.5, dairy: 6, meat: 6, nuts: 7, fat: 3, sweet: 14 },
+    { kcal: 3100, grain: 12.5, veg: 6, fruit: 6, dairy: 7, meat: 7.5, nuts: 7, fat: 4, sweet: 14 },
+  ];
+  const KEYS = ["grain", "veg", "fruit", "dairy", "meat", "nuts", "fat", "sweet"];
+
+  function num(v, d) { const n = parseFloat(v); return isFinite(n) ? n : d; }
+
+  function normalize(p) {
+    const q = Object.assign({}, DEFAULT_PROFILE, p || {});
+    q.age = Math.min(100, Math.max(18, num(q.age, 55)));
+    q.heightFt = Math.min(8, Math.max(3, num(q.heightFt, 5)));
+    q.heightIn = Math.min(11.9, Math.max(0, num(q.heightIn, 9)));
+    q.weightLb = Math.min(900, Math.max(80, num(q.weightLb, 360)));
+    q.goalLb = Math.min(q.weightLb, Math.max(80, num(q.goalLb, q.weightLb)));
+    q.pace = Math.min(2, Math.max(0, num(q.pace, 1.5)));
+    q.meals = Math.min(4, Math.max(1, Math.round(num(q.meals, 2))));
+    q.carbCap = Math.min(150, Math.max(30, num(q.carbCap, 60)));
+    q.sodiumCap = Math.min(3000, Math.max(1000, num(q.sodiumCap, 2300)));
+    if (!ACTIVITY[q.activity]) q.activity = "sedentary";
+    q.sex = q.sex === "female" ? "female" : "male";
+    q.kidney = q.kidney !== false;
+    return q;
+  }
+
+  // Mifflin-St Jeor resting calories, then activity, then a deficit for the
+  // chosen pace (3,500 kcal per pound, so 500 kcal/day per lb/week).
+  function calories(p) {
+    p = normalize(p);
+    const kg = p.weightLb * 0.453592;
+    const cm = (p.heightFt * 12 + p.heightIn) * 2.54;
+    const bmr = 10 * kg + 6.25 * cm - 5 * p.age + (p.sex === "male" ? 5 : -161);
+    const tdee = bmr * ACTIVITY[p.activity].f;
+    const floor = p.sex === "male" ? 1500 : 1200;
+    const raw = tdee - p.pace * 500;
+    const target = Math.round(Math.max(floor, raw) / 50) * 50;
+    const realPace = Math.max(0, (tdee - target) / 500);
+    const toLose = Math.max(0, p.weightLb - p.goalLb);
+    const m = cm / 100;
+    return {
+      bmr: Math.round(bmr), tdee: Math.round(tdee), target, floor, floorHit: raw < floor,
+      pace: realPace, toLose, weeks: realPace > 0 ? Math.ceil(toLose / realPace) : null,
+      bmi: kg / (m * m), goalBmi: (p.goalLb * 0.453592) / (m * m),
+    };
+  }
+
+  function dailyServings(kcal, kidney) {
+    let lo = TIERS[0], hi = TIERS[TIERS.length - 1];
+    if (kcal <= lo.kcal) hi = lo;
+    else if (kcal >= hi.kcal) lo = hi;
+    else for (let i = 0; i < TIERS.length - 1; i++) {
+      if (kcal >= TIERS[i].kcal && kcal <= TIERS[i + 1].kcal) { lo = TIERS[i]; hi = TIERS[i + 1]; break; }
+    }
+    const t = hi.kcal === lo.kcal ? 0 : (kcal - lo.kcal) / (hi.kcal - lo.kcal);
+    const s = {};
+    KEYS.forEach(k => { s[k] = Math.round((lo[k] + (hi[k] - lo[k]) * t) * 2) / 2; });
+    s.meat = Math.min(s.meat, 6); // DASH: no more than 6 oz a day
+    if (kidney) s.dairy = Math.min(s.dairy, 2); // grocery list: 1 to 2 servings a day
+    return s;
+  }
+
+  function perMeal(p) {
+    p = normalize(p);
+    const c = calories(p);
+    const day = dailyServings(c.target, p.kidney);
+    const m = {};
+    KEYS.forEach(k => {
+      const weekly = k === "nuts" || k === "sweet";
+      m[k] = weekly ? day[k] / 7 / p.meals : day[k] / p.meals;
+    });
+    return { cal: c, day, meal: m, kcal: c.target / p.meals, carbCap: p.kidney ? p.carbCap : null, sodium: p.sodiumCap / p.meals };
+  }
+
+  // ---- rounding and wording -------------------------------------------------
+  const FR = [[0, ""], [0.25, "¼"], [0.333, "⅓"], [0.5, "½"], [0.667, "⅔"], [0.75, "¾"], [1, ""]];
+  function frac(x) {
+    if (x <= 0) return "0";
+    let w = Math.floor(x), r = x - w, best = FR[0], bd = 9;
+    FR.forEach(f => { const d = Math.abs(r - f[0]); if (d < bd) { bd = d; best = f; } });
+    if (best[0] === 1) { w += 1; best = FR[0]; }
+    if (w === 0 && !best[1]) return "¼";
+    return (w ? String(w) : "") + best[1];
+  }
+  function roundCup(x) { // nearest quarter or third, at least a quarter
+    if (x <= 0) return 0;
+    const opts = [];
+    for (let i = 1; i <= 40; i++) { opts.push(i / 4); if (i % 4 !== 0 && i <= 12) opts.push(i / 3); }
+    let b = 0.25, bd = 9;
+    opts.forEach(o => { const d = Math.abs(o - x); if (d < bd) { bd = d; b = o; } });
+    return b;
+  }
+  const half = x => Math.round(x * 2) / 2;
+  function plural(n, one, many) { return n === 1 ? one : many; }
+  function cups(x) { return frac(x) + " " + (x > 1 ? "cups" : "cup"); }
+  function cupCue(x) {
+    if (x >= 1.75) return "about " + frac(x) + " fists";
+    if (x >= 0.9) return "about the size of your fist";
+    if (x >= 0.45) return "about half a fist, a cupped palm";
+    return "about the size of an egg";
+  }
+
+  // amount in the food's own unit -> rounded amount and words
+  function describe(food, amount) {
+    const u = food.unit;
+    let a, big, small = "";
+    if (u === "oz") {
+      a = Math.max(0.5, half(amount));
+      const oz = a + " oz cooked";
+      if (food.measure === "checkbook") { big = frac(a / 3) + " checkbook" + (a / 3 > 1.1 ? "s" : "") ; small = "a fillet the size of a checkbook is 3 oz · " + oz; }
+      else if (food.measure === "patty") { big = "a patty " + (a >= 2.5 ? "the size of your palm" : "half your palm") + (a > 3.5 ? ", a bit thicker" : ""); small = "¾ inch thick, about " + oz + " (" + (Math.round(a * 1.33 * 2) / 2) + " oz raw)"; }
+      else if (food.measure === "shrimp") { const n = Math.round(a * 2.5); big = n + " large shrimp"; small = oz; }
+      else if (food.measure === "can") { const c = roundCup(a / 6); big = cups(c) + " flaked"; small = oz + ", drained"; }
+      else if (food.measure === "dice") { big = a === 1 ? "4 stacked dice" : frac(a) + " × 4 stacked dice"; small = a + " oz, about the size of your thumb" + (a > 1 ? " each" : ""); }
+      else { const d = a / 3; big = d > 0.9 && d < 1.1 ? "1 deck of cards" : frac(d) + " deck" + (d > 1.1 ? "s" : "") + " of cards"; small = "palm-size, no fingers, as thick as a deck · " + oz; }
+    } else if (u === "egg") {
+      a = Math.max(1, Math.round(amount));
+      if (food.measure === "whites") { const n = Math.max(1, Math.round(amount * 2)); a = n / 2; big = n + " egg " + plural(n, "white", "whites"); small = "2 whites count as 1 oz"; }
+      else { big = a + " " + plural(a, "egg", "eggs"); small = "1 egg counts as 1 oz"; }
+    } else if (u === "cup") {
+      a = roundCup(amount); big = cups(a); small = cupCue(a);
+    } else if (u === "slice") {
+      a = Math.max(0.5, half(amount)); big = frac(a) + " " + plural(a, "slice", "slices"); small = "regular sandwich slice";
+    } else if (u === "piece") {
+      if (food.qty === 0.25) { a = Math.max(0.25, Math.round(amount * 4) / 4); big = frac(a) + " of a bagel"; small = "a whole bagel is about 4 servings"; }
+      else { a = Math.max(0.5, half(amount)); const word = food.measure === "tortilla" ? plural(a, "tortilla", "tortillas") : food.measure === "roll" ? plural(a, "roll", "rolls") : (food.measure === "small" ? "small " : "medium ") + food.name.split(/[ ,]/)[0].toLowerCase(); big = frac(a) + " " + word; small = food.measure === "small" || food.measure === "medium" ? "about the size of a tennis ball" : ""; }
+    } else if (u === "item") {
+      a = Math.max(1, Math.round(amount)); big = a + " " + food.name.toLowerCase(); small = "count them out";
+    } else if (u === "tsp") {
+      a = Math.max(0.5, half(amount)); big = frac(a) + " tsp"; small = "1 tsp is about the tip of your thumb";
+    } else if (u === "tbsp") {
+      a = Math.max(0.5, half(amount)); big = frac(a) + " tbsp"; small = "1 tbsp is about your whole thumb";
+    } else { a = amount; big = String(amount); }
+    return { amount: a, big, small };
+  }
+
+  const CARB_GROUPS = ["grain", "starch", "fruit", "nuts"];
+
+  // selected: array of food objects. Returns the portions for one meal.
+  function planMeal(p, selected) {
+    p = normalize(p);
+    const pm = perMeal(p);
+    const budget = Object.assign({}, pm.meal);
+    const notes = [];
+    const rows = selected.map(f => ({ food: f, serv: 0, skip: "" }));
+
+    // starchy veg share the grain budget
+    const bucket = g => (g === "starch" ? "grain" : g);
+    const groups = {};
+    rows.forEach(r => {
+      if (p.kidney && r.food.kidney === "avoid") { r.skip = r.food.note || "Not on the kidney-friendly list."; return; }
+      (groups[bucket(r.food.group)] = groups[bucket(r.food.group)] || []).push(r);
+    });
+
+    Object.keys(groups).forEach(g => {
+      let left = budget[g]; // meat budget is oz, and one meat serving is 1 oz
+      let open = groups[g].slice();
+      // split evenly, honouring per-meal caps; spill extra to the rest
+      for (let pass = 0; pass < 4 && open.length && left > 0.01; pass++) {
+        const share = left / open.length;
+        const next = [];
+        open.forEach(r => {
+          const cap = p.kidney && r.food.maxMeal ? r.food.maxMeal : Infinity;
+          const give = Math.min(cap - r.serv, share);
+          r.serv += give; left -= give;
+          if (r.serv < cap - 1e-9) next.push(r);
+        });
+        open = next;
+      }
+    });
+
+    // carb ceiling per meal (diabetes): trim sweets, then grains/fruit/beans
+    const carbOf = r => r.serv * r.food.carb;
+    if (pm.carbCap) {
+      let total = rows.reduce((s, r) => s + carbOf(r), 0);
+      if (total > pm.carbCap) {
+        rows.filter(r => r.food.group === "sweet").forEach(r => { total -= carbOf(r); r.serv = 0; r.skip = "Left out to stay under " + pm.carbCap + " g carbs."; });
+      }
+      if (total > pm.carbCap) {
+        const flex = rows.filter(r => CARB_GROUPS.includes(r.food.group) && r.serv > 0);
+        const fixed = total - flex.reduce((s, r) => s + carbOf(r), 0);
+        const room = Math.max(0, pm.carbCap - fixed);
+        const have = flex.reduce((s, r) => s + carbOf(r), 0);
+        const f = have > 0 ? room / have : 1;
+        flex.forEach(r => { r.serv *= f; });
+        if (flex.length) notes.push("Cut grains and fruit to " + Math.round(f * 100) + "% so this meal stays under " + pm.carbCap + " g of carbs.");
+      }
+    }
+
+    // round to real-world amounts, then add up what was actually served
+    const out = rows.map(r => {
+      if (r.serv <= 0.01) return { food: r.food, serv: 0, skip: r.skip || "No room left in this group for this meal.", d: null, kcal: 0, carb: 0, na: 0 };
+      const d = describe(r.food, r.serv * r.food.qty);
+      const serv = d.amount / r.food.qty;
+      return { food: r.food, serv, skip: "", d, kcal: serv * r.food.kcal, carb: serv * r.food.carb, na: serv * r.food.na };
+    });
+    const tot = out.reduce((s, r) => ({ kcal: s.kcal + r.kcal, carb: s.carb + r.carb, na: s.na + r.na }), { kcal: 0, carb: 0, na: 0 });
+
+    const room = [];
+    [["veg", "vegetable"], ["fruit", "fruit"], ["dairy", "dairy"], ["meat", "protein"], ["grain", "grain"]].forEach(([g, w]) => {
+      if (!groups[g] && budget[g] >= 0.5) room.push(g === "meat" ? frac(budget.meat / 3) + " deck of cards of " + w : frac(budget[g]) + " " + w + " serving" + (budget[g] > 1 ? "s" : ""));
+    });
+    if (tot.na > pm.sodium) notes.push("Sodium is about " + Math.round(tot.na) + " mg, over your " + Math.round(pm.sodium) + " mg share for this meal. Salty items: cheese, bread, dressing, canned foods.");
+    return { rows: out, tot, pm, room, notes };
+  }
+
+  const api = { ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Calc = api;
+})(typeof window !== "undefined" ? window : globalThis);

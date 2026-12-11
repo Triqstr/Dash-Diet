@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DASH portion helper</title>
+<meta name="claude:search" content="A DASH diet meal helper. You enter your weight, height and goal to set daily calories, tick the foods you have for a meal, and it shows how much of each to eat, with meat by size like a deck of cards and vegetables in cups. It also keeps a kidney and diabetes friendly grocery list and suggests recipes from what you have. Looks like a dinner plate beside a portion list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;800&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff"/><circle cx="20" cy="20" r="13" fill="none" stroke="#cfe3d3" stroke-width="2"/><path d="M20 7a13 13 0 0 1 13 13H20z" fill="#c8553d"/><path d="M33 20a13 13 0 0 1-13 13V20z" fill="#3f8f4a"/><path d="M20 33A13 13 0 0 1 7 20h13z" fill="#d9a441"/></svg>
+    <div><h1>DASH portion helper</h1><p class="sub" id="topline">How much of each food to eat, measured with your hands and a cup.</p></div>
+  </div>
+  <nav class="tabs scroll" aria-label="Sections">
+    <a href="#meal" data-v="meal">Build a meal</a>
+    <a href="#plan" data-v="plan">My plan</a>
+    <a href="#have" data-v="have">Grocery list</a>
+    <a href="#recipes" data-v="recipes">Recipe ideas</a>
+  </nav>
+</header>
+
+<main>
+  <!-- Build a meal -->
+  <section class="view" id="v-meal">
+    <div class="meal">
+      <div class="picker">
+        <div class="pick-head">
+          <h2>What do you have for this meal?</h2>
+          <div class="row">
+            <input id="q" type="search" placeholder="Search foods" aria-label="Search foods">
+            <label class="switch"><input type="checkbox" id="onlyHave"> Only my groceries</label>
+          </div>
+          <p class="hint" id="sampleNote">Showing a sample meal. Tap foods to add or remove them.</p>
+        </div>
+        <div id="chips"></div>
+      </div>
+      <div class="result" aria-live="polite">
+        <div class="plate-wrap"><svg id="plate" viewBox="0 0 300 300" role="img" aria-label="Plate showing this meal"></svg>
+          <div class="plate-sum" id="plateSum"></div></div>
+        <div class="res-head"><h2>Eat this much</h2><button class="ghost" id="clearMeal" type="button">Clear meal</button></div>
+        <ol id="portions" class="portions"></ol>
+        <div id="mealNotes"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- My plan -->
+  <section class="view" id="v-plan" hidden>
+    <div class="plan">
+      <form id="profile" class="card form" autocomplete="off">
+        <h2>About you</h2>
+        <div class="grid2">
+          <label>Sex<select name="sex"><option value="male">Male</option><option value="female">Female</option></select></label>
+          <label>Age<input name="age" type="number" inputmode="numeric" min="18" max="100"></label>
+          <label>Height, feet<input name="heightFt" type="number" inputmode="numeric" min="3" max="8"></label>
+          <label>Height, inches<input name="heightIn" type="number" inputmode="decimal" min="0" max="11.9" step="0.5"></label>
+          <label>Weight now, lb<input name="weightLb" type="number" inputmode="decimal" min="80" max="900"></label>
+          <label>Goal weight, lb<input name="goalLb" type="number" inputmode="decimal" min="80" max="900"></label>
+        </div>
+        <p class="hint" id="ageHint">Age, sex and activity are placeholders. Change them to yours.</p>
+        <label>Activity<select name="activity"></select></label>
+        <label>Weight loss pace<select name="pace">
+          <option value="0">Keep my weight</option><option value="0.5">½ lb a week</option><option value="1">1 lb a week</option>
+          <option value="1.5">1½ lb a week</option><option value="2">2 lb a week</option></select></label>
+        <label>Meals a day (intermittent fasting window)<select name="meals">
+          <option value="1">1 meal</option><option value="2">2 meals</option><option value="3">3 meals</option><option value="4">4 meals</option></select></label>
+        <fieldset>
+          <legend>Kidney and diabetes limits</legend>
+          <label class="check"><input type="checkbox" name="kidney"> Use my kidney-friendly grocery list rules</label>
+          <div class="grid2">
+            <label>Carbs per meal, g<input name="carbCap" type="number" inputmode="numeric" min="30" max="150" step="5"></label>
+            <label>Sodium per day, mg<input name="sodiumCap" type="number" inputmode="numeric" min="1000" max="3000" step="100"></label>
+          </div>
+          <p class="hint">Grocery list: 45 to 60 g carbs a meal, 1 to 2 small dairy servings a day, sodium 2,300 mg or less. Use your renal dietitian's numbers if they differ.</p>
+        </fieldset>
+        <p class="hint" id="saveState">Saved on this device.</p>
+      </form>
+      <div class="card out" id="planOut" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- Grocery list -->
+  <section class="view" id="v-have" hidden>
+    <div class="band-head"><h2>What's in your kitchen?</h2>
+      <p>Tick what you have. "Build a meal" and "Recipe ideas" use these ticks. Foods marked <span class="tag limit">limit</span> or <span class="tag avoid">not on list</span> come from your kidney-friendly grocery list.</p>
+      <div class="row"><button class="ghost" type="button" id="haveAll">Tick everything on the list</button><button class="ghost" type="button" id="haveNone">Clear ticks</button></div>
+    </div>
+    <div id="haveList" class="have"></div>
+  </section>
+
+  <!-- Recipes -->
+  <section class="view" id="v-recipes" hidden>
+    <div class="band-head"><h2>Recipe ideas from your groceries</h2>
+      <p>Sorted by how many ingredients you have. No salt added: season with lemon, garlic, herbs and pepper. "Portion this meal" fills in Build a meal for you.</p></div>
+    <div id="recipeList" class="recipes"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Rules from the NHLBI DASH eating plan, made stricter where the BC Renal Diabetes Kidney-Friendly Grocery List is stricter. Calorie numbers are estimates. This is not medical advice: check your numbers with your doctor or renal dietitian.</p>
+</footer>
+
+<script src="js/foods.js"></script>
+<script src="js/calc.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
