@@ -133,6 +133,31 @@
     p.kidney = form.kidney.checked;
     return p;
   }
+  // a group's serving count in kitchen measures
+  function amountFor(k, n) {
+    const f = C.frac, cup = x => f(x) + (x > 1 ? " cups" : " cup");
+    switch (k) {
+      case "veg": return cup(n / 2) + " cooked or cut up (or " + cup(n) + " raw leafy greens)";
+      case "fruit": return cup(n / 2) + " fruit, or " + f(n) + " medium " + (n > 1 ? "pieces" : "piece");
+      case "grain": return cup(n / 2) + " cooked rice or pasta, or " + f(n) + (n > 1 ? " slices" : " slice") + " of bread";
+      case "dairy": return cup(n / 2) + " milk or yogurt, or " + f(n) + " oz cheese";
+      case "meat": return (Math.round(n * 10) / 10) + " oz, " + f(n / 3) + " deck" + (n / 3 > 1.1 ? "s" : "") + " of cards";
+      case "fat": return f(n) + " tsp";
+      default: return "now and then";
+    }
+  }
+  function servingText(food) {
+    const f = C.frac, q = food.qty;
+    switch (food.unit) {
+      case "cup": return f(q) + " cup";
+      case "oz": return food.group === "dairy" ? "1 oz" : "3 oz = 1 deck of cards";
+      case "egg": return food.measure === "whites" ? "2 whites = 1 oz" : "1 egg = 1 oz";
+      case "slice": return "1 slice";
+      case "piece": return food.measure === "small" ? "1 small" : food.measure === "medium" ? f(q) + " medium" : q === 0.25 ? "¼ bagel" : "1 piece";
+      case "item": return q + " " + food.name.toLowerCase();
+      default: return f(q) + " " + food.unit;
+    }
+  }
   function servLine(k, n) {
     const f = C.frac;
     switch (k) {
@@ -152,8 +177,10 @@
     const yrs = c.weeks ? (c.weeks > 104 ? " (about " + (c.weeks / 52).toFixed(1) + " years)" : c.weeks > 8 ? " (about " + Math.round(c.weeks / 4.35) + " months)" : "") : "";
     const rows = ["meat", "veg", "grain", "fruit", "dairy", "fat", "nuts", "sweet"].map(k => {
       const [a, b] = servLine(k, pm.day[k]);
-      const per = k === "meat" ? (Math.round(pm.meal.meat * 10) / 10) + " oz" : k === "nuts" || k === "sweet" ? "now and then" : C.frac(pm.meal[k]) + (k === "fat" ? " tsp" : "");
-      return "<tr><td><i style=\"background:" + COLOR[k] + '"></i>' + esc(GROUPS.find(g => g.id === k).label) + "</td><td class=\"n\">" + esc(a) + '</td><td class="n">' + esc(per) + '</td><td class="what">' + esc(b) + "</td></tr>";
+      const weekly = k === "nuts" || k === "sweet";
+      const day = weekly ? a : a + (k === "meat" || k === "fat" ? "" : " = " + amountFor(k, pm.day[k]));
+      const per = weekly ? "now and then" : (k === "meat" || k === "fat" ? "" : C.frac(pm.meal[k]) + (pm.meal[k] > 1 ? " servings = " : " serving = ")) + amountFor(k, pm.meal[k]);
+      return "<tr><td><i style=\"background:" + COLOR[k] + '"></i>' + esc(GROUPS.find(g => g.id === k).label) + "</td><td>" + esc(day) + "</td><td><b>" + esc(per) + '</b></td><td class="what">' + esc(b) + "</td></tr>";
     }).join("");
     let warn = "";
     if (c.floorHit) warn += '<p class="note">Your pace was capped so you eat at least ' + fmt(c.floor) + " calories a day. Going lower is not safe without a doctor.</p>";
@@ -163,7 +190,7 @@
       '<p class="lede">That is about <b>' + fmt(pm.kcal) + "</b> per meal over " + profile.meals + " meal" + (profile.meals > 1 ? "s" : "") + ". Your body uses about " + fmt(c.tdee) + " a day" +
       (c.pace > 0 ? ", so you should lose about " + C.frac(Math.round(c.pace * 2) / 2) + " lb a week" + (c.toLose ? " and reach " + fmt(profile.goalLb) + " lb in about " + c.weeks + " weeks" + yrs : "") : "") + ".</p>" +
       '<p class="hint">Body mass index now ' + c.bmi.toFixed(1) + ", at goal " + c.goalBmi.toFixed(1) + ". Update your weight every 10 lb or so: the numbers go down as you lose.</p>" + warn +
-      '<h3>Your DASH servings</h3><div class="scroll"><table class="stack"><thead><tr><th>Group</th><th class="n">Per day</th><th class="n">Per meal</th><th>One serving is</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      '<h3>Your DASH servings</h3><div class="scroll"><table class="stack"><thead><tr><th>Group</th><th>Per day</th><th>Per meal</th><th>One serving is</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
       '<p class="hint">Calories use the Mifflin-St Jeor formula. Servings follow the DASH tables for ' + fmt(c.target) + " calories" + (profile.kidney ? ", with dairy capped at 2 small servings and carbs at " + profile.carbCap + " g a meal from your grocery list" : "") + ".</p>";
   }
   form.addEventListener("input", () => {
@@ -178,7 +205,7 @@
     $("#haveList").innerHTML = GROUPS.map(g => {
       const list = FOODS.filter(f => f.group === g.id);
       return '<div class="hgroup"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3>" +
-        list.map(f => '<label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + (have.has(f.id) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + "</span></label>").join("") + "</div>";
+        list.map(f => '<label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + (have.has(f.id) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small></span></label>").join("") + "</div>";
     }).join("");
   }
   $("#haveList").addEventListener("change", e => {
@@ -194,9 +221,12 @@
     const list = RECIPES.map(r => ({ r, got: r.foods.filter(id => have.has(id)).length })).sort((a, b) => (b.got / b.r.foods.length) - (a.got / a.r.foods.length) || a.r.foods.length - b.r.foods.length);
     $("#recipeList").innerHTML = list.map(({ r, got }) => {
       const missing = r.foods.filter(id => !have.has(id));
+      const plan = C.planMeal(profile, r.foods.map(id => byId[id]));
+      const amt = Object.fromEntries(plan.rows.map(x => [x.food.id, x.d ? x.d.big : "skip"]));
       return '<article class="rcard"><div class="rbar">' + r.foods.map(id => '<i style="background:' + COLOR[byId[id].group] + '"></i>').join("") + "</div>" +
         "<h3>" + esc(r.name) + '</h3><p class="got">' + (have.size ? "You have " + got + " of " + r.foods.length : r.foods.length + " ingredients") + "</p>" +
-        '<ul class="ing">' + r.foods.map(id => "<li" + (have.size && !have.has(id) ? ' class="miss"' : "") + ">" + esc(byId[id].name) + "</li>").join("") + "</ul>" +
+        '<ul class="ing">' + r.foods.map(id => "<li" + (have.size && !have.has(id) ? ' class="miss"' : "") + "><b>" + esc(amt[id]) + "</b>" + (["piece", "item"].includes(byId[id].unit) ? "" : " " + esc(byId[id].name.toLowerCase())) + "</li>").join("") + "</ul>" +
+        '<p class="hint">Amounts are your portion for one meal, about ' + fmt(plan.tot.kcal) + " calories.</p>" +
         '<p class="extras">Season with ' + esc(r.extras) + ".</p>" +
         "<details><summary>How to make it</summary><ol>" + r.steps.map(s => "<li>" + esc(s) + "</li>").join("") + "</ol></details>" +
         (have.size && missing.length ? '<p class="hint">Need: ' + esc(missing.map(id => byId[id].name).join(", ")) + "</p>" : "") +
