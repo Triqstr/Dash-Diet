@@ -137,6 +137,7 @@
       else if (food.measure === "patty") { big = "a patty " + (a >= 2.5 ? "the size of your palm" : "half your palm") + (a > 3.5 ? ", a bit thicker" : ""); small = "¾ inch thick, about " + oz + " (" + (Math.round(a * 1.33 * 2) / 2) + " oz raw)"; }
       else if (food.measure === "shrimp") { const n = Math.round(a * 2.5); big = n + " large shrimp"; small = oz; }
       else if (food.measure === "can") { const c = roundCup(a / 6); big = cups(c) + " flaked"; small = oz + ", drained"; }
+      else if (food.measure === "oz") { big = frac(a) + " oz"; small = "weigh it, or use the package"; }
       else if (food.measure === "dice") { big = Math.round(a * 4) + " stacked dice"; small = a + " oz, about the size of your thumb" + (a > 1 ? " each" : ""); }
       else { const d = a / 3; big = d > 0.9 && d < 1.1 ? "1 deck of cards" : frac(d) + " deck" + (d > 1.1 ? "s" : "") + " of cards"; small = "palm-size, no fingers, as thick as a deck · " + oz; }
     } else if (u === "egg") {
@@ -148,8 +149,8 @@
     } else if (u === "slice") {
       a = Math.max(0.5, half(amount)); big = frac(a) + " " + plural(a, "slice", "slices"); small = "regular sandwich slice";
     } else if (u === "piece") {
-      if (food.qty === 0.25) { a = Math.max(0.25, Math.round(amount * 4) / 4); big = frac(a) + " of a bagel"; small = "a whole bagel is about 4 servings"; }
-      else { a = Math.max(0.5, half(amount)); const word = food.measure === "tortilla" ? plural(a, "tortilla", "tortillas") : food.measure === "roll" ? plural(a, "roll", "rolls") : (food.measure === "small" ? "small " : "medium ") + food.name.split(/[ ,]/)[0].toLowerCase(); big = frac(a) + " " + word; small = food.measure === "small" || food.measure === "medium" ? "about the size of a tennis ball" : ""; }
+      if (food.measure === "bagel") { a = Math.max(0.25, Math.round(amount * 4) / 4); big = frac(a) + " of a bagel"; small = "a whole bagel is about 4 servings"; }
+      else { a = Math.max(0.5, half(amount)); const word = food.measure === "pcs" ? plural(a, "piece", "pieces") : food.measure === "tortilla" ? plural(a, "tortilla", "tortillas") : food.measure === "roll" ? plural(a, "roll", "rolls") : (food.measure === "small" ? "small " : "medium ") + food.name.split(/[ ,]/)[0].toLowerCase(); big = frac(a) + " " + word; small = food.measure === "small" || food.measure === "medium" ? "about the size of a tennis ball" : ""; }
     } else if (u === "item") {
       a = Math.max(1, Math.round(amount)); big = a + " " + food.name.toLowerCase(); small = "count them out";
     } else if (u === "tsp") {
@@ -257,7 +258,7 @@
       case "cup": return 0.25;
       case "egg": return food.measure === "whites" ? 0.5 : 1;
       case "item": return food.qty >= 10 ? 5 : 1;
-      case "piece": return food.qty === 0.25 ? 0.25 : 0.5;
+      case "piece": return food.measure === "bagel" ? 0.25 : 0.5;
       default: return 0.5;
     }
   }
