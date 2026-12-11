@@ -75,7 +75,7 @@ window.FOODS = [
   { id: "beets", name: "Beets, canned (not pickled)", group: "veg", qty: 0.5, unit: "cup", kcal: 26, carb: 6, na: 165, measure: "cup", kidney: "ok" },
   { id: "water_chestnuts", name: "Water chestnuts, canned", group: "veg", qty: 0.5, unit: "cup", kcal: 35, carb: 9, na: 6, measure: "cup", kidney: "ok" },
   { id: "pumpkin", name: "Pumpkin, canned", group: "veg", qty: 0.5, unit: "cup", kcal: 42, carb: 10, na: 6, measure: "cup", kidney: "ok" },
-  { id: "tomato", name: "Tomatoes", group: "veg", qty: 0.5, unit: "cup", kcal: 16, carb: 3.5, na: 5, measure: "cup", kidney: "avoid", note: "Not on the kidney-friendly list (high in potassium)." },
+  { id: "tomato", name: "Tomatoes", group: "veg", qty: 0.5, unit: "cup", kcal: 16, carb: 3.5, na: 5, measure: "cup", kidney: "limit", maxMeal: 1, note: "High in potassium. Keep to ½ cup chopped (about 1 small tomato) a meal." },
 
   // Grains: serving = 1 slice bread or 1/2 cup cooked.
   { id: "ww_bread", name: "Whole wheat bread", group: "grain", qty: 1, unit: "slice", kcal: 80, carb: 14, na: 140, measure: "slice", kidney: "ok" },
