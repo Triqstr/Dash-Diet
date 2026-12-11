@@ -12,7 +12,7 @@
   const DEFAULT_PROFILE = {
     sex: "male", age: 45, heightFt: 5, heightIn: 8, weightLb: 200, goalLb: 170,
     activity: "sedentary", pace: 1, meals: 3, kidney: true, carbCap: 60, sodiumCap: 2300, potCap: 2000, phCap: 1000, proG: 0, meatOz: 6,
-    sweetWeek: 5, nutsWeek: 5, fatTsp: 3, fatG: 60, satG: 15, dairyDay: 2, juiceCup: 0.5, coffeeCup: 2,
+    sweetWeek: 5, nutsWeek: 5, fatTsp: 3, fatG: 60, satG: 15, dairyDay: 2, juiceCup: 0.5, coffeeCup: 2, fluidCup: 0,
   };
 
   // DASH servings per day by calorie level (NHLBI tables; middle of each range).
@@ -47,7 +47,7 @@
     q.phCap = Math.min(3000, Math.max(300, num(q.phCap, 1000)));
     q.proG = Math.min(300, Math.max(0, num(q.proG, 0))); // 0 = no protein limit
     [["sweetWeek", 5, 0, 30], ["nutsWeek", 5, 0, 30], ["fatTsp", 3, 0, 20], ["fatG", 60, 10, 200], ["satG", 15, 5, 60],
-     ["dairyDay", 2, 0, 8], ["juiceCup", 0.5, 0, 4], ["coffeeCup", 2, 0, 10]].forEach(([k, d, lo, hi]) => { q[k] = Math.min(hi, Math.max(lo, num(q[k], d))); });
+     ["dairyDay", 2, 0, 8], ["juiceCup", 0.5, 0, 4], ["coffeeCup", 2, 0, 10], ["fluidCup", 0, 0, 20]].forEach(([k, d, lo, hi]) => { q[k] = Math.min(hi, Math.max(lo, num(q[k], d))); });
     q.meatOz = Math.min(12, Math.max(0, num(q.meatOz, 6)));
     if (!ACTIVITY[q.activity]) q.activity = "sedentary";
     q.sex = q.sex === "female" ? "female" : "male";
@@ -327,12 +327,12 @@
   function logItem(r) {
     const f = r.food, s = r.serv;
     return { id: f.id, name: f.name, group: f.group, big: r.d ? r.d.big : "", serv: s, amount: s * f.qty, unit: f.unit,
-      kcal: s * f.kcal, carb: s * f.carb, na: s * f.na, k: s * (+f.k || 0), ph: s * (+f.ph || 0), pro: s * (+f.pro || 0), fat: s * (+f.fat || 0), sat: s * (+f.sat || 0) };
+      kcal: s * f.kcal, carb: s * f.carb, na: s * f.na, k: s * (+f.k || 0), ph: s * (+f.ph || 0), pro: s * (+f.pro || 0), fat: s * (+f.fat || 0), sat: s * (+f.sat || 0), fl: s * (+f.fl || 0) };
   }
   function sumItems(items) {
-    const t = { kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0, fat: 0, sat: 0, meat: 0, dairy: 0, fats: 0, nuts: 0, sweet: 0, juice: 0, coffee: 0, meals: 0 };
+    const t = { kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0, fat: 0, sat: 0, fl: 0, meat: 0, dairy: 0, fats: 0, nuts: 0, sweet: 0, juice: 0, coffee: 0, meals: 0 };
     items.forEach(i => {
-      ["kcal", "carb", "na", "k", "ph", "pro", "fat", "sat"].forEach(x => { t[x] += +i[x] || 0; });
+      ["kcal", "carb", "na", "k", "ph", "pro", "fat", "sat", "fl"].forEach(x => { t[x] += +i[x] || 0; });
       if (i.group === "meat") t.meat += i.serv;
       if (i.group === "dairy") t.dairy += i.serv;
       if (i.group === "fat") t.fats += i.serv;
@@ -351,7 +351,8 @@
       ["Dairy servings", t.dairy, p.dairyDay, ""], ["Fats and oils", t.fats, p.fatTsp, "tsp"], ["Total fat", t.fat, p.fatG, "g"],
       ["Saturated fat", t.sat, p.satG, "g"], ["Juice", t.juice, p.juiceCup, "cup"], ["Coffee", t.coffee, p.coffeeCup, "cups"],
     ].map(([label, v, lim, unit]) => ({ label, v, lim, unit, over: v > lim + 1e-6 }))
-      .concat(p.proG ? [{ label: "Protein", v: t.pro, lim: p.proG, unit: "g", over: t.pro > p.proG + 1e-6 }] : [{ label: "Protein", v: t.pro, lim: 0, unit: "g", over: false, nolimit: true }]);
+      .concat(p.proG ? [{ label: "Protein", v: t.pro, lim: p.proG, unit: "g", over: t.pro > p.proG + 1e-6 }] : [{ label: "Protein", v: t.pro, lim: 0, unit: "g", over: false, nolimit: true }])
+      .concat(p.fluidCup ? [{ label: "Fluids", v: t.fl, lim: p.fluidCup, unit: "cups", over: t.fl > p.fluidCup + 1e-6 }] : [{ label: "Fluids", v: t.fl, lim: 0, unit: "cups", over: false, nolimit: true }]);
   }
   function weekChecks(p, t) {
     p = normalize(p);

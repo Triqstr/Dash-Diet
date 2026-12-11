@@ -26,7 +26,7 @@
   let log = Array.isArray(st.log) ? st.log : [];
   // snacks: label facts for one label serving; logged on their own, not as a meal
   const SNACK_SEED = [
-    { id: "sn_icecream", name: "Ice cream, vanilla", qty: 0.5, unit: "cup", kcal: 137, carb: 16, pro: 2.3, na: 53, k: 131, ph: 69, fat: 7.3, sat: 4.5, sweet: true },
+    { id: "sn_icecream", name: "Ice cream, vanilla", qty: 0.5, unit: "cup", kcal: 137, carb: 16, pro: 2.3, na: 53, k: 131, ph: 69, fat: 7.3, sat: 4.5, fl: 0.5, sweet: true },
     { id: "sn_crackers", name: "Crackers, saltine", qty: 5, unit: "crackers", kcal: 63, carb: 11, pro: 1.4, na: 140, k: 19, ph: 17, fat: 1.3, sat: 0.3, sweet: false },
   ];
   const cleanSnacks = a => (Array.isArray(a) ? a.filter(x => x && x.id && x.name && x.qty > 0) : SNACK_SEED.slice());
@@ -226,7 +226,7 @@
     const num = ["mg", "g", "cal"].includes(c.unit);
     const v = num ? fmt(c.v) : C.frac(Math.round(c.v * 4) / 4);
     const lim = num ? fmt(c.lim) : C.frac(c.lim);
-    if (c.nolimit) return '<div class="lrow"><span class="ll">' + esc(c.label) + '</span><span class="lv">' + fmt(c.v) + " " + esc(c.unit) + " (no limit set)</span></div>";
+    if (c.nolimit) return '<div class="lrow"><span class="ll">' + esc(c.label) + '</span><span class="lv">' + (num ? fmt(c.v) : C.frac(Math.round(c.v * 4) / 4)) + " " + esc(c.unit) + " (no limit set)</span></div>";
     return '<div class="lrow' + (c.over ? " over" : "") + '"><span class="ll">' + esc(c.label) + '</span><span class="lv">' + (c.v ? v : "0") + " of " + lim + " " + esc(c.unit) + (c.over ? " · over" : "") +
       '</span><span class="lb"><span style="width:' + pct.toFixed(0) + '%"></span></span></div>';
   }
@@ -237,7 +237,7 @@
       const t = C.sumItems(m.items);
       const [hh, mm] = m.time.split(":").map(Number);
       const tm = ((hh + 11) % 12 + 1) + ":" + pad(mm) + (hh < 12 ? " AM" : " PM");
-      return '<li><div class="lmh"><b>' + esc(tm) + (m.snack ? '<span class="snacktag">snack</span>' : "") + "</b><span>" + fmt(t.kcal) + ' cal</span><button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
+      return '<li><div class="lmh"><b>' + esc(tm) + (m.snack ? '<span class="snacktag">snack</span>' : m.drink ? '<span class="snacktag">drink</span>' : "") + "</b><span>" + fmt(t.kcal) + ' cal</span><button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
         m.items.map(i => "<li>" + esc(i.big || "") + " · " + esc(i.name) + "</li>").join("") + "</ul></li>";
     }).join("") || '<li class="empty">Nothing logged for this day. On Build a meal, press "I ate this" after you eat.</li>';
     const day = C.sumItems(meals.flatMap(m => m.items));
@@ -255,11 +255,11 @@
       '<div class="wk">' + days.map(x => '<button type="button" data-day="' + x.k + '"' + (x.k === logDay ? ' aria-current="true"' : "") + "><span>" + fromKey(x.k).toLocaleDateString("en-US", { weekday: "short" }) + "</span><b>" + (x.kcal ? fmt(x.kcal) : "–") + "</b></button>").join("") + "</div>";
   }
   // ---------- snacks ----------
-  const SNACK_KEYS = ["kcal", "carb", "pro", "na", "k", "ph", "fat", "sat"];
+  const SNACK_KEYS = ["kcal", "carb", "pro", "na", "k", "ph", "fat", "sat", "fl"];
   let snackSel = snacks.length ? snacks[0].id : "new";
   function snackText(sn, serv) {
     const r = k => sn[k] * serv;
-    return fmt(r("kcal")) + " cal · " + Math.round(r("carb")) + " g carbs · " + (Math.round(r("pro") * 10) / 10) + " g protein · " + fmt(r("na")) + " mg sodium · " + fmt(r("k")) + " mg potassium · " + fmt(r("ph")) + " mg phosphorus · " + (Math.round(r("fat") * 10) / 10) + " g fat" + (sn.sweet ? " · " + C.frac(Math.round(serv * 4) / 4) + " sweet" + (serv > 1 ? "s" : "") : "");
+    return fmt(r("kcal")) + " cal · " + Math.round(r("carb")) + " g carbs · " + (Math.round(r("pro") * 10) / 10) + " g protein · " + fmt(r("na")) + " mg sodium · " + fmt(r("k")) + " mg potassium · " + fmt(r("ph")) + " mg phosphorus · " + (Math.round(r("fat") * 10) / 10) + " g fat" + (sn.fl ? " · " + C.frac(Math.round(sn.fl * serv * 4) / 4) + " cup fluid" : "") + (sn.sweet ? " · " + C.frac(Math.round(serv * 4) / 4) + " sweet" + (serv > 1 ? "s" : "") : "");
   }
   function snackPreview() {
     const sn = snacks.find(x => x.id === snackSel);
@@ -315,6 +315,19 @@
     saveLog();
     $("#snackMsg").textContent = item.big + " " + sn.name.toLowerCase() + " logged" + (logDay === dayKey(now) ? " for today." : " for " + fromKey(logDay).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) + ".");
     $("#snackAmt").value = ""; snackPreview();
+    renderLog(); renderMeal();
+  });
+
+  // ---------- drinks ----------
+  $("#drinkLog").addEventListener("click", () => {
+    const raw = $("#drinkAmt").value.trim(), amt = raw ? parseAmt(raw) : 1, u = $("#drinkUnit").value;
+    if (!(amt > 0)) { $("#drinkMsg").textContent = "I couldn't read how much. Type a number like 1 or 1/2."; return; }
+    const cups = u === "oz" ? amt / 8 : u === "ml" ? amt / 240 : amt, type = $("#drinkType").value, now = new Date();
+    const big = C.frac(Math.round(amt * 100) / 100) + " " + (u === "cup" ? (amt > 1 ? "cups" : "cup") : u === "ml" ? "mL" : "oz");
+    log = log.concat({ id: "d" + now.getTime().toString(36), date: logDay, time: pad(now.getHours()) + ":" + pad(now.getMinutes()), drink: true,
+      items: [{ id: "drink", name: type, group: "fluid", big, serv: 0, amount: cups, unit: "cup", kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0, fat: 0, sat: 0, fl: cups }] });
+    saveLog(); $("#drinkAmt").value = "";
+    $("#drinkMsg").textContent = big + " " + type.toLowerCase() + " logged" + (logDay === dayKey(now) ? " for today." : " for " + fromKey(logDay).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) + ".");
     renderLog(); renderMeal();
   });
 
@@ -398,7 +411,7 @@
   });
 
   // ---------- my plan ----------
-  const LIMITS = ["sweetWeek", "nutsWeek", "fatTsp", "fatG", "satG", "dairyDay", "juiceCup", "coffeeCup"];
+  const LIMITS = ["sweetWeek", "nutsWeek", "fatTsp", "fatG", "satG", "dairyDay", "juiceCup", "coffeeCup", "fluidCup"];
   const form = $("#profile");
   form.activity.innerHTML = Object.entries(C.ACTIVITY).map(([k, v]) => '<option value="' + k + '">' + esc(v.label) + "</option>").join("");
   function fillForm() {
