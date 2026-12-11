@@ -78,8 +78,9 @@
           <div class="grid2">
             <label>Carbs per meal, g<input name="carbCap" type="number" inputmode="numeric" min="30" max="150" step="5"></label>
             <label>Sodium per day, mg<input name="sodiumCap" type="number" inputmode="numeric" min="1000" max="3000" step="100"></label>
+            <label>Potassium per day, mg<input name="potCap" type="number" inputmode="numeric" min="500" max="6000" step="100"></label>
           </div>
-          <p class="hint">Grocery list: 45 to 60 g carbs a meal, 1 to 2 small dairy servings a day, sodium 2,300 mg or less. Use your renal dietitian's numbers if they differ.</p>
+          <p class="hint">Grocery list: 45 to 60 g carbs a meal, 1 to 2 small dairy servings a day, sodium 2,300 mg or less. Potassium starts at 2,000 mg a day, a common kidney-diet limit, split across your meals. Use your renal dietitian's numbers if they differ.</p>
         </fieldset>
         <p class="hint" id="saveState">Saved on this device.</p>
       </form>
@@ -107,6 +108,7 @@
           <label>Calories<input name="kcal" type="number" inputmode="decimal" min="0" step="any" required></label>
           <label>Carbohydrate, g<input name="carb" type="number" inputmode="decimal" min="0" step="any" required></label>
           <label>Sodium, mg<input name="na" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
+          <label>Potassium, mg<input name="k" type="number" inputmode="decimal" min="0" step="any" placeholder="from the label"></label>
           <label><span>Most per meal, <span id="maxUnit">cups</span></span><input name="max" type="text" inputmode="text" placeholder="optional, for example 1/2"></label>
         </div>
         <p class="hint">"Most per meal" is for foods to limit, such as high-potassium ones. It uses the same unit as the serving size. Fractions like 1/2 or 1 1/2 are fine. The app keeps to it and warns you if you go over.</p>
