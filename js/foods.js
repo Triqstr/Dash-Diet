@@ -22,6 +22,7 @@ window.GROUPS = [
   { id: "fat",   label: "Fats and oils", short: "Fats" },
   { id: "nuts",  label: "Nuts, seeds, beans", short: "Nuts/beans" },
   { id: "sweet", label: "Sweets", short: "Sweets" },
+  { id: "drink", label: "Drinks", short: "Drinks" },
 ];
 
 window.FOODS = [
@@ -136,6 +137,8 @@ window.FOODS = [
   // Sweets: DASH counts these per week.
   { id: "jam", name: "Jam, jelly or honey", group: "sweet", qty: 1, unit: "tbsp", kcal: 52, carb: 13, na: 5, measure: "tbsp", kidney: "ok" },
   { id: "sorbet", name: "Sorbet", group: "sweet", qty: 0.5, unit: "cup", kcal: 120, carb: 30, na: 15, measure: "cup", kidney: "ok" },
+  { id: "coffee", name: "Coffee, black", group: "drink", qty: 1, unit: "cup", kcal: 2, carb: 0, na: 5, measure: "cup", kidney: "limit", note: "Grocery list: no more than 2 cups of coffee a day." },
+  { id: "tea", name: "Tea, plain", group: "drink", qty: 1, unit: "cup", kcal: 2, carb: 0.7, na: 7, measure: "cup", kidney: "ok" },
   { id: "gelatin", name: "Gelatin, sugar-free", group: "sweet", qty: 0.5, unit: "cup", kcal: 10, carb: 1, na: 50, measure: "cup", kidney: "ok" },
 ];
 
@@ -192,7 +195,18 @@ window.RECIPES = [
     milk: 190, yogurt: 286, greek_yogurt: 160, cheese: 25,
     olive_oil: 0, margarine: 1, mayo: 3, dressing: 20,
     peanut_butter: 200, almonds: 330, beans: 360,
-    jam: 10, sorbet: 50, gelatin: 0,
+    jam: 10, sorbet: 50, gelatin: 0, coffee: 116, tea: 88,
   };
-  window.FOODS.forEach(f => { f.k = K[f.id] != null ? K[f.id] : 0; });
+  // Fat and saturated fat, g per serving [fat, sat]. Unlisted foods: [0.2, 0].
+  const FAT = {
+    chicken: [1, 0.3], chicken_thigh: [2.5, 0.7], turkey: [0.5, 0.15], ground_turkey: [2.5, 0.7], beef: [2, 0.8], ground_beef: [3.3, 1.3],
+    pork: [2, 0.7], lamb: [2.7, 1], veal: [1.5, 0.5], game: [0.8, 0.3], duck: [3.2, 1.2], white_fish: [0.3, 0.05], salmon: [2.3, 0.4],
+    shrimp: [0.3, 0.1], tuna: [0.3, 0.1], canned_salmon: [1.7, 0.4], eggs: [5, 1.6], egg_whites: [0.1, 0], tofu: [2.7, 0.4],
+    ww_bread: [1, 0.2], multigrain_bread: [1.1, 0.2], dinner_roll: [1.5, 0.4], bagel: [0.4, 0.1], rice: [0.4, 0.1], pasta: [0.6, 0.1],
+    barley: [0.4, 0.1], couscous: [0.1, 0], rice_noodles: [0.2, 0], oatmeal: [1.8, 0.3], corn_tortilla: [0.7, 0.1], corn: [1, 0.15], potato: [0.1, 0],
+    milk: [1.2, 0.8], yogurt: [1.9, 1.2], greek_yogurt: [0.4, 0.1], cheese: [4.5, 2.8],
+    olive_oil: [4.5, 0.6], margarine: [3.8, 0.7], mayo: [4.9, 0.8], dressing: [3, 0.4],
+    peanut_butter: [16, 3.3], almonds: [21, 1.6], beans: [0.4, 0.1], jam: [0, 0], sorbet: [0.1, 0], gelatin: [0, 0], coffee: [0, 0], tea: [0, 0],
+  };
+  window.FOODS.forEach(f => { f.k = K[f.id] != null ? K[f.id] : 0; const t = FAT[f.id] || [0.2, 0]; f.fat = t[0]; f.sat = t[1]; });
 })();
