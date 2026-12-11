@@ -103,7 +103,7 @@ window.FOODS = [
   { id: "blackberries", name: "Blackberries", group: "fruit", qty: 0.5, unit: "cup", kcal: 31, carb: 7, na: 1, measure: "cup", kidney: "ok" },
   { id: "grapes", name: "Grapes", group: "fruit", qty: 15, unit: "item", kcal: 52, carb: 14, na: 2, measure: "count", kidney: "ok" },
   { id: "cherries", name: "Cherries", group: "fruit", qty: 10, unit: "item", kcal: 51, carb: 13, na: 0, measure: "count", kidney: "ok" },
-  { id: "peach", name: "Peach", group: "fruit", qty: 1, unit: "piece", kcal: 59, carb: 14, na: 0, measure: "medium", kidney: "ok" },
+  { id: "peach", name: "Peaches, canned, drained", group: "fruit", qty: 0.5, unit: "cup", kcal: 55, carb: 14, na: 5, measure: "cup", kidney: "ok", note: "Pick packed in juice or light syrup, and drain off the liquid." },
   { id: "pear", name: "Pear", group: "fruit", qty: 0.5, unit: "piece", kcal: 51, carb: 14, na: 1, measure: "medium", kidney: "ok" },
   { id: "pineapple", name: "Pineapple", group: "fruit", qty: 0.5, unit: "cup", kcal: 41, carb: 11, na: 1, measure: "cup", kidney: "ok" },
   { id: "watermelon", name: "Watermelon", group: "fruit", qty: 0.5, unit: "cup", kcal: 23, carb: 6, na: 1, measure: "cup", kidney: "ok" },
