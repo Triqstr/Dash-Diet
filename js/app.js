@@ -3,8 +3,10 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = n => Math.round(n).toLocaleString("en-US");
-  const FOODS = window.FOODS, GROUPS = window.GROUPS, RECIPES = window.RECIPES, C = window.Calc;
-  const byId = Object.fromEntries(FOODS.map(f => [f.id, f]));
+  const BASE = window.FOODS, GROUPS = window.GROUPS, RECIPES = window.RECIPES, C = window.Calc;
+  let custom = Array.isArray(Store.get().custom) ? Store.get().custom.filter(f => f && f.id && f.group) : [];
+  let FOODS = BASE.concat(custom), byId = Object.fromEntries(FOODS.map(f => [f.id, f]));
+  function rebuildFoods() { FOODS = BASE.concat(custom); byId = Object.fromEntries(FOODS.map(f => [f.id, f])); }
   const COLOR = { meat: "#c8553d", veg: "#3f8f4a", grain: "#d9a441", starch: "#b07b3e", fruit: "#8e3b74", dairy: "#4b86b4", fat: "#9a9a3a", nuts: "#7a5230", sweet: "#d46a8f" };
   const SAMPLE = ["chicken", "green_beans", "rice", "olive_oil"];
 
@@ -90,13 +92,13 @@
 
   function renderMeal() {
     $("#sampleNote").hidden = !isSample;
-    const order = FOODS.map(f => f.id); // show portions in food-group order
-    const base = C.planMeal(profile, meal.slice().sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(id => byId[id]));
+    const gi = id => GROUPS.findIndex(g => g.id === byId[id].group) * 1000 + FOODS.indexOf(byId[id]); // food-group order
+    const base = C.planMeal(profile, meal.slice().sort((a, b) => gi(a) - gi(b)).map(id => byId[id]));
     const res = C.adjustMeal(profile, base, adj);
     lastRows = res.rows;
     drawPlate(res.rows);
     const pm = res.pm;
-    const E = C.estimate(profile, FOODS), lo = Math.round(E.floorMeal / 10) * 10, hi = Math.round(E.ceilingMeal / 10) * 10, k = res.tot.kcal;
+    const E = C.estimate(profile, BASE), lo = Math.round(E.floorMeal / 10) * 10, hi = Math.round(E.ceilingMeal / 10) * 10, k = res.tot.kcal;
     const where = k < lo ? '<em class="left">' + fmt(lo - k) + " more to reach " + fmt(lo) + "</em>" : k > hi ? '<em class="over">' + fmt(k - hi) + " over " + fmt(hi) + "</em>" : '<em class="left">in your range</em>';
     $("#plateSum").innerHTML = meal.length
       ? '<b>' + fmt(k) + "</b> calories " + where + "<br><span>Good range " + fmt(lo) + " to " + fmt(hi) + " a meal</span><br><span>" + Math.round(res.tot.carb) + (pm.carbCap ? " of " + pm.carbCap : "") + " g carbs · " + fmt(res.tot.na) + " mg sodium</span>"
@@ -179,10 +181,10 @@
     const f = C.frac, q = food.qty;
     switch (food.unit) {
       case "cup": return f(q) + " cup";
-      case "oz": return food.group === "dairy" ? "1 oz" : "3 oz = 1 deck of cards";
+      case "oz": return food.group === "dairy" ? f(q) + " oz" : food.measure === "oz" ? f(q) + " oz" : "3 oz = 1 deck of cards";
       case "egg": return food.measure === "whites" ? "2 whites = 1 oz" : "1 egg = 1 oz";
       case "slice": return "1 slice";
-      case "piece": return food.measure === "small" ? "1 small" : food.measure === "medium" ? f(q) + " medium" : q === 0.25 ? "¼ bagel" : "1 piece";
+      case "piece": return food.measure === "small" ? "1 small" : food.measure === "medium" ? f(q) + " medium" : food.measure === "bagel" ? "¼ bagel" : f(q) + (q > 1 ? " pieces" : " piece");
       case "item": return q + " " + food.name.toLowerCase();
       default: return f(q) + " " + food.unit;
     }
@@ -211,7 +213,7 @@
       const per = weekly ? "now and then" : (k === "meat" || k === "fat" ? "" : C.frac(pm.meal[k]) + (pm.meal[k] > 1 ? " servings = " : " serving = ")) + amountFor(k, pm.meal[k]);
       return "<tr><td><i style=\"background:" + COLOR[k] + '"></i>' + esc(GROUPS.find(g => g.id === k).label) + "</td><td>" + esc(day) + "</td><td><b>" + esc(per) + '</b></td><td class="what">' + esc(b) + "</td></tr>";
     }).join("");
-    const E = C.estimate(profile, FOODS);
+    const E = C.estimate(profile, BASE);
     let warn = "";
     if (c.floorHit) warn += '<p class="note">Your pace was capped so you eat at least ' + fmt(c.floor) + " calories a day. Going lower is not safe without a doctor.</p>";
     if (E.underFloor) warn += '<p class="note">Your carb, meat and dairy limits only add up to about ' + fmt(E.day) + " calories a day, under the " + fmt(E.floor) + " minimum. Ask your doctor or dietitian whether to raise a limit or add a meal.</p>";
@@ -236,7 +238,7 @@
     $("#haveList").innerHTML = GROUPS.map(g => {
       const list = FOODS.filter(f => f.group === g.id);
       return '<div class="hgroup"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3>" +
-        list.map(f => '<label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + (have.has(f.id) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small></span></label>").join("") + "</div>";
+        list.map(f => '<div class="hrow"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + (have.has(f.id) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
     }).join("");
   }
   $("#haveList").addEventListener("change", e => {
@@ -244,6 +246,43 @@
     e.target.checked ? have.add(id) : have.delete(id);
     Store.set({ have: [...have] }); renderRecipes(); renderChips();
   });
+  // ---------- add your own food ----------
+  // One DASH serving of each group, in calories (exchange-list averages).
+  // A label serving is turned into DASH servings by its calories.
+  const GROUP_KCAL = { veg: 25, grain: 80, starch: 80, fruit: 60, dairy: 60, fat: 45, nuts: 100, sweet: 60 };
+  const addForm = $("#addForm");
+  addForm.group.innerHTML = GROUPS.map(g => '<option value="' + g.id + '">' + esc(g.label) + "</option>").join("");
+  addForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const v = k => parseFloat(addForm[k].value);
+    const name = addForm.name.value.trim().slice(0, 60), group = addForm.group.value;
+    let qty = v("qty"), unit = addForm.unit.value;
+    const kcal = v("kcal"), carb = v("carb"), na = isFinite(v("na")) ? v("na") : 0;
+    if (!name || !(qty > 0) || !(kcal >= 0) || !(carb >= 0)) { $("#addMsg").textContent = "Please fill in name, serving size, calories and carbs."; return; }
+    if (unit === "g") { qty = qty / 28.35; unit = "oz"; }
+    let f;
+    if (group === "meat") {
+      if (unit !== "oz") { $("#addMsg").textContent = "For meat and fish, enter the serving in oz or grams."; return; }
+      f = { qty: 1, unit: "oz", kcal: kcal / qty, carb: carb / qty, na: na / qty, measure: "deck" }; // per ounce
+    } else {
+      const serv = Math.max(0.25, Math.round((kcal / GROUP_KCAL[group]) * 4) / 4); // label serving = this many DASH servings
+      const measure = unit === "piece" ? "pcs" : unit === "oz" ? (group === "dairy" ? "dice" : "oz") : unit;
+      f = { qty: qty / serv, unit, kcal: kcal / serv, carb: carb / serv, na: na / serv, measure };
+    }
+    f = Object.assign(f, { id: "my_" + Date.now().toString(36), name, group, kidney: "ok", mine: true, note: "Added by you from the label." });
+    custom = custom.concat(f); rebuildFoods(); have.add(f.id);
+    Store.set({ custom, have: [...have] });
+    addForm.reset();
+    $("#addMsg").textContent = name + " added. It's ticked on your list and in Build a meal under " + GROUPS.find(g => g.id === group).label + ".";
+    renderAll();
+  });
+  $("#haveList").addEventListener("click", e => {
+    const b = e.target.closest("[data-del]"); if (!b) return;
+    const id = b.dataset.del;
+    custom = custom.filter(f => f.id !== id); have.delete(id); meal = meal.filter(x => x !== id); delete adj[id];
+    rebuildFoods(); Store.set({ custom, have: [...have], meal, adj }); renderAll();
+  });
+
   $("#haveAll").addEventListener("click", () => { have = new Set(FOODS.filter(f => f.kidney !== "avoid").map(f => f.id)); Store.set({ have: [...have] }); renderHave(); renderRecipes(); renderChips(); });
   $("#haveNone").addEventListener("click", () => { have = new Set(); Store.set({ have: [] }); renderHave(); renderRecipes(); renderChips(); });
 
@@ -276,6 +315,7 @@
   Store.on((s, why) => {
     showStatus();
     if (why !== "remote") return;
+    custom = Array.isArray(s.custom) ? s.custom.filter(f => f && f.id && f.group) : []; rebuildFoods();
     st = s; profile = C.normalize(s.profile); have = new Set((s.have || []).filter(id => byId[id]));
     if (Array.isArray(s.meal)) { meal = s.meal.filter(id => byId[id]); isSample = false; }
     adj = s.adj && typeof s.adj === "object" ? Object.assign({}, s.adj) : {};
