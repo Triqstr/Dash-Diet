@@ -104,6 +104,24 @@ main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
 .wk button{border:1.5px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;padding:6px 2px;min-height:44px;cursor:pointer;display:grid;font-size:13px}
 .wk button[aria-current=true]{border-color:var(--on);background:var(--ok)}
+/* food facts */
+.facts-wrap{max-height:75vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.facts{font-size:15px}
+.facts th{position:sticky;top:0;background:var(--bg);z-index:1;padding:0}
+.facts th button{all:unset;display:block;padding:10px 8px;cursor:pointer;font-weight:700;white-space:nowrap}
+.facts th button:focus-visible{outline:2px solid var(--on)}
+.facts th[aria-sort=ascending] button::after{content:" ▲"}.facts th[aria-sort=descending] button::after{content:" ▼"}
+.facts td:first-child,.facts th:first-child{position:sticky;left:0;background:var(--bg);min-width:11em}
+.facts th:first-child{z-index:2}
+.facts td.n.hi,.hi-key{color:var(--warnink);font-weight:700}.hi-key{background:var(--warn);padding:0 4px;border-radius:4px}
+.facts input{width:5.5em;min-height:36px;padding:4px 6px;text-align:right}
+.facts td:nth-child(2){min-width:7.5em}
+.facts .grp{color:var(--mute);font-size:13px;display:block}
+#v-facts select{width:auto;flex:0 1 auto}
+.nutbtn{border:0;background:none;color:var(--on);text-decoration:underline;padding:6px 0 0;font-size:14px;cursor:pointer;min-height:32px;margin-right:12px}
+.nut{grid-column:2/-1;display:grid;grid-template-columns:auto auto 1fr;gap:2px 12px;font-size:14px;margin-top:6px;padding:8px 10px;background:var(--card);border-radius:10px}
+.nut span{color:var(--mute)}.nut b{text-align:right;white-space:nowrap}.nut em{font-style:normal;color:var(--mute)}.nut em.hi{color:var(--warnink);font-weight:700}
+
 @media(max-width:900px){.logwrap{grid-template-columns:minmax(0,1fr)}}
 
 /* plan */
@@ -161,5 +179,6 @@ details ol{padding-left:20px;font-size:15px}
   .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}
   .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}
   .stack td:empty{display:none}
+  .facts td:first-child,.facts th:first-child{min-width:8.5em}.nut{grid-column:1/-1}
 }
 @media(prefers-reduced-motion:no-preference){.chip,.tabs a{transition:background .15s,color .15s}}
