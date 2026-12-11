@@ -46,13 +46,13 @@ main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px}
 .chip[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:8px;margin-left:6px;vertical-align:1px}
 .tag.limit{background:#f6e2b8;color:#6b4a07}.tag.avoid{background:#f4cfc6;color:#7a2312}
-.result{position:sticky;top:12px}
-.plate-wrap{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;align-items:center;background:var(--card);border-radius:20px;padding:18px}
+.result{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;padding-right:4px}
+.plate-wrap{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border-radius:16px;padding:10px 16px;margin-bottom:4px}
 #plate{width:100%;height:auto;display:block}
 .ptext{font:15px "Atkinson Hyperlegible",sans-serif;fill:#56655b}
 .plate-sum{font-size:15px;color:var(--mute)}
-.plate-sum b{display:block;font:800 clamp(36px,5vw,52px)/1 Outfit,sans-serif;color:var(--ink)}
-.res-head{display:flex;justify-content:space-between;align-items:center;margin:20px 0 6px}
+.plate-sum b{font:800 30px/1 Outfit,sans-serif;color:var(--ink)}
+.res-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px}
 .ghost{min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .solid{min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:var(--on);color:#fff;font-weight:700;cursor:pointer}
 .portions{list-style:none;margin:0;padding:0}
@@ -109,9 +109,9 @@ details ol{padding-left:20px;font-size:15px}
 .foot{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding:18px max(5vw,16px) 28px}
 .foot p{max-width:1240px;margin:0 auto}
 
-@media(max-width:900px){.meal,.plan{grid-template-columns:minmax(0,1fr)}.result{position:static;order:-1}}
+@media(max-width:900px){.meal,.plan{grid-template-columns:minmax(0,1fr)}.result{position:static;order:-1;max-height:none;overflow:visible}}
 @media(max-width:600px){
-  .plate-wrap{grid-template-columns:minmax(0,150px) minmax(0,1fr);padding:14px}
+  .plate-wrap{grid-template-columns:72px minmax(0,1fr);padding:10px 12px}
   .portions li{grid-template-columns:auto minmax(0,1fr) auto}.kc{display:none}
   .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
