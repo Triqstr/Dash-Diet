@@ -1,0 +1,18 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(u+'#plan'); await p.waitForTimeout(200);
+  const vis = s => p.$eval(s, e => !!(e.offsetWidth||e.offsetHeight));
+  console.log('defaults kidney', await p.isChecked('[name=kidney]'), 'diabetes', await p.isChecked('[name=diabetes]'), 'carbLimit', await p.isChecked('[name=carbLimit]'), 'potCap vis', await vis('[name=potCap]'), 'bgHigh vis', await vis('[name=bgHighFast]'));
+  await p.goto(u+'#progress'); console.log('bgCard vis', await vis('#bgCard'));
+  await p.goto(u+'#meal'); console.log('sum', await p.$eval('#plateSum',e=>e.innerText.split('\n').pop()));
+  await p.goto(u+'#plan'); await p.uncheck('[name=kidney]'); await p.uncheck('[name=carbLimit]');
+  console.log('potCap vis', await vis('[name=potCap]'));
+  await p.goto(u+'#meal'); console.log('sum', await p.$eval('#plateSum',e=>e.innerText.split('\n').pop()), '| tags', await p.$$eval('.tag.limit', t=>t.length));
+  await p.click('#ateIt'); await p.goto(u+'#log'); console.log('log rows', await p.$$eval('#dayTotals .ll', l=>l.map(x=>x.textContent).join(', ')), 'drink vis', await vis('#drinkCard'));
+  await p.goto(u+'#progress'); console.log('report', (await p.$eval('#report',e=>e.innerText)).replace(/\n+/g,' | ').slice(0,700));
+  await p.goto(u+'#plan'); await p.check('[name=diabetes]'); console.log('carbLimit disabled', await p.isDisabled('[name=carbLimit]'), await p.isChecked('[name=carbLimit]'), 'bg vis', await vis('[name=bgHighFast]'));
+  await p.reload(); await p.waitForTimeout(200); console.log('persist diabetes', await p.isChecked('[name=diabetes]'), 'kidney', await p.isChecked('[name=kidney]'));
+  await p.goto(u+'#progress'); console.log('bgCard vis', await vis('#bgCard'));
+  await p.goto(u+'#plan'); await (await p.$('#profile fieldset')).screenshot({path:'/tmp/shots/cond.png'});
+  console.log(errs); await b.close(); })();

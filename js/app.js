@@ -170,7 +170,7 @@
     const E = C.estimate(profile, BASE), lo = Math.round(E.floorMeal / 10) * 10, hi = Math.round(E.ceilingMeal / 10) * 10, k = res.tot.kcal;
     const where = k < lo ? '<em class="left">' + fmt(lo - k) + " more to reach " + fmt(lo) + "</em>" : k > hi ? '<em class="over">' + fmt(k - hi) + " over " + fmt(hi) + "</em>" : '<em class="left">in your range</em>';
     $("#plateSum").innerHTML = meal.length
-      ? '<b>' + fmt(k) + "</b> calories " + where + "<br><span>Good range " + fmt(lo) + " to " + fmt(hi) + " a meal</span><br><span>" + Math.round(res.tot.carb) + (pm.carbCap ? " of " + pm.carbCap : "") + " g carbs · " + fmt(res.tot.pro) + (pm.protein ? " of " + fmt(pm.protein) : "") + " g protein · " + fmt(res.tot.k) + " of " + fmt(pm.potassium) + " mg potassium · " + fmt(res.tot.ph) + " of " + fmt(pm.phosphorus) + " mg phosphorus · " + fmt(res.tot.na) + " mg sodium</span>" + (noK.length ? '<br><span class="nok">Not counted for ' + esc(noK.join(", ")) + ": add protein, potassium and phosphorus on the Grocery list.</span>" : "")
+      ? '<b>' + fmt(k) + "</b> calories " + where + "<br><span>Good range " + fmt(lo) + " to " + fmt(hi) + " a meal</span><br><span>" + Math.round(res.tot.carb) + (pm.carbCap ? " of " + pm.carbCap : "") + " g carbs · " + fmt(res.tot.pro) + (pm.protein ? " of " + fmt(pm.protein) : "") + " g protein · " + (pm.potassium ? fmt(res.tot.k) + " of " + fmt(pm.potassium) + " mg potassium · " + fmt(res.tot.ph) + " of " + fmt(pm.phosphorus) + " mg phosphorus · " : "") + fmt(res.tot.na) + " mg sodium</span>" + (noK.length ? '<br><span class="nok">Not counted for ' + esc(noK.join(", ")) + ": add protein, potassium and phosphorus on the Grocery list.</span>" : "")
       : "<span>Good range " + fmt(lo) + " to " + fmt(hi) + " calories a meal</span>";
     $("#portions").innerHTML = res.rows.map(r => {
       const f = r.food;
@@ -284,7 +284,8 @@
     const d = fromKey(logDay);
     $("#dayTitle").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
     const cal = { label: "Calories", v: day.kcal, lim: E.ceiling, unit: "cal", over: day.kcal > E.ceiling };
-    const carb = { label: "Carbs", v: day.carb, lim: profile.carbCap * profile.meals, unit: "g", over: day.carb > profile.carbCap * profile.meals + 1e-6 };
+    const carbOn = profile.diabetes || profile.carbLimit;
+    const carb = carbOn ? { label: "Carbs", v: day.carb, lim: profile.carbCap * profile.meals, unit: "g", over: day.carb > profile.carbCap * profile.meals + 1e-6 } : { label: "Carbs", v: day.carb, lim: 0, unit: "g", over: false, nolimit: true };
     $("#dayTotals").innerHTML = bar(cal) + (meals.length && day.kcal < E.floor ? '<p class="hint">Under ' + fmt(E.floor) + " calories so far.</p>" : "") + bar(carb) + C.dayChecks(profile, day).map(bar).join("");
     const mon = shift(logDay, -((d.getDay() + 6) % 7)), sun = shift(mon, 6);
     const wk = C.sumItems(log.filter(m => m.date >= mon && m.date <= sun).flatMap(m => m.items));
@@ -508,11 +509,13 @@
     const n = logged.length;
     const rows = [["Calories", "kcal", E.ceiling, "", 0], ["Carbs", "carb", profile.carbCap * profile.meals, "g", 0], ["Protein", "pro", profile.proG, "g", 0], ["Sodium", "na", profile.sodiumCap, "mg", 0],
       ["Potassium", "k", profile.potCap, "mg", 0], ["Phosphorus", "ph", profile.phCap, "mg", 0], ["Total fat", "fat", profile.fatG, "g", 0], ["Saturated fat", "sat", profile.satG, "g", 0],
-      ["Fluids", "fl", profile.fluidCup, "cups", 1], ["Meat, fish, eggs", "meat", profile.meatOz, "oz", 1]];
+      ["Fluids", "fl", profile.fluidCup, "cups", 1], ["Meat, fish, eggs", "meat", profile.meatOz, "oz", 1]]
+      .filter(r => profile.kidney || !["pro", "k", "ph", "fl"].includes(r[1]))
+      .map(r => r[1] === "carb" && !(profile.diabetes || profile.carbLimit) ? [r[0], r[1], 0, r[3], r[4]] : r);
     const sums = logged.map(x => C.sumItems(x.items));
     const range = niceDate(start, { month: "short", day: "numeric" }) + " to " + niceDate(end, { month: "short", day: "numeric", year: "numeric" });
     const txt = ["DASH diet report, " + range, ""];
-    let h = "<h3>DASH diet report</h3><p class=\"sub\">" + range + ". Plan: " + fmt(E.floor) + " to " + fmt(E.ceiling) + " calories a day, " + profile.meals + " meals" + (profile.kidney ? ", kidney and diabetes limits on" : "") + ".</p>";
+    let h = "<h3>DASH diet report</h3><p class=\"sub\">" + range + ". Plan: " + fmt(E.floor) + " to " + fmt(E.ceiling) + " calories a day, " + profile.meals + " meals" + (profile.kidney && profile.diabetes ? ", kidney disease and diabetes limits on" : profile.kidney ? ", kidney disease limits on" : profile.diabetes ? ", diabetes limits on" : "") + ".</p>";
     h += "<h4>Food, daily average</h4>";
     if (!n) { h += '<p class="hint">Nothing was logged this week.</p>'; txt.push("Food: nothing logged this week."); }
     else {
@@ -541,8 +544,8 @@
     }
     // blood sugar
     const rd = bg.filter(r => inRange(r.date)).sort((a, b) => (a.date + a.time) < (b.date + b.time) ? -1 : 1);
-    h += "<h4>Blood sugar (mg/dL)</h4>"; txt.push("", "Blood sugar (mg/dL):");
-    if (!rd.length) { h += '<p class="hint">No readings this week.</p>'; txt.push("- No readings this week."); }
+    if (!profile.diabetes && !rd.length) { /* no diabetes: leave blood sugar out */ }
+    else if ((h += "<h4>Blood sugar (mg/dL)</h4>", txt.push("", "Blood sugar (mg/dL):"), !rd.length)) { h += '<p class="hint">No readings this week.</p>'; txt.push("- No readings this week."); }
     else {
       const avg = a => a.length ? Math.round(a.reduce((s, r) => s + r.v, 0) / a.length) : "–";
       const fast = rd.filter(r => r.when === "fasting" || r.when === "before"), after = rd.filter(r => r.when === "after");
@@ -616,12 +619,26 @@
     ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "meals", "carbCap", "sodiumCap", "potCap", "phCap", "proG", "meatOz", ...LIMITS].forEach(k => { form[k].value = profile[k]; });
     form.pace.value = String(profile.pace);
     form.kidney.checked = profile.kidney;
+    form.diabetes.checked = profile.diabetes;
+    form.carbLimit.checked = profile.carbLimit || profile.diabetes;
+    showConditions();
   }
   function readForm() {
     const p = {};
     ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "pace", "meals", "carbCap", "sodiumCap", "potCap", "phCap", "proG", "meatOz", ...LIMITS].forEach(k => { p[k] = form[k].value; });
     p.kidney = form.kidney.checked;
+    p.diabetes = form.diabetes.checked;
+    p.carbLimit = form.diabetes.checked ? profile.carbLimit : form.carbLimit.checked; // diabetes always limits carbs
     return p;
+  }
+  // show only the settings and cards for the conditions the person has
+  function showConditions() {
+    document.querySelectorAll('[data-cond="kidney"]').forEach(el => { el.hidden = !profile.kidney; });
+    document.querySelectorAll('[data-cond="diabetes"]').forEach(el => { el.hidden = !profile.diabetes; });
+    form.carbLimit.disabled = profile.diabetes;
+    if (profile.diabetes) form.carbLimit.checked = true;
+    $("#carbLimitText").textContent = profile.diabetes ? "Limit carbs at each meal (always on with diabetes)" : "Limit carbs at each meal (helps with weight loss even without diabetes)";
+    form.carbCap.closest("label").classList.toggle("off", !(profile.diabetes || profile.carbLimit));
   }
   // a group's serving count in kitchen measures
   function amountFor(k, n) {
@@ -688,6 +705,7 @@
   form.addEventListener("input", () => {
     profile = C.normalize(readForm());
     Store.set({ profile });
+    showConditions();
     renderPlan(); renderMeal(); renderChips(); renderHave(); renderLog(); renderFacts(); renderWeight(); renderBg();
   });
   form.addEventListener("submit", e => e.preventDefault());
@@ -815,7 +833,7 @@
   function renderFacts() {
     const pm = C.perMeal(profile);
     const lim = { carb: pm.carbCap, pro: pm.protein, na: pm.sodium, k: pm.potassium, ph: pm.phosphorus, fat: profile.fatG ? profile.fatG / profile.meals : null, sat: profile.satG ? profile.satG / profile.meals : null };
-    $("#factLimits").textContent = "Your limits for one meal: " + [pm.carbCap ? pm.carbCap + " g carbs" : "", pm.protein ? fmt(pm.protein) + " g protein" : "", fmt(pm.sodium) + " mg sodium", fmt(pm.potassium) + " mg potassium", fmt(pm.phosphorus) + " mg phosphorus"].filter(Boolean).join(", ") + ". Change them on My plan.";
+    $("#factLimits").textContent = "Your limits for one meal: " + [pm.carbCap ? pm.carbCap + " g carbs" : "", pm.protein ? fmt(pm.protein) + " g protein" : "", fmt(pm.sodium) + " mg sodium", pm.potassium ? fmt(pm.potassium) + " mg potassium" : "", pm.phosphorus ? fmt(pm.phosphorus) + " mg phosphorus" : ""].filter(Boolean).join(", ") + ". Change them on My plan.";
     const q = $("#fq").value.trim().toLowerCase(), g = $("#fgroup").value;
     const gi = f => GROUPS.findIndex(x => x.id === f.group) * 1000 + FOODS.indexOf(f);
     const list = FOODS.filter(f => (!q || f.name.toLowerCase().includes(q)) && (!g || f.group === g)).sort((a, b) => {

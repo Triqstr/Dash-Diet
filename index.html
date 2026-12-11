@@ -98,7 +98,7 @@
         </form>
       </details>
     </div>
-    <div class="card snackcard" id="drinkCard">
+    <div class="card snackcard" id="drinkCard" data-cond="kidney">
       <h3>Log a drink</h3>
       <div class="row snackpick">
         <label class="sl">Drink<select id="drinkType"><option>Water</option><option>Soup</option><option>Ice or ice chips</option><option>Other drink</option></select></label>
@@ -132,7 +132,7 @@
         <div class="wchart"><svg id="wChart" role="img" aria-label="Weight over time"></svg><div class="wtip" id="wTip" hidden></div></div>
         <details><summary>All weigh-ins</summary><ol id="wList" class="wlist"></ol></details>
       </div>
-      <div class="card" id="bgCard">
+      <div class="card" id="bgCard" data-cond="diabetes">
         <h3>Blood sugar</h3>
         <form id="bgForm" class="form" autocomplete="off">
           <div class="grid2">
@@ -197,16 +197,29 @@
         <label>Meals a day (intermittent fasting window)<select name="meals">
           <option value="1">1 meal</option><option value="2">2 meals</option><option value="3">3 meals</option><option value="4">4 meals</option></select></label>
         <fieldset>
-          <legend>Kidney and diabetes limits</legend>
-          <label class="check"><input type="checkbox" name="kidney"> Use my kidney-friendly grocery list rules</label>
-          <div class="grid2">
-            <label>Carbs per meal, g<input name="carbCap" type="number" inputmode="numeric" min="30" max="150" step="5"></label>
+          <legend>Health conditions</legend>
+          <p class="hint">Tick only what your doctor has told you that you have. The app tracks and warns only on what applies to you.</p>
+          <label class="check"><input type="checkbox" name="kidney"> Kidney disease</label>
+          <p class="hint cond-note">Turns on potassium, phosphorus, protein and fluid limits, smaller dairy servings, and the kidney-friendly grocery list (foods marked "limit" or "not on list").</p>
+          <label class="check"><input type="checkbox" name="diabetes"> Diabetes</label>
+          <p class="hint cond-note">Turns on the blood sugar log on the Progress tab and always limits carbs at each meal.</p>
+          <div class="grid2" style="margin-top:8px">
             <label>Sodium per day, mg<input name="sodiumCap" type="number" inputmode="numeric" min="1000" max="3000" step="100"></label>
+            <label>Carbs per meal, g<input name="carbCap" type="number" inputmode="numeric" min="30" max="150" step="5"></label>
+          </div>
+          <label class="check" id="carbLimitRow"><input type="checkbox" name="carbLimit"> <span id="carbLimitText">Limit carbs at each meal (helps with weight loss even without diabetes)</span></label>
+          <div class="grid2" data-cond="kidney">
             <label>Potassium per day, mg<input name="potCap" type="number" inputmode="numeric" min="500" max="6000" step="100"></label>
             <label>Phosphorus per day, mg<input name="phCap" type="number" inputmode="numeric" min="300" max="3000" step="50"></label>
             <label>Protein per day, g (0 = no limit)<input name="proG" type="number" inputmode="numeric" min="0" max="300" step="5"></label>
+            <label>All fluids, cups a day (0 = no limit)<input name="fluidCup" type="number" inputmode="decimal" min="0" max="20" step="0.5"></label>
           </div>
-          <p class="hint">Grocery list: 45 to 60 g carbs a meal, 1 to 2 small dairy servings a day, sodium 2,300 mg or less. Potassium starts at 2,000 mg and phosphorus at 1,000 mg a day, common kidney-diet limits (phosphorus is often 800 to 1,000 mg), split across your meals. Kidney diets often limit protein too, commonly 0.6 to 0.8 g per kg of body weight a day; the protein box is off (0) until you enter your dietitian's number. Use your renal dietitian's numbers if they differ.</p>
+          <div class="grid2" data-cond="diabetes">
+            <label>Blood sugar high, fasting or before meals<input name="bgHighFast" type="number" inputmode="numeric" min="80" max="250" step="5"></label>
+            <label>Blood sugar high, after meals<input name="bgHighAfter" type="number" inputmode="numeric" min="100" max="300" step="5"></label>
+            <label>Blood sugar low<input name="bgLow" type="number" inputmode="numeric" min="50" max="100" step="5"></label>
+          </div>
+          <p class="hint">DASH: sodium 2,300 mg or less a day (1,500 for a stricter plan). <span data-cond="diabetes">Diabetes: the grocery list says 45 to 60 g carbs a meal; blood sugar targets in mg/dL start at common ADA targets, 80 to 130 fasting and under 180 one to two hours after eating. </span><span data-cond="kidney">Kidney: potassium starts at 2,000 mg and phosphorus at 1,000 mg a day, common kidney-diet limits, split across your meals. Protein is often 0.6 to 0.8 g per kg of body weight a day; the protein box is off (0) until you enter your dietitian's number. Fluid limits are only for some kidney patients; leave it at 0 unless your doctor gave you one. </span>Use your own doctor's or dietitian's numbers if they differ.</p>
         </fieldset>
         <fieldset>
           <legend>Daily and weekly limits for My log</legend>
@@ -219,14 +232,8 @@
             <label>Dairy servings a day<input name="dairyDay" type="number" inputmode="decimal" min="0" max="8" step="0.5"></label>
             <label>Juice, cups a day<input name="juiceCup" type="number" inputmode="decimal" min="0" max="4" step="0.25"></label>
             <label>Coffee, cups a day<input name="coffeeCup" type="number" inputmode="decimal" min="0" max="10" step="0.5"></label>
-            <label>All fluids, cups a day (0 = no limit)<input name="fluidCup" type="number" inputmode="decimal" min="0" max="20" step="0.5"></label>
           </div>
-          <div class="grid2" style="margin-top:12px">
-            <label>Blood sugar high, fasting or before meals<input name="bgHighFast" type="number" inputmode="numeric" min="80" max="250" step="5"></label>
-            <label>Blood sugar high, after meals<input name="bgHighAfter" type="number" inputmode="numeric" min="100" max="300" step="5"></label>
-            <label>Blood sugar low<input name="bgLow" type="number" inputmode="numeric" min="50" max="100" step="5"></label>
-          </div>
-          <p class="hint">Starting values: DASH says sweets 5 or fewer a week, nuts, seeds and beans 4 to 5 a week, fats 2 to 3 tsp a day. Your grocery list says fat 60 g or less, saturated fat under 15 g, dairy 1 to 2 small servings, juice ½ cup and coffee 2 cups a day. Fluids count water, coffee, tea, milk, juice, soup and foods that melt, like ice cream and gelatin; 1 cup is 8 oz or about 240 mL. Some kidney patients have a fluid limit and some don't: use your doctor's number, or leave it at 0. Blood sugar targets in mg/dL start at common ADA targets: 80 to 130 fasting and under 180 one to two hours after eating.</p>
+          <p class="hint">Starting values: DASH says sweets 5 or fewer a week, nuts, seeds and beans 4 to 5 a week, fats 2 to 3 tsp a day. The grocery list says fat 60 g or less, saturated fat under 15 g, dairy 1 to 2 small servings, juice ½ cup and coffee 2 cups a day. Fluids count water, coffee, tea, milk, juice, soup and foods that melt, like ice cream; 1 cup is 8 oz or about 240 mL.</p>
         </fieldset>
         <p class="hint" id="saveState">Saved on this device.</p>
       </form>

@@ -11,7 +11,7 @@
 
   const DEFAULT_PROFILE = {
     sex: "male", age: 45, heightFt: 5, heightIn: 8, weightLb: 200, goalLb: 170,
-    activity: "sedentary", pace: 1, meals: 3, kidney: true, carbCap: 60, sodiumCap: 2300, potCap: 2000, phCap: 1000, proG: 0, meatOz: 6,
+    activity: "sedentary", pace: 1, meals: 3, kidney: true, diabetes: false, carbLimit: true, carbCap: 60, sodiumCap: 2300, potCap: 2000, phCap: 1000, proG: 0, meatOz: 6,
     sweetWeek: 5, nutsWeek: 5, fatTsp: 3, fatG: 60, satG: 15, dairyDay: 2, juiceCup: 0.5, coffeeCup: 2, fluidCup: 0, bgHighFast: 130, bgHighAfter: 180, bgLow: 70,
   };
 
@@ -52,6 +52,8 @@
     if (!ACTIVITY[q.activity]) q.activity = "sedentary";
     q.sex = q.sex === "female" ? "female" : "male";
     q.kidney = q.kidney !== false;
+    q.diabetes = q.diabetes === true;
+    q.carbLimit = q.carbLimit !== false;
     return q;
   }
 
@@ -101,7 +103,7 @@
       const weekly = k === "nuts" || k === "sweet";
       m[k] = weekly ? day[k] / 7 / p.meals : day[k] / p.meals;
     });
-    return { cal: c, day, meal: m, kcal: c.target / p.meals, carbCap: p.kidney ? p.carbCap : null, sodium: p.sodiumCap / p.meals, potassium: p.potCap / p.meals, phosphorus: p.phCap / p.meals, protein: p.proG ? p.proG / p.meals : null };
+    return { cal: c, day, meal: m, kcal: c.target / p.meals, carbCap: p.diabetes || p.carbLimit ? p.carbCap : null, sodium: p.sodiumCap / p.meals, potassium: p.kidney ? p.potCap / p.meals : null, phosphorus: p.kidney ? p.phCap / p.meals : null, protein: p.kidney && p.proG ? p.proG / p.meals : null };
   }
 
   // ---- rounding and wording -------------------------------------------------
@@ -242,7 +244,7 @@
       Object.assign(big, { d, serv, ...nut(big.food, serv) });
     }
     // keep the suggestion under the potassium and phosphorus shares: step the highest food (not meat) down
-    [["k", pm.potassium, "potassium"], ["ph", pm.phosphorus, "phosphorus"]].concat(pm.protein ? [["pro", pm.protein, "protein", true]] : []).forEach(([key, cap, word, meatToo]) => {
+    [["k", pm.potassium, "potassium"], ["ph", pm.phosphorus, "phosphorus"], ["pro", pm.protein, "protein", true]].filter(x => x[1]).forEach(([key, cap, word, meatToo]) => {
       let trimmed = false;
       for (let guard = 0; guard < 30; guard++) {
         if (out.reduce((s, r) => s + r[key], 0) <= cap + 1) break;
@@ -316,8 +318,8 @@
     if (pm.carbCap && tot.carb > pm.carbCap + 0.5) warn.push("Carbs are " + Math.round(tot.carb) + " g, over your " + pm.carbCap + " g limit for a meal.");
     rows.forEach(r => { if ((p.kidney || r.food.mine) && r.food.maxMeal && r.serv > r.food.maxMeal + 0.01) warn.push(r.food.name + ": " + (r.food.mine ? "your limit is " : "keep to ") + frac(r.food.maxMeal * r.food.qty) + " " + r.food.unit + " a meal" + (r.food.id === "tomato" || r.food.id === "raisins" || r.food.id === "potato" ? " (potassium)" : "") + "."); });
     if (pm.protein && tot.pro > pm.protein + 0.5) warn.push("Protein is about " + Math.round(tot.pro) + " g, over your " + Math.round(pm.protein) + " g for this meal (" + p.proG + " g a day).");
-    if (tot.ph > pm.phosphorus + 1) warn.push("Phosphorus is about " + Math.round(tot.ph) + " mg, over your " + Math.round(pm.phosphorus) + " mg for this meal (" + p.phCap + " mg a day).");
-    if (tot.k > pm.potassium + 1) warn.push("Potassium is about " + Math.round(tot.k) + " mg, over your " + Math.round(pm.potassium) + " mg for this meal (" + p.potCap + " mg a day).");
+    if (pm.phosphorus && tot.ph > pm.phosphorus + 1) warn.push("Phosphorus is about " + Math.round(tot.ph) + " mg, over your " + Math.round(pm.phosphorus) + " mg for this meal (" + p.phCap + " mg a day).");
+    if (pm.potassium && tot.k > pm.potassium + 1) warn.push("Potassium is about " + Math.round(tot.k) + " mg, over your " + Math.round(pm.potassium) + " mg for this meal (" + p.potCap + " mg a day).");
     if (tot.na > pm.sodium) warn.push("Sodium is about " + Math.round(tot.na) + " mg, over your " + Math.round(pm.sodium) + " mg for this meal.");
     return { rows, tot, pm, warn, room: res.room, notes: Object.keys(adj).length ? [] : res.notes };
   }
@@ -347,12 +349,12 @@
   function dayChecks(p, t) {
     p = normalize(p);
     return [
-      ["Sodium", t.na, p.sodiumCap, "mg"], ["Potassium", t.k, p.potCap, "mg"], ["Phosphorus", t.ph, p.phCap, "mg"], ["Meat, fish, eggs", t.meat, p.meatOz, "oz"],
+      ["Sodium", t.na, p.sodiumCap, "mg"]].concat(p.kidney ? [["Potassium", t.k, p.potCap, "mg"], ["Phosphorus", t.ph, p.phCap, "mg"]] : []).concat([["Meat, fish, eggs", t.meat, p.meatOz, "oz"],
       ["Dairy servings", t.dairy, p.dairyDay, ""], ["Fats and oils", t.fats, p.fatTsp, "tsp"], ["Total fat", t.fat, p.fatG, "g"],
       ["Saturated fat", t.sat, p.satG, "g"], ["Juice", t.juice, p.juiceCup, "cup"], ["Coffee", t.coffee, p.coffeeCup, "cups"],
-    ].map(([label, v, lim, unit]) => ({ label, v, lim, unit, over: v > lim + 1e-6 }))
-      .concat(p.proG ? [{ label: "Protein", v: t.pro, lim: p.proG, unit: "g", over: t.pro > p.proG + 1e-6 }] : [{ label: "Protein", v: t.pro, lim: 0, unit: "g", over: false, nolimit: true }])
-      .concat(p.fluidCup ? [{ label: "Fluids", v: t.fl, lim: p.fluidCup, unit: "cups", over: t.fl > p.fluidCup + 1e-6 }] : [{ label: "Fluids", v: t.fl, lim: 0, unit: "cups", over: false, nolimit: true }]);
+    ]).map(([label, v, lim, unit]) => ({ label, v, lim, unit, over: v > lim + 1e-6 }))
+      .concat(!p.kidney ? [] : p.proG ? [{ label: "Protein", v: t.pro, lim: p.proG, unit: "g", over: t.pro > p.proG + 1e-6 }] : [{ label: "Protein", v: t.pro, lim: 0, unit: "g", over: false, nolimit: true }])
+      .concat(!p.kidney ? [] : p.fluidCup ? [{ label: "Fluids", v: t.fl, lim: p.fluidCup, unit: "cups", over: t.fl > p.fluidCup + 1e-6 }] : [{ label: "Fluids", v: t.fl, lim: 0, unit: "cups", over: false, nolimit: true }]);
   }
   function weekChecks(p, t) {
     p = normalize(p);
