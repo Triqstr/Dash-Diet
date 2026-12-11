@@ -12,6 +12,7 @@
   const DEFAULT_PROFILE = {
     sex: "male", age: 45, heightFt: 5, heightIn: 8, weightLb: 200, goalLb: 170,
     activity: "sedentary", pace: 1, meals: 3, kidney: true, carbCap: 60, sodiumCap: 2300, potCap: 2000, meatOz: 6,
+    sweetWeek: 5, nutsWeek: 5, fatTsp: 3, fatG: 60, satG: 15, dairyDay: 2, juiceCup: 0.5, coffeeCup: 2,
   };
 
   // DASH servings per day by calorie level (NHLBI tables; middle of each range).
@@ -43,6 +44,8 @@
     q.carbCap = Math.min(150, Math.max(30, num(q.carbCap, 60)));
     q.sodiumCap = Math.min(3000, Math.max(1000, num(q.sodiumCap, 2300)));
     q.potCap = Math.min(6000, Math.max(500, num(q.potCap, 2000)));
+    [["sweetWeek", 5, 0, 30], ["nutsWeek", 5, 0, 30], ["fatTsp", 3, 0, 20], ["fatG", 60, 10, 200], ["satG", 15, 5, 60],
+     ["dairyDay", 2, 0, 8], ["juiceCup", 0.5, 0, 4], ["coffeeCup", 2, 0, 10]].forEach(([k, d, lo, hi]) => { q[k] = Math.min(hi, Math.max(lo, num(q[k], d))); });
     q.meatOz = Math.min(12, Math.max(0, num(q.meatOz, 6)));
     if (!ACTIVITY[q.activity]) q.activity = "sedentary";
     q.sex = q.sex === "female" ? "female" : "male";
@@ -183,7 +186,7 @@
     });
 
     Object.keys(groups).forEach(g => {
-      let left = budget[g]; // meat budget is oz, and one meat serving is 1 oz
+      let left = budget[g] != null ? budget[g] : groups[g].length; // meat budget is oz; drinks: one serving each
       let open = groups[g].slice();
       // split evenly, honouring per-meal caps; spill extra to the rest
       for (let pass = 0; pass < 4 && open.length && left > 0.01; pass++) {
@@ -313,7 +316,43 @@
     return { rows, tot, pm, warn, room: res.room, notes: Object.keys(adj).length ? [] : res.notes };
   }
 
-  const api = { estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup };
+  // ---- food log ----
+  // A logged item keeps its own numbers, so history stays the same if foods change.
+  function logItem(r) {
+    const f = r.food, s = r.serv;
+    return { id: f.id, name: f.name, group: f.group, big: r.d ? r.d.big : "", serv: s, amount: s * f.qty, unit: f.unit,
+      kcal: s * f.kcal, carb: s * f.carb, na: s * f.na, k: s * (+f.k || 0), fat: s * (+f.fat || 0), sat: s * (+f.sat || 0) };
+  }
+  function sumItems(items) {
+    const t = { kcal: 0, carb: 0, na: 0, k: 0, fat: 0, sat: 0, meat: 0, dairy: 0, fats: 0, nuts: 0, sweet: 0, juice: 0, coffee: 0, meals: 0 };
+    items.forEach(i => {
+      ["kcal", "carb", "na", "k", "fat", "sat"].forEach(x => { t[x] += +i[x] || 0; });
+      if (i.group === "meat") t.meat += i.serv;
+      if (i.group === "dairy") t.dairy += i.serv;
+      if (i.group === "fat") t.fats += i.serv;
+      if (i.group === "nuts") t.nuts += i.serv;
+      if (i.group === "sweet") t.sweet += i.serv;
+      if (i.id === "apple_juice") t.juice += i.amount;
+      if (i.id === "coffee") t.coffee += i.amount;
+    });
+    return t;
+  }
+  // [label, value, limit, unit] rows for one day; over = value > limit
+  function dayChecks(p, t) {
+    p = normalize(p);
+    return [
+      ["Sodium", t.na, p.sodiumCap, "mg"], ["Potassium", t.k, p.potCap, "mg"], ["Meat, fish, eggs", t.meat, p.meatOz, "oz"],
+      ["Dairy servings", t.dairy, p.dairyDay, ""], ["Fats and oils", t.fats, p.fatTsp, "tsp"], ["Total fat", t.fat, p.fatG, "g"],
+      ["Saturated fat", t.sat, p.satG, "g"], ["Juice", t.juice, p.juiceCup, "cup"], ["Coffee", t.coffee, p.coffeeCup, "cups"],
+    ].map(([label, v, lim, unit]) => ({ label, v, lim, unit, over: v > lim + 1e-6 }));
+  }
+  function weekChecks(p, t) {
+    p = normalize(p);
+    return [["Sweets", t.sweet, p.sweetWeek, "servings"], ["Nuts, seeds, beans", t.nuts, p.nutsWeek, "servings"]]
+      .map(([label, v, lim, unit]) => ({ label, v, lim, unit, over: v > lim + 1e-6 }));
+  }
+
+  const api = { logItem, sumItems, dayChecks, weekChecks, estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Calc = api;
 })(typeof window !== "undefined" ? window : globalThis);

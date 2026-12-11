@@ -18,6 +18,7 @@
   </div>
   <nav class="tabs scroll" aria-label="Sections">
     <a href="#meal" data-v="meal">Build a meal</a>
+    <a href="#log" data-v="log">My log</a>
     <a href="#plan" data-v="plan">My plan</a>
     <a href="#have" data-v="have">Grocery list</a>
     <a href="#recipes" data-v="recipes">Recipe ideas</a>
@@ -40,13 +41,31 @@
         <div id="chips"></div>
       </div>
       <div class="result" aria-live="polite">
-        <div class="res-head"><h2>Eat this much</h2><button class="ghost" id="clearMeal" type="button">Clear meal</button></div>
+        <div class="res-head"><h2>Eat this much</h2><div class="row"><button class="solid" id="ateIt" type="button">I ate this</button><button class="ghost" id="clearMeal" type="button">Clear meal</button></div></div>
+        <p class="hint" id="ateMsg" role="status"></p>
         <div class="plate-wrap"><svg id="plate" viewBox="0 0 300 300" role="img" aria-label="Plate showing this meal"></svg>
           <div class="plate-sum" id="plateSum"></div></div>
         <div id="mealWarn"></div>
         <ol id="portions" class="portions"></ol>
         <div id="mealNotes"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- My log -->
+  <section class="view" id="v-log" hidden>
+    <div class="band-head"><h2>What you've eaten</h2>
+      <p>Meals you save with "I ate this" are added up here by day, and by week for sweets and nuts. Change the limits in My plan.</p>
+      <div class="row"><button class="ghost" type="button" id="dayPrev" aria-label="Previous day">‹ Day before</button>
+        <input type="date" id="logDate" aria-label="Day to show" style="width:auto">
+        <button class="ghost" type="button" id="dayNext" aria-label="Next day">Day after ›</button>
+        <button class="ghost" type="button" id="dayToday">Today</button></div>
+    </div>
+    <div class="logwrap">
+      <div><h3>Meals</h3><ol id="logMeals" class="logmeals"></ol></div>
+      <div><h3 id="dayTitle">This day</h3><div id="dayTotals"></div>
+        <h3 id="weekTitle" style="margin-top:22px">This week</h3><div id="weekTotals"></div>
+        <p class="note">Phosphorus isn't counted. Check ingredient lists for added phosphorus: any word with "phos" in it, such as phosphoric acid or sodium phosphate. Skip foods that have it.</p></div>
     </div>
   </section>
 
@@ -82,6 +101,20 @@
           </div>
           <p class="hint">Grocery list: 45 to 60 g carbs a meal, 1 to 2 small dairy servings a day, sodium 2,300 mg or less. Potassium starts at 2,000 mg a day, a common kidney-diet limit, split across your meals. Use your renal dietitian's numbers if they differ.</p>
         </fieldset>
+        <fieldset>
+          <legend>Daily and weekly limits for My log</legend>
+          <div class="grid2">
+            <label>Sweets per week<input name="sweetWeek" type="number" inputmode="decimal" min="0" max="30" step="0.5"></label>
+            <label>Nuts, seeds, beans per week<input name="nutsWeek" type="number" inputmode="decimal" min="0" max="30" step="0.5"></label>
+            <label>Fats and oils, tsp a day<input name="fatTsp" type="number" inputmode="decimal" min="0" max="20" step="0.5"></label>
+            <label>Total fat, g a day<input name="fatG" type="number" inputmode="numeric" min="10" max="200" step="5"></label>
+            <label>Saturated fat, g a day<input name="satG" type="number" inputmode="numeric" min="5" max="60" step="1"></label>
+            <label>Dairy servings a day<input name="dairyDay" type="number" inputmode="decimal" min="0" max="8" step="0.5"></label>
+            <label>Juice, cups a day<input name="juiceCup" type="number" inputmode="decimal" min="0" max="4" step="0.25"></label>
+            <label>Coffee, cups a day<input name="coffeeCup" type="number" inputmode="decimal" min="0" max="10" step="0.5"></label>
+          </div>
+          <p class="hint">Starting values: DASH says sweets 5 or fewer a week, nuts, seeds and beans 4 to 5 a week, fats 2 to 3 tsp a day. Your grocery list says fat 60 g or less, saturated fat under 15 g, dairy 1 to 2 small servings, juice ½ cup and coffee 2 cups a day.</p>
+        </fieldset>
         <p class="hint" id="saveState">Saved on this device.</p>
       </form>
       <div class="card out" id="planOut" aria-live="polite"></div>
@@ -109,6 +142,8 @@
           <label>Carbohydrate, g<input name="carb" type="number" inputmode="decimal" min="0" step="any" required></label>
           <label>Sodium, mg<input name="na" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
           <label>Potassium, mg<input name="k" type="number" inputmode="decimal" min="0" step="any" placeholder="from the label"></label>
+          <label>Total fat, g<input name="fat" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
+          <label>Saturated fat, g<input name="sat" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
           <label><span>Most per meal, <span id="maxUnit">cups</span></span><input name="max" type="text" inputmode="text" placeholder="optional, for example 1/2"></label>
         </div>
         <p class="hint">"Most per meal" is for foods to limit, such as high-potassium ones. It uses the same unit as the serving size. Fractions like 1/2 or 1 1/2 are fine. The app keeps to it and warns you if you go over.</p>

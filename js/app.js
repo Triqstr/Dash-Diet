@@ -7,7 +7,7 @@
   let custom = Array.isArray(Store.get().custom) ? Store.get().custom.filter(f => f && f.id && f.group) : [];
   let FOODS = BASE.concat(custom), byId = Object.fromEntries(FOODS.map(f => [f.id, f]));
   function rebuildFoods() { FOODS = BASE.concat(custom); byId = Object.fromEntries(FOODS.map(f => [f.id, f])); }
-  const COLOR = { meat: "#c8553d", veg: "#3f8f4a", grain: "#d9a441", starch: "#b07b3e", fruit: "#8e3b74", dairy: "#4b86b4", fat: "#9a9a3a", nuts: "#7a5230", sweet: "#d46a8f" };
+  const COLOR = { drink: "#6b7f8c", meat: "#c8553d", veg: "#3f8f4a", grain: "#d9a441", starch: "#b07b3e", fruit: "#8e3b74", dairy: "#4b86b4", fat: "#9a9a3a", nuts: "#7a5230", sweet: "#d46a8f" };
   const SAMPLE = ["chicken", "green_beans", "rice", "olive_oil"];
 
   let st = Store.get();
@@ -19,7 +19,8 @@
   let lastRows = [];
 
   // ---------- routing ----------
-  const VIEWS = ["meal", "plan", "have", "recipes"];
+  const VIEWS = ["meal", "log", "plan", "have", "recipes"];
+  let log = Array.isArray(st.log) ? st.log : [];
   function route() {
     st = Store.get();
     const h = location.hash.replace("#", "");
@@ -115,6 +116,13 @@
         (r.d.small ? "<small>" + esc(r.d.small) + "</small>" : "") + (f.note && profile.kidney ? '<small class="fnote">' + esc(f.note) + "</small>" : "") + reset +
         "</div>" + stepper + '<span class="kc">' + fmt(r.kcal) + " cal</span>" + x + "</li>";
     }).join("") || '<li class="empty">Nothing picked yet. Tap the foods you have on the left.</li>';
+    // what today would look like with this meal added
+    const today = dayKey(new Date());
+    const soFar = log.filter(m => m.date === today).flatMap(m => m.items);
+    if (meal.length && soFar.length) {
+      const over = C.dayChecks(profile, C.sumItems(soFar.concat(res.rows.filter(r => r.d).map(C.logItem)))).filter(c => c.over).map(c => c.label.toLowerCase());
+      if (over.length) res.warn.push("With what you've already logged today, this meal puts you over your daily limit for " + over.join(", ") + ".");
+    }
     $("#mealWarn").innerHTML = res.warn.map(n => '<p class="note warn">' + esc(n) + "</p>").join("");
     let notes = res.notes.map(n => '<p class="note">' + esc(n) + "</p>").join("");
     if (meal.length && res.room.length) notes += '<p class="note ok">Still room for: ' + esc(res.room.join(", ")) + ".</p>";
@@ -151,17 +159,77 @@
   $("#onlyHave").addEventListener("change", renderChips);
   $("#clearMeal").addEventListener("click", () => { isSample = false; meal = []; adj = {}; Store.set({ meal, adj }); renderChips(); renderMeal(); });
 
+  // ---------- food log ----------
+  const pad = n => String(n).padStart(2, "0");
+  function dayKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function fromKey(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); }
+  function shift(k, n) { const d = fromKey(k); d.setDate(d.getDate() + n); return dayKey(d); }
+  function saveLog() {
+    const cut = shift(dayKey(new Date()), -90); // keep about three months
+    log = log.filter(m => m.date >= cut);
+    Store.set({ log });
+  }
+  $("#ateIt").addEventListener("click", () => {
+    const rows = lastRows.filter(r => r.d);
+    if (!rows.length) { $("#ateMsg").textContent = "Pick some foods first."; return; }
+    const now = new Date();
+    log = log.concat({ id: "m" + now.getTime().toString(36), date: dayKey(now), time: pad(now.getHours()) + ":" + pad(now.getMinutes()), items: rows.map(C.logItem) });
+    saveLog();
+    $("#ateMsg").innerHTML = 'Saved to today\'s log. <a href="#log">See today\'s totals</a>';
+    renderMeal(); renderLog();
+  });
+  let logDay = dayKey(new Date());
+  function bar(c) {
+    const pct = c.lim > 0 ? Math.min(100, (c.v / c.lim) * 100) : (c.v > 0 ? 100 : 0);
+    const num = ["mg", "g", "cal"].includes(c.unit);
+    const v = num ? fmt(c.v) : C.frac(Math.round(c.v * 4) / 4);
+    const lim = num ? fmt(c.lim) : C.frac(c.lim);
+    return '<div class="lrow' + (c.over ? " over" : "") + '"><span class="ll">' + esc(c.label) + '</span><span class="lv">' + (c.v ? v : "0") + " of " + lim + " " + esc(c.unit) + (c.over ? " · over" : "") +
+      '</span><span class="lb"><span style="width:' + pct.toFixed(0) + '%"></span></span></div>';
+  }
+  function renderLog() {
+    $("#logDate").value = logDay;
+    const meals = log.filter(m => m.date === logDay).sort((a, b) => a.time < b.time ? -1 : 1);
+    $("#logMeals").innerHTML = meals.map(m => {
+      const t = C.sumItems(m.items);
+      const [hh, mm] = m.time.split(":").map(Number);
+      const tm = ((hh + 11) % 12 + 1) + ":" + pad(mm) + (hh < 12 ? " AM" : " PM");
+      return '<li><div class="lmh"><b>' + esc(tm) + "</b><span>" + fmt(t.kcal) + ' cal</span><button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
+        m.items.map(i => "<li>" + esc(i.big || "") + " · " + esc(i.name) + "</li>").join("") + "</ul></li>";
+    }).join("") || '<li class="empty">Nothing logged for this day. On Build a meal, press "I ate this" after you eat.</li>';
+    const day = C.sumItems(meals.flatMap(m => m.items));
+    const E = C.estimate(profile, BASE);
+    const d = fromKey(logDay);
+    $("#dayTitle").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    const cal = { label: "Calories", v: day.kcal, lim: E.ceiling, unit: "cal", over: day.kcal > E.ceiling };
+    const carb = { label: "Carbs", v: day.carb, lim: profile.carbCap * profile.meals, unit: "g", over: day.carb > profile.carbCap * profile.meals + 1e-6 };
+    $("#dayTotals").innerHTML = bar(cal) + (meals.length && day.kcal < E.floor ? '<p class="hint">Under ' + fmt(E.floor) + " calories so far.</p>" : "") + bar(carb) + C.dayChecks(profile, day).map(bar).join("");
+    const mon = shift(logDay, -((d.getDay() + 6) % 7)), sun = shift(mon, 6);
+    const wk = C.sumItems(log.filter(m => m.date >= mon && m.date <= sun).flatMap(m => m.items));
+    $("#weekTitle").textContent = "Week of " + fromKey(mon).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + " to " + fromKey(sun).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const days = [...Array(7)].map((_, i) => shift(mon, i)).map(k => ({ k, kcal: C.sumItems(log.filter(m => m.date === k).flatMap(m => m.items)).kcal }));
+    $("#weekTotals").innerHTML = C.weekChecks(profile, wk).map(bar).join("") +
+      '<div class="wk">' + days.map(x => '<button type="button" data-day="' + x.k + '"' + (x.k === logDay ? ' aria-current="true"' : "") + "><span>" + fromKey(x.k).toLocaleDateString("en-US", { weekday: "short" }) + "</span><b>" + (x.kcal ? fmt(x.kcal) : "–") + "</b></button>").join("") + "</div>";
+  }
+  $("#logMeals").addEventListener("click", e => { const b = e.target.closest("[data-unlog]"); if (!b) return; log = log.filter(m => m.id !== b.dataset.unlog); saveLog(); renderLog(); renderMeal(); });
+  $("#weekTotals").addEventListener("click", e => { const b = e.target.closest("[data-day]"); if (b) { logDay = b.dataset.day; renderLog(); } });
+  $("#logDate").addEventListener("change", e => { if (e.target.value) { logDay = e.target.value; renderLog(); } });
+  $("#dayPrev").addEventListener("click", () => { logDay = shift(logDay, -1); renderLog(); });
+  $("#dayNext").addEventListener("click", () => { logDay = shift(logDay, 1); renderLog(); });
+  $("#dayToday").addEventListener("click", () => { logDay = dayKey(new Date()); renderLog(); });
+
   // ---------- my plan ----------
+  const LIMITS = ["sweetWeek", "nutsWeek", "fatTsp", "fatG", "satG", "dairyDay", "juiceCup", "coffeeCup"];
   const form = $("#profile");
   form.activity.innerHTML = Object.entries(C.ACTIVITY).map(([k, v]) => '<option value="' + k + '">' + esc(v.label) + "</option>").join("");
   function fillForm() {
-    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "meals", "carbCap", "sodiumCap", "potCap", "meatOz"].forEach(k => { form[k].value = profile[k]; });
+    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "meals", "carbCap", "sodiumCap", "potCap", "meatOz", ...LIMITS].forEach(k => { form[k].value = profile[k]; });
     form.pace.value = String(profile.pace);
     form.kidney.checked = profile.kidney;
   }
   function readForm() {
     const p = {};
-    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "pace", "meals", "carbCap", "sodiumCap", "potCap", "meatOz"].forEach(k => { p[k] = form[k].value; });
+    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "pace", "meals", "carbCap", "sodiumCap", "potCap", "meatOz", ...LIMITS].forEach(k => { p[k] = form[k].value; });
     p.kidney = form.kidney.checked;
     return p;
   }
@@ -230,7 +298,7 @@
   form.addEventListener("input", () => {
     profile = C.normalize(readForm());
     Store.set({ profile });
-    renderPlan(); renderMeal(); renderChips(); renderHave();
+    renderPlan(); renderMeal(); renderChips(); renderHave(); renderLog();
   });
   form.addEventListener("submit", e => e.preventDefault());
 
@@ -275,6 +343,7 @@
     const name = addForm.name.value.trim().slice(0, 60), group = addForm.group.value;
     let qty = parseAmt(addForm.qty.value), unit = addForm.unit.value;
     const kcal = v("kcal"), carb = v("carb"), na = isFinite(v("na")) ? v("na") : 0, kp = isFinite(v("k")) ? v("k") : null;
+    const fatG = isFinite(v("fat")) ? v("fat") : 0, satG = isFinite(v("sat")) ? v("sat") : 0;
     let max = parseAmt(addForm.max.value);
     if (addForm.max.value.trim() && !(max > 0)) { $("#addMsg").textContent = "I couldn't read \"Most per meal\". Type a number like 1/2 or 0.5."; return; }
     if (!(max > 0)) max = 0;
@@ -286,11 +355,13 @@
       if (unit !== "oz") { $("#addMsg").textContent = "For meat and fish, enter the serving in oz or grams."; return; }
       f = { qty: 1, unit: "oz", kcal: kcal / qty, carb: carb / qty, na: na / qty, measure: "deck" }; // per ounce
       if (kp != null) f.k = kp / qty;
+      f.fat = fatG / qty; f.sat = satG / qty;
     } else {
       const serv = Math.max(0.25, Math.round((kcal / GROUP_KCAL[group]) * 4) / 4); // label serving = this many DASH servings
       const measure = unit === "piece" ? "pcs" : unit === "oz" ? (group === "dairy" ? "dice" : "oz") : unit;
       f = { qty: qty / serv, unit, kcal: kcal / serv, carb: carb / serv, na: na / serv, measure };
       if (kp != null) f.k = kp / serv;
+      f.fat = fatG / serv; f.sat = satG / serv;
     }
     f = Object.assign(f, { id: "my_" + Date.now().toString(36), name, group, kidney: max ? "limit" : "ok", mine: true, note: "Added by you from the label." + (max ? " Most per meal: " + C.frac(max) + " " + unit + "." : "") });
     if (max) f.maxMeal = max / f.qty; // in servings
@@ -362,9 +433,10 @@
     st = s; profile = C.normalize(s.profile); have = new Set((s.have || []).filter(id => byId[id]));
     if (Array.isArray(s.meal)) { meal = s.meal.filter(id => byId[id]); isSample = false; }
     adj = s.adj && typeof s.adj === "object" ? Object.assign({}, s.adj) : {};
+    log = Array.isArray(s.log) ? s.log : [];
     fillForm(); renderAll(); route();
   });
 
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderRecipes(); }
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderRecipes(); renderLog(); }
   fillForm(); renderAll(); route(); showStatus();
 }
