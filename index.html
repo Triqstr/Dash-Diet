@@ -21,6 +21,7 @@
     <a href="#log" data-v="log">My log</a>
     <a href="#plan" data-v="plan">My plan</a>
     <a href="#have" data-v="have">Grocery list</a>
+    <a href="#facts" data-v="facts">Food facts</a>
     <a href="#shop" data-v="shop">Shopping list</a>
     <a href="#recipes" data-v="recipes">Recipe ideas</a>
   </nav>
@@ -165,6 +166,21 @@
   </section>
 
   <!-- Shopping list -->
+  <!-- Food facts -->
+  <section class="view" id="v-facts" hidden>
+    <div class="band-head"><h2>Food facts</h2>
+      <p>What one serving of each food holds. Tap a column name to sort, for example to see the foods highest in potassium first. Numbers in <span class="hi-key">orange</span> use a quarter or more of your limit for one meal.</p>
+      <p class="hint" id="factLimits"></p>
+      <div class="row">
+        <input id="fq" type="search" placeholder="Search foods" aria-label="Search food facts">
+        <select id="fgroup" aria-label="Food group"></select>
+        <label class="switch"><input type="checkbox" id="fdeck"> Meat per deck of cards (3 oz)</label>
+      </div>
+      <p class="hint">Foods you added can be changed right in the table. Numbers for built-in foods are USDA averages, rounded; a can or package label beats them.</p>
+    </div>
+    <div class="scroll facts-wrap"><table class="facts" id="factTable"></table></div>
+  </section>
+
   <section class="view" id="v-shop" hidden>
     <div class="band-head noprint"><h2>Shopping list</h2>
       <p>Add items from the Grocery list tab (choose "Tick what to buy"), or type any item below. Write how much in your own words, like "10 cans" or "2 bags".</p></div>
