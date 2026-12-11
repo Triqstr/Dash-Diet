@@ -115,6 +115,11 @@ main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px}
 #reportCard{grid-column:1/-1}
 .report{margin-top:14px}.report h4{margin:18px 0 6px;font:700 18px/1.3 Outfit,sans-serif}.report h3{margin:0}
 .report td.over{color:#b8401f;font-weight:700}.report .sub{color:var(--mute);font-size:14px;margin:2px 0 10px}
+.favs{margin:0 0 14px}.favs h3{font-size:16px;margin:0 0 6px}
+.fav{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;background:var(--card);border-radius:12px;padding:8px 12px;margin-bottom:6px}
+.fav b{display:block}.fav small{display:block;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fav button{min-height:40px;padding:6px 12px}
+#favForm{margin:4px 0 10px}
 .snackcard{margin-bottom:22px;max-width:900px}.snackcard h3{margin:0 0 10px}
 .snackpick{align-items:end}.sl{display:grid;gap:4px;font-size:15px;font-weight:700;flex:1 1 200px}
 .amtrow{display:flex;gap:8px;align-items:center;font-weight:400}.amtrow input{width:7em}

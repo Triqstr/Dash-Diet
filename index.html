@@ -41,10 +41,12 @@
           </div>
           <p class="hint" id="sampleNote">Showing a sample meal. Tap foods to add or remove them.</p>
         </div>
+        <div id="favs" class="favs"></div>
         <div id="chips"></div>
       </div>
       <div class="result" aria-live="polite">
-        <div class="res-head"><h2>Eat this much</h2><div class="row"><button class="solid" id="ateIt" type="button">I ate this</button><button class="ghost" id="clearMeal" type="button">Clear meal</button></div></div>
+        <div class="res-head"><h2>Eat this much</h2><div class="row"><button class="solid" id="ateIt" type="button">I ate this</button><button class="ghost" id="favSave" type="button">Save as favorite</button><button class="ghost" id="clearMeal" type="button">Clear meal</button></div></div>
+        <form id="favForm" class="row" hidden autocomplete="off"><input name="name" maxlength="50" aria-label="Name for this favorite meal" placeholder="Name, like Sunday chicken dinner" style="flex:1 1 220px;width:auto"><button class="solid" type="submit">Save favorite</button><button class="ghost" type="button" id="favCancel">Cancel</button></form>
         <p class="hint" id="ateMsg" role="status"></p>
         <div class="plate-wrap"><svg id="plate" viewBox="0 0 300 300" role="img" aria-label="Plate showing this meal"></svg>
           <div class="plate-sum" id="plateSum"></div></div>

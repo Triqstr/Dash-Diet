@@ -1,0 +1,12 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
+ for (const w of [1280,390]) { const p = await b.newPage({ viewport: { width: w, height: 900 } }); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(u+'#meal'); await p.waitForTimeout(200); await p.click('[data-up="chicken"]');
+  await p.click('#favSave'); await p.fill('#favForm [name=name]','Chicken dinner'); await p.click('#favForm button[type=submit]');
+  console.log(await p.textContent('#ateMsg'), '|', await p.$eval('#favs',e=>e.innerText.replace(/\n/g,' | ')));
+  await p.click('#clearMeal'); await p.click('[data-fuse]'); console.log('loaded', await p.$$eval('#portions li', l=>l.length), await p.$eval('#portions',e=>e.innerText.includes('your amount')));
+  await p.click('[data-fate]'); console.log(await p.textContent('#favMsg'));
+  await p.goto(u+'#log'); console.log(await p.$eval('#logMeals',e=>e.innerText.split('\n').slice(0,3).join(' | ')));
+  await p.reload(); await p.goto(u+'#meal'); console.log('persist', await p.$$eval('.fav', l=>l.length));
+  await p.screenshot({path:`/tmp/shots/fav-${w}.png`});
+  console.log('hscroll', await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth), errs); await p.close(); } await b.close(); })();
