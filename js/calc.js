@@ -230,7 +230,39 @@
     return { rows: out, tot, pm, room, notes };
   }
 
-  const api = { ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup };
+  // how much one tap of - or + changes a food, in the food's own unit
+  function step(food) {
+    switch (food.unit) {
+      case "cup": return 0.25;
+      case "egg": return food.measure === "whites" ? 0.5 : 1;
+      case "item": return food.qty >= 10 ? 5 : 1;
+      case "piece": return food.qty === 0.25 ? 0.25 : 0.5;
+      default: return 0.5;
+    }
+  }
+
+  // Apply the person's own amounts (adj: {foodId: amount in the food's unit})
+  // on top of a planMeal result. Limits become warnings instead of cuts.
+  function adjustMeal(p, res, adj) {
+    p = normalize(p); adj = adj || {};
+    const pm = res.pm, warn = [];
+    const rows = res.rows.map(r => {
+      if (!(r.food.id in adj)) return r;
+      const amt = Math.max(0, +adj[r.food.id] || 0);
+      if (amt <= 0) return { food: r.food, serv: 0, skip: "Set to none. Tap + to add some.", d: null, kcal: 0, carb: 0, na: 0, adjusted: true };
+      const d = describe(r.food, amt), serv = d.amount / r.food.qty;
+      return { food: r.food, serv, skip: "", d, kcal: serv * r.food.kcal, carb: serv * r.food.carb, na: serv * r.food.na, adjusted: true };
+    });
+    const tot = rows.reduce((s, r) => ({ kcal: s.kcal + r.kcal, carb: s.carb + r.carb, na: s.na + r.na }), { kcal: 0, carb: 0, na: 0 });
+    const meatOz = rows.filter(r => r.food.group === "meat").reduce((s, r) => s + r.serv, 0);
+    if (meatOz > pm.meal.meat + 0.01) warn.push("Meat is " + meatOz + " oz, over your " + (Math.round(pm.meal.meat * 10) / 10) + " oz for this meal (" + p.meatOz + " oz a day).");
+    if (pm.carbCap && tot.carb > pm.carbCap + 0.5) warn.push("Carbs are " + Math.round(tot.carb) + " g, over your " + pm.carbCap + " g limit for a meal.");
+    rows.forEach(r => { if (p.kidney && r.food.maxMeal && r.serv > r.food.maxMeal + 0.01) warn.push(r.food.name + ": your grocery list says no more than " + frac(r.food.maxMeal * r.food.qty) + " " + r.food.unit + " a meal."); });
+    if (tot.na > pm.sodium) warn.push("Sodium is about " + Math.round(tot.na) + " mg, over your " + Math.round(pm.sodium) + " mg for this meal.");
+    return { rows, tot, pm, warn, room: res.room, notes: Object.keys(adj).length ? [] : res.notes };
+  }
+
+  const api = { step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Calc = api;
 })(typeof window !== "undefined" ? window : globalThis);
