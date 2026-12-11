@@ -88,7 +88,8 @@
 
   function renderMeal() {
     $("#sampleNote").hidden = !isSample;
-    const res = C.planMeal(profile, meal.map(id => byId[id]));
+    const order = FOODS.map(f => f.id); // show portions in food-group order
+    const res = C.planMeal(profile, meal.slice().sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(id => byId[id]));
     drawPlate(res.rows);
     const pm = res.pm;
     $("#plateSum").innerHTML = meal.length
