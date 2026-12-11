@@ -1,0 +1,225 @@
+{
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = n => Math.round(n).toLocaleString("en-US");
+  const FOODS = window.FOODS, GROUPS = window.GROUPS, RECIPES = window.RECIPES, C = window.Calc;
+  const byId = Object.fromEntries(FOODS.map(f => [f.id, f]));
+  const COLOR = { meat: "#c8553d", veg: "#3f8f4a", grain: "#d9a441", starch: "#b07b3e", fruit: "#8e3b74", dairy: "#4b86b4", fat: "#9a9a3a", nuts: "#7a5230", sweet: "#d46a8f" };
+  const SAMPLE = ["chicken", "green_beans", "rice", "olive_oil"];
+
+  let st = Store.get();
+  let profile = C.normalize(st.profile);
+  let meal = Array.isArray(st.meal) ? st.meal.filter(id => byId[id]) : SAMPLE.slice();
+  let have = new Set((st.have || []).filter(id => byId[id]));
+  let isSample = !Array.isArray(st.meal);
+
+  // ---------- routing ----------
+  const VIEWS = ["meal", "plan", "have", "recipes"];
+  function route() {
+    st = Store.get();
+    const h = location.hash.replace("#", "");
+    const v = VIEWS.includes(h) ? h : (st.profile ? "meal" : "plan");
+    VIEWS.forEach(x => { $("#v-" + x).hidden = x !== v; });
+    document.querySelectorAll(".tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.v === v ? "page" : "false"));
+  }
+  window.addEventListener("hashchange", route);
+
+  // ---------- build a meal ----------
+  function tag(f) {
+    if (!profile.kidney) return "";
+    if (f.kidney === "avoid") return '<span class="tag avoid">not on list</span>';
+    if (f.kidney === "limit") return '<span class="tag limit">limit</span>';
+    return "";
+  }
+  function renderChips() {
+    const q = $("#q").value.trim().toLowerCase();
+    const only = $("#onlyHave").checked;
+    const html = GROUPS.map(g => {
+      const list = FOODS.filter(f => f.group === g.id && (!q || f.name.toLowerCase().includes(q)) && (!only || have.has(f.id) || meal.includes(f.id)));
+      if (!list.length) return "";
+      return '<div class="cgroup"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3><div class=\"chiprow\">" +
+        list.map(f => '<button type="button" class="chip" data-id="' + f.id + '" aria-pressed="' + meal.includes(f.id) + '">' + esc(f.name) + tag(f) + "</button>").join("") + "</div></div>";
+    }).join("");
+    $("#chips").innerHTML = html || '<p class="empty">' + (only ? "Nothing ticked on your grocery list yet. Untick \"Only my groceries\" or tick foods on the Grocery list tab." : "No food matches that search.") + "</p>";
+  }
+
+  function volume(r) { // rough plate space for the drawing
+    const f = r.food, a = r.d.amount;
+    switch (f.unit) {
+      case "cup": return a;
+      case "oz": return a / 5;
+      case "egg": return a * 0.3;
+      case "slice": case "piece": return a * 0.6;
+      case "item": return a / 25;
+      case "tsp": return a * 0.04;
+      case "tbsp": return a * 0.1;
+      default: return 0.3;
+    }
+  }
+  function drawPlate(rows) {
+    const live = rows.filter(r => r.d);
+    const W = 300, c = 150, R = 118;
+    let s = '<defs><radialGradient id="pg" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9eee9"/></radialGradient></defs>' +
+      '<ellipse cx="' + c + '" cy="' + (c + 8) + '" rx="142" ry="140" fill="rgba(0,0,0,.12)"/>' +
+      '<circle cx="' + c + '" cy="' + c + '" r="144" fill="url(#pg)" stroke="#d5ddd6"/>' +
+      '<circle cx="' + c + '" cy="' + c + '" r="' + (R + 6) + '" fill="none" stroke="#dbe4dc" stroke-width="2"/>';
+    if (!live.length) {
+      s += '<text x="150" y="155" text-anchor="middle" class="ptext">Pick foods to fill the plate</text>';
+    } else {
+      const vols = live.map(r => Math.max(0.06, volume(r)));
+      const sum = vols.reduce((a, b) => a + b, 0);
+      let ang = -Math.PI / 2;
+      live.forEach((r, i) => {
+        const sweep = (vols[i] / sum) * Math.PI * 2;
+        const a2 = ang + sweep;
+        const col = COLOR[r.food.group];
+        if (live.length === 1) s += '<circle cx="' + c + '" cy="' + c + '" r="' + R + '" fill="' + col + '"/>';
+        else {
+          const x1 = c + R * Math.cos(ang), y1 = c + R * Math.sin(ang), x2 = c + R * Math.cos(a2), y2 = c + R * Math.sin(a2);
+          s += '<path d="M' + c + " " + c + "L" + x1.toFixed(1) + " " + y1.toFixed(1) + "A" + R + " " + R + " 0 " + (sweep > Math.PI ? 1 : 0) + " 1 " + x2.toFixed(1) + " " + y2.toFixed(1) + 'Z" fill="' + col + '" stroke="#fff" stroke-width="2.5"><title>' + esc(r.food.name) + "</title></path>";
+        }
+        ang = a2;
+      });
+      s += '<circle cx="' + c + '" cy="' + c + '" r="' + R + '" fill="url(#pg)" opacity=".12"/>';
+    }
+    $("#plate").innerHTML = s;
+  }
+
+  function renderMeal() {
+    $("#sampleNote").hidden = !isSample;
+    const res = C.planMeal(profile, meal.map(id => byId[id]));
+    drawPlate(res.rows);
+    const pm = res.pm;
+    $("#plateSum").innerHTML = meal.length
+      ? '<b>' + fmt(res.tot.kcal) + "</b> of " + fmt(pm.kcal) + " calories<br><span>" + Math.round(res.tot.carb) + (pm.carbCap ? " of " + pm.carbCap : "") + " g carbs · " + fmt(res.tot.na) + " mg sodium</span>"
+      : "<span>Your meal budget: " + fmt(pm.kcal) + " calories</span>";
+    $("#portions").innerHTML = res.rows.map(r => {
+      const f = r.food;
+      if (!r.d) return '<li class="skip"><i style="background:' + COLOR[f.group] + '"></i><div><b>' + esc(f.name) + '</b><small>' + esc(r.skip) + '</small></div><button class="x" data-rm="' + f.id + '" aria-label="Remove ' + esc(f.name) + '">×</button></li>';
+      return '<li><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + esc(f.name) + '</span><b class="amt">' + esc(r.d.big) + "</b>" +
+        (r.d.small ? "<small>" + esc(r.d.small) + "</small>" : "") + (f.note && profile.kidney ? '<small class="fnote">' + esc(f.note) + "</small>" : "") +
+        '</div><span class="kc">' + fmt(r.kcal) + ' cal</span><button class="x" data-rm="' + f.id + '" aria-label="Remove ' + esc(f.name) + '">×</button></li>';
+    }).join("") || '<li class="empty">Nothing picked yet. Tap the foods you have on the left.</li>';
+    let notes = res.notes.map(n => '<p class="note">' + esc(n) + "</p>").join("");
+    if (meal.length && res.room.length) notes += '<p class="note ok">Still room for: ' + esc(res.room.join(", ")) + ".</p>";
+    if (meal.length && res.tot.kcal < pm.kcal * 0.6) notes += '<p class="note">This meal is well under your ' + fmt(pm.kcal) + " calorie share. Add vegetables, a dairy serving or fruit to fill it out" + (pm.carbCap ? " (they will be trimmed if carbs go over " + pm.carbCap + " g)" : "") + ".</p>";
+    $("#mealNotes").innerHTML = notes;
+  }
+
+  function toggleFood(id) {
+    if (isSample) { isSample = false; }
+    meal = meal.includes(id) ? meal.filter(x => x !== id) : meal.concat(id);
+    Store.set({ meal });
+    renderChips(); renderMeal();
+  }
+  $("#chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) toggleFood(b.dataset.id); });
+  $("#portions").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (b) toggleFood(b.dataset.rm); });
+  $("#q").addEventListener("input", renderChips);
+  $("#onlyHave").addEventListener("change", renderChips);
+  $("#clearMeal").addEventListener("click", () => { isSample = false; meal = []; Store.set({ meal }); renderChips(); renderMeal(); });
+
+  // ---------- my plan ----------
+  const form = $("#profile");
+  form.activity.innerHTML = Object.entries(C.ACTIVITY).map(([k, v]) => '<option value="' + k + '">' + esc(v.label) + "</option>").join("");
+  function fillForm() {
+    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "meals", "carbCap", "sodiumCap"].forEach(k => { form[k].value = profile[k]; });
+    form.pace.value = String(profile.pace);
+    form.kidney.checked = profile.kidney;
+  }
+  function readForm() {
+    const p = {};
+    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "pace", "meals", "carbCap", "sodiumCap"].forEach(k => { p[k] = form[k].value; });
+    p.kidney = form.kidney.checked;
+    return p;
+  }
+  function servLine(k, n) {
+    const f = C.frac;
+    switch (k) {
+      case "grain": return [f(n) + " servings", "1 slice bread or ½ cup cooked rice or pasta. Corn and potato count here."];
+      case "veg": return [f(n) + " servings", "½ cup cooked or cut up, 1 cup raw leafy greens"];
+      case "fruit": return [f(n) + " servings", "1 medium fruit or ½ cup. Juice: ½ cup a day at most."];
+      case "dairy": return [f(n) + " servings", profile.kidney ? "½ cup milk or yogurt, or 1 oz cheese (grocery list size)" : "½ cup milk or yogurt, or 1 oz cheese"];
+      case "meat": return [f(n / 3) + " decks of cards", n + " oz cooked meat, fish or poultry. 1 egg = 1 oz."];
+      case "fat": return [f(n) + " tsp", "oil or soft margarine"];
+      case "nuts": return [f(n) + " a week", "⅓ cup nuts, 2 tbsp peanut butter or ½ cup cooked beans"];
+      case "sweet": return [f(n) + " a week", "1 tbsp jam or sugar, ½ cup sorbet"];
+    }
+  }
+  function renderPlan() {
+    $("#ageHint").hidden = !!Store.get().profile;
+    const pm = C.perMeal(profile), c = pm.cal;
+    const yrs = c.weeks ? (c.weeks > 104 ? " (about " + (c.weeks / 52).toFixed(1) + " years)" : c.weeks > 8 ? " (about " + Math.round(c.weeks / 4.35) + " months)" : "") : "";
+    const rows = ["meat", "veg", "grain", "fruit", "dairy", "fat", "nuts", "sweet"].map(k => {
+      const [a, b] = servLine(k, pm.day[k]);
+      const per = k === "meat" ? C.frac(pm.meal.meat / 3) + " deck" : k === "nuts" || k === "sweet" ? "now and then" : C.frac(pm.meal[k]) + (k === "fat" ? " tsp" : "");
+      return "<tr><td><i style=\"background:" + COLOR[k] + '"></i>' + esc(GROUPS.find(g => g.id === k).label) + "</td><td class=\"n\">" + esc(a) + '</td><td class="n">' + esc(per) + '</td><td class="what">' + esc(b) + "</td></tr>";
+    }).join("");
+    let warn = "";
+    if (c.floorHit) warn += '<p class="note">Your pace was capped so you eat at least ' + fmt(c.floor) + " calories a day. Going lower is not safe without a doctor.</p>";
+    if (profile.kidney && profile.meals <= 2 && pm.kcal > 800) warn += '<p class="note">With ' + profile.meals + " meal" + (profile.meals > 1 ? "s" : "") + " a day and a " + profile.carbCap + " g carb limit per meal, most meals land well under " + fmt(pm.kcal) + " calories, so you may eat far less than " + fmt(c.target) + " a day. Eating too little for a long time can backfire. Ask your dietitian whether to add a small third meal in your eating window or raise the carb limit.</p>";
+    $("#planOut").innerHTML =
+      '<p class="kick">Eat about</p><p class="big">' + fmt(c.target) + '<span> calories a day</span></p>' +
+      '<p class="lede">That is about <b>' + fmt(pm.kcal) + "</b> per meal over " + profile.meals + " meal" + (profile.meals > 1 ? "s" : "") + ". Your body uses about " + fmt(c.tdee) + " a day" +
+      (c.pace > 0 ? ", so you should lose about " + C.frac(Math.round(c.pace * 2) / 2) + " lb a week" + (c.toLose ? " and reach " + fmt(profile.goalLb) + " lb in about " + c.weeks + " weeks" + yrs : "") : "") + ".</p>" +
+      '<p class="hint">Body mass index now ' + c.bmi.toFixed(1) + ", at goal " + c.goalBmi.toFixed(1) + ". Update your weight every 10 lb or so: the numbers go down as you lose.</p>" + warn +
+      '<h3>Your DASH servings</h3><div class="scroll"><table class="stack"><thead><tr><th>Group</th><th class="n">Per day</th><th class="n">Per meal</th><th>One serving is</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      '<p class="hint">Calories use the Mifflin-St Jeor formula. Servings follow the DASH tables for ' + fmt(c.target) + " calories" + (profile.kidney ? ", with dairy capped at 2 small servings and carbs at " + profile.carbCap + " g a meal from your grocery list" : "") + ".</p>";
+  }
+  form.addEventListener("input", () => {
+    profile = C.normalize(readForm());
+    Store.set({ profile });
+    renderPlan(); renderMeal(); renderChips(); renderHave();
+  });
+  form.addEventListener("submit", e => e.preventDefault());
+
+  // ---------- grocery list ----------
+  function renderHave() {
+    $("#haveList").innerHTML = GROUPS.map(g => {
+      const list = FOODS.filter(f => f.group === g.id);
+      return '<div class="hgroup"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3>" +
+        list.map(f => '<label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + (have.has(f.id) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + "</span></label>").join("") + "</div>";
+    }).join("");
+  }
+  $("#haveList").addEventListener("change", e => {
+    const id = e.target.dataset.h; if (!id) return;
+    e.target.checked ? have.add(id) : have.delete(id);
+    Store.set({ have: [...have] }); renderRecipes(); renderChips();
+  });
+  $("#haveAll").addEventListener("click", () => { have = new Set(FOODS.filter(f => f.kidney !== "avoid").map(f => f.id)); Store.set({ have: [...have] }); renderHave(); renderRecipes(); renderChips(); });
+  $("#haveNone").addEventListener("click", () => { have = new Set(); Store.set({ have: [] }); renderHave(); renderRecipes(); renderChips(); });
+
+  // ---------- recipes ----------
+  function renderRecipes() {
+    const list = RECIPES.map(r => ({ r, got: r.foods.filter(id => have.has(id)).length })).sort((a, b) => (b.got / b.r.foods.length) - (a.got / a.r.foods.length) || a.r.foods.length - b.r.foods.length);
+    $("#recipeList").innerHTML = list.map(({ r, got }) => {
+      const missing = r.foods.filter(id => !have.has(id));
+      return '<article class="rcard"><div class="rbar">' + r.foods.map(id => '<i style="background:' + COLOR[byId[id].group] + '"></i>').join("") + "</div>" +
+        "<h3>" + esc(r.name) + '</h3><p class="got">' + (have.size ? "You have " + got + " of " + r.foods.length : r.foods.length + " ingredients") + "</p>" +
+        '<ul class="ing">' + r.foods.map(id => "<li" + (have.size && !have.has(id) ? ' class="miss"' : "") + ">" + esc(byId[id].name) + "</li>").join("") + "</ul>" +
+        '<p class="extras">Season with ' + esc(r.extras) + ".</p>" +
+        "<details><summary>How to make it</summary><ol>" + r.steps.map(s => "<li>" + esc(s) + "</li>").join("") + "</ol></details>" +
+        (have.size && missing.length ? '<p class="hint">Need: ' + esc(missing.map(id => byId[id].name).join(", ")) + "</p>" : "") +
+        '<button type="button" class="solid" data-r="' + r.id + '">Portion this meal</button></article>';
+    }).join("");
+  }
+  $("#recipeList").addEventListener("click", e => {
+    const b = e.target.closest("[data-r]"); if (!b) return;
+    const r = RECIPES.find(x => x.id === b.dataset.r);
+    isSample = false; meal = r.foods.slice(); Store.set({ meal });
+    renderChips(); renderMeal(); location.hash = "meal"; window.scrollTo(0, 0);
+  });
+
+  // ---------- storage status ----------
+  function showStatus() { $("#saveState").textContent = Store.status() === "account" ? "Saved to your Claude account, so it follows you to other devices." : "Saved on this device."; }
+  Store.on((s, why) => {
+    showStatus();
+    if (why !== "remote") return;
+    st = s; profile = C.normalize(s.profile); have = new Set((s.have || []).filter(id => byId[id]));
+    if (Array.isArray(s.meal)) { meal = s.meal.filter(id => byId[id]); isSample = false; }
+    fillForm(); renderAll(); route();
+  });
+
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderRecipes(); }
+  fillForm(); renderAll(); route(); showStatus();
+}
