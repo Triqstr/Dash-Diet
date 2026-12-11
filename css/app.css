@@ -86,7 +86,7 @@ main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px}
 fieldset{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:10px;margin:0}
 legend{font-weight:700;padding:0 6px}
 .kick{margin:0;color:var(--mute);font-weight:700}
-.big{margin:0;font:800 clamp(52px,8vw,84px)/1 Outfit,sans-serif;color:var(--on)}
+.big{margin:0;font:800 clamp(40px,5.5vw,64px)/1.05 Outfit,sans-serif;color:var(--on)}
 .big span{font-size:20px;color:var(--ink);font-weight:600;margin-left:8px}
 .lede{font-size:18px}
 .out h3{margin:20px 0 8px}
