@@ -242,6 +242,9 @@ window.RECIPES = [
     olive_oil: 0, margarine: 0, mayo: 0.1, dressing: 0.1, peanut_butter: 7, almonds: 10, beans: 7.7,
     jam: 0, sorbet: 0.2, gelatin: 1, coffee: 0.3, tea: 0,
   };
+  // Fluid in cups per serving (drinks, milk, juice, and foods that melt)
+  const FL = { coffee: 1, tea: 1, milk: 0.5, apple_juice: 0.5, sorbet: 0.5, gelatin: 0.5 };
+  window.FOODS.forEach(f => { f.fl = FL[f.id] || 0; });
   window.FOODS.forEach(f => { f.pro = PRO[f.id] != null ? PRO[f.id] : 0; });
   window.FOODS.forEach(f => { f.k = K[f.id] != null ? K[f.id] : 0; const t = FAT[f.id] || [0.2, 0]; f.fat = t[0]; f.sat = t[1]; });
 })();

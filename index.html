@@ -89,11 +89,21 @@
             <label>Phosphorus, mg<input name="ph" type="number" inputmode="decimal" min="0" step="any"></label>
             <label>Total fat, g<input name="fat" type="number" inputmode="decimal" min="0" step="any"></label>
             <label>Saturated fat, g<input name="sat" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Fluid, cups (if it melts or is soup)<input name="fl" type="number" inputmode="decimal" min="0" step="any"></label>
           </div>
           <label class="switch"><input type="checkbox" name="sweet"> Counts as a sweet (1 label serving = 1 of your weekly sweets)</label>
           <div class="row"><button class="solid" type="submit" id="snackSave">Save snack</button><button class="ghost" type="button" id="snackDel">Remove from my snacks</button></div>
         </form>
       </details>
+    </div>
+    <div class="card snackcard" id="drinkCard">
+      <h3>Log a drink</h3>
+      <div class="row snackpick">
+        <label class="sl">Drink<select id="drinkType"><option>Water</option><option>Soup</option><option>Ice or ice chips</option><option>Other drink</option></select></label>
+        <label class="sl">How much<span class="amtrow"><input id="drinkAmt" type="text" inputmode="decimal" placeholder="1" aria-label="How much you drank"><select id="drinkUnit" aria-label="Measured in" style="width:auto"><option value="cup">cups</option><option value="oz">oz</option><option value="ml">mL</option></select></span></label>
+        <button class="solid" type="button" id="drinkLog">Log this drink</button>
+      </div>
+      <p class="hint" id="drinkMsg" role="status">Coffee, tea, milk and juice from Build a meal, and ice cream from snacks, count as fluids on their own.</p>
     </div>
     <div class="logwrap">
       <div><h3>Meals and snacks</h3><ol id="logMeals" class="logmeals"></ol></div>
@@ -168,8 +178,9 @@
             <label>Dairy servings a day<input name="dairyDay" type="number" inputmode="decimal" min="0" max="8" step="0.5"></label>
             <label>Juice, cups a day<input name="juiceCup" type="number" inputmode="decimal" min="0" max="4" step="0.25"></label>
             <label>Coffee, cups a day<input name="coffeeCup" type="number" inputmode="decimal" min="0" max="10" step="0.5"></label>
+            <label>All fluids, cups a day (0 = no limit)<input name="fluidCup" type="number" inputmode="decimal" min="0" max="20" step="0.5"></label>
           </div>
-          <p class="hint">Starting values: DASH says sweets 5 or fewer a week, nuts, seeds and beans 4 to 5 a week, fats 2 to 3 tsp a day. Your grocery list says fat 60 g or less, saturated fat under 15 g, dairy 1 to 2 small servings, juice ½ cup and coffee 2 cups a day.</p>
+          <p class="hint">Starting values: DASH says sweets 5 or fewer a week, nuts, seeds and beans 4 to 5 a week, fats 2 to 3 tsp a day. Your grocery list says fat 60 g or less, saturated fat under 15 g, dairy 1 to 2 small servings, juice ½ cup and coffee 2 cups a day. Fluids count water, coffee, tea, milk, juice, soup and foods that melt, like ice cream and gelatin; 1 cup is 8 oz or about 240 mL. Some kidney patients have a fluid limit and some don't: use your doctor's number, or leave it at 0.</p>
         </fieldset>
         <p class="hint" id="saveState">Saved on this device.</p>
       </form>
