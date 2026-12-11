@@ -57,14 +57,45 @@
   <!-- My log -->
   <section class="view" id="v-log" hidden>
     <div class="band-head"><h2>What you've eaten</h2>
-      <p>Meals you save with "I ate this" are added up here by day, and by week for sweets and nuts. Change the limits in My plan.</p>
+      <p>Meals you save with "I ate this" and snacks you log below are added up here by day, and by week for sweets and nuts. Snacks don't use up one of your meals. Change the limits in My plan.</p>
       <div class="row"><button class="ghost" type="button" id="dayPrev" aria-label="Previous day">‹ Day before</button>
         <input type="date" id="logDate" aria-label="Day to show" style="width:auto">
         <button class="ghost" type="button" id="dayNext" aria-label="Next day">Day after ›</button>
         <button class="ghost" type="button" id="dayToday">Today</button></div>
     </div>
+    <div class="card snackcard" id="snackCard">
+      <h3>Log a snack</h3>
+      <div class="row snackpick">
+        <label class="sl">Snack<select id="snackPick" aria-label="Pick a snack"></select></label>
+        <label class="sl">How much<span class="amtrow"><input id="snackAmt" type="text" inputmode="text" placeholder="1/2" aria-label="How much you ate"> <span id="snackUnit"></span></span></label>
+        <button class="solid" type="button" id="snackLog">Log this snack</button>
+      </div>
+      <p class="hint" id="snackPreview" role="status"></p>
+      <p class="hint" id="snackMsg" role="status"></p>
+      <details id="snackEdit">
+        <summary id="snackEditSum">Change this snack's label facts</summary>
+        <form id="snackForm" class="form" autocomplete="off">
+          <p class="hint">Copy from the Nutrition Facts label, for one label serving. Blank boxes count as 0.</p>
+          <label>Snack name<input name="name" required maxlength="60" placeholder="For example: Vanilla ice cream"></label>
+          <div class="grid2">
+            <label>Serving size (label)<input name="qty" type="text" required placeholder="for example 1/2"></label>
+            <label>Measured in<input name="unit" required maxlength="20" placeholder="cup, crackers, bar"></label>
+            <label>Calories<input name="kcal" type="number" inputmode="decimal" min="0" step="any" required></label>
+            <label>Carbohydrate, g<input name="carb" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Protein, g<input name="pro" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Sodium, mg<input name="na" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Potassium, mg<input name="k" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Phosphorus, mg<input name="ph" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Total fat, g<input name="fat" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Saturated fat, g<input name="sat" type="number" inputmode="decimal" min="0" step="any"></label>
+          </div>
+          <label class="switch"><input type="checkbox" name="sweet"> Counts as a sweet (1 label serving = 1 of your weekly sweets)</label>
+          <div class="row"><button class="solid" type="submit" id="snackSave">Save snack</button><button class="ghost" type="button" id="snackDel">Remove from my snacks</button></div>
+        </form>
+      </details>
+    </div>
     <div class="logwrap">
-      <div><h3>Meals</h3><ol id="logMeals" class="logmeals"></ol></div>
+      <div><h3>Meals and snacks</h3><ol id="logMeals" class="logmeals"></ol></div>
       <div><h3 id="dayTitle">This day</h3><div id="dayTotals"></div>
         <h3 id="weekTitle" style="margin-top:22px">This week</h3><div id="weekTotals"></div>
         <p class="note">Phosphorus numbers are estimates and leave out phosphorus additives, which labels often don't list. Check ingredient lists for any word with "phos" in it, such as phosphoric acid or sodium phosphate, and skip foods that have it. Your real total may be higher than shown.</p></div>
@@ -165,7 +196,6 @@
     <div id="haveList" class="have"></div>
   </section>
 
-  <!-- Shopping list -->
   <!-- Food facts -->
   <section class="view" id="v-facts" hidden>
     <div class="band-head"><h2>Food facts</h2>
@@ -181,6 +211,7 @@
     <div class="scroll facts-wrap"><table class="facts" id="factTable"></table></div>
   </section>
 
+  <!-- Shopping list -->
   <section class="view" id="v-shop" hidden>
     <div class="band-head noprint"><h2>Shopping list</h2>
       <p>Add items from the Grocery list tab (choose "Tick what to buy"), or type any item below. Write how much in your own words, like "10 cans" or "2 bags".</p></div>
