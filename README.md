@@ -17,6 +17,11 @@ Unzip it, then double-click `DASH-portion-helper.html`. Full steps are in
 `HOW-TO-OPEN.txt` inside the zip. On first open, enter your own stats under
 "My plan": the starting numbers are only examples.
 
+Or use the online copy at **https://triqstr.github.io/Dash-Diet/**. It works on a
+phone too (Add to Home screen). Its Progress tab can sync your data between devices
+through a private app folder in your own Google Drive. That sync is set up for this
+site only; the downloaded copy shares data with a backup file and the Merge button.
+
 ## Git workflow
 - `master`: released versions only.
 - `develop`: integration branch.

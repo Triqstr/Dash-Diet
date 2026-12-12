@@ -4,7 +4,7 @@
 // Works only in the online copy (https), because Google sign-in needs a web address.
 (function () {
   "use strict";
-  const CLIENT_ID = ""; // Google OAuth client ID (…apps.googleusercontent.com) for the online copy
+  const CLIENT_ID = "247499483178-bhavgno22gpkcjule9iue7o2ojgj6mmt.apps.googleusercontent.com"; // Google OAuth client ID (…apps.googleusercontent.com) for the online copy
   const ONLINE = "https://triqstr.github.io/Dash-Diet/";
   const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
   const FILE = "dash-state.json";
