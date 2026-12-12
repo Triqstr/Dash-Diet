@@ -7,6 +7,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   const snap = async () => JSON.stringify({sum: await p.$eval('#plateSum',e=>e.innerText), warn: await p.$eval('#mealWarn',e=>e.innerText), rows: await p.$$eval('#portions li .amt', l=>l.map(x=>x.innerText))});
   let fails = 0; const same = (a,b,t) => { if (a!==b) { fails++; console.log('FAIL', t, '\n  ', a, '\n  ', b); } else console.log('ok', t); };
   await p.goto(u+'#meal'); await p.waitForTimeout(300);
+  await p.click('#clearMeal');
   for (const id of ['milk','cheese','peanut_butter','coffee']) await p.click(`.chip[data-id="${id}"]`);
   for (let i=0;i<3;i++) await p.click('[data-up="peanut_butter"]');
   for (let i=0;i<2;i++) await p.click('[data-up="coffee"]');

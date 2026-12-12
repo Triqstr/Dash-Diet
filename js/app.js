@@ -16,6 +16,8 @@
   let have = new Set((st.have || []).filter(id => byId[id]));
   let isSample = !Array.isArray(st.meal);
   let adj = st.adj && typeof st.adj === "object" ? Object.assign({}, st.adj) : {}; // the person's own amounts
+  // amounts already on the plate when another food is added: kept as they are, so adding a food never shrinks the others
+  let keep = st.keep && typeof st.keep === "object" ? Object.assign({}, st.keep) : {};
   let lastRows = [];
   const openNut = new Set(); // foods whose nutrient details are open on Build a meal
 
@@ -125,9 +127,10 @@
       return "<span>" + l + "</span><b>" + v + "</b>" + (pct != null ? '<em' + (pct >= 50 ? ' class="hi"' : "") + ">" + pct + "% of " + fmt(lim) + " meal limit</em>" : "<em></em>");
     }).join("") + "</div>";
   }
-  function computeMeal(ids, a) {
+  function computeMeal(ids, a, k) {
     const gi = id => GROUPS.findIndex(g => g.id === byId[id].group) * 1000 + FOODS.indexOf(byId[id]); // food-group order
-    const base = C.planMeal(profile, ids.filter(id => byId[id]).sort((x, y) => gi(x) - gi(y)).map(id => byId[id]), a || {}); // plan the rest around your own amounts
+    const fixed = Object.assign({}, k || {}, a || {}); // kept and your own amounts stay; the rest is planned around them
+    const base = C.planMeal(profile, ids.filter(id => byId[id]).sort((x, y) => gi(x) - gi(y)).map(id => byId[id]), fixed);
     return C.adjustMeal(profile, base, a || {});
   }
   // ---------- favorite meals ----------
@@ -142,7 +145,7 @@
   $("#favForm").addEventListener("submit", e => {
     e.preventDefault();
     const f = e.target, name = (f.name.value.trim() || f.name.placeholder).slice(0, 50);
-    favs = favs.concat({ id: "f" + Date.now().toString(36), name, meal: meal.slice(), adj: Object.assign({}, adj) });
+    favs = favs.concat({ id: "f" + Date.now().toString(36), name, meal: meal.slice(), adj: Object.assign({}, adj), keep: Object.assign({}, keep) });
     Store.set({ favs }); f.hidden = true; renderFavs();
     $("#ateMsg").textContent = "Saved \"" + name + "\" to your favorite meals, at the top of the food list.";
   });
@@ -151,10 +154,10 @@
     const id = b.dataset.fuse || b.dataset.fate || b.dataset.fdel, fav = favs.find(x => x.id === id); if (!fav) return;
     if (b.dataset.fdel) { favs = favs.filter(x => x.id !== id); Store.set({ favs }); renderFavs(); return; }
     if (b.dataset.fuse) {
-      isSample = false; meal = fav.meal.filter(x => byId[x]); adj = Object.assign({}, fav.adj || {}); loggedId = null; $("#ateMsg").textContent = "Loaded " + fav.name + ".";
-      Store.set({ meal, adj, loggedId }); renderChips(); renderMeal(); return;
+      isSample = false; meal = fav.meal.filter(x => byId[x]); adj = Object.assign({}, fav.adj || {}); keep = Object.assign({}, fav.keep || {}); loggedId = null; $("#ateMsg").textContent = "Loaded " + fav.name + ".";
+      Store.set({ meal, adj, keep, loggedId }); renderChips(); renderMeal(); return;
     }
-    const rows = computeMeal(fav.meal, fav.adj).rows.filter(r => r.d);
+    const rows = computeMeal(fav.meal, fav.adj, fav.keep).rows.filter(r => r.d);
     if (!rows.length) return;
     const now = new Date();
     log = log.concat({ id: "m" + now.getTime().toString(36), date: dayKey(now), time: pad(now.getHours()) + ":" + pad(now.getMinutes()), fav: fav.name, items: rows.map(C.logItem) });
@@ -171,7 +174,7 @@
   }
   function renderMeal() {
     $("#sampleNote").hidden = !isSample;
-    const res = computeMeal(meal, adj);
+    const res = computeMeal(meal, adj, keep);
     lastRows = res.rows;
     drawPlate(res.rows);
     const pm = res.pm;
@@ -207,6 +210,7 @@
     $("#mealWarn").innerHTML = res.warn.map(n => '<p class="note warn">' + esc(n) + "</p>").join("");
     let notes = res.notes.map(n => '<p class="note">' + esc(n) + "</p>").join("");
     if (meal.length && res.room.length) notes += '<p class="note ok">Still room for: ' + esc(res.room.join(", ")) + ".</p>";
+    if (Object.keys(keep).some(id => meal.includes(id))) notes += '<p class="note">When you add a food, the amounts already on your plate stay the same and the new food gets the room that\'s left. <button type="button" class="reset" id="rebalance">Share the amounts evenly again</button></p>';
     if (meal.length && !Object.keys(adj).length) notes += '<p class="note ok">Use − and + to change any amount. The calories above update as you go.</p>';
     if (meal.length && k < lo) notes += '<p class="note">This meal is under ' + fmt(lo) + " calories. To fill it without more carbs or meat, add an egg (if your meat allows), a dairy serving, or a teaspoon of oil on your vegetables.</p>";
     $("#mealNotes").innerHTML = notes;
@@ -214,9 +218,14 @@
 
   function toggleFood(id) {
     if (isSample) { isSample = false; }
-    if (meal.includes(id)) { meal = meal.filter(x => x !== id); delete adj[id]; } else meal = meal.concat(id);
+    if (meal.includes(id)) { meal = meal.filter(x => x !== id); delete adj[id]; delete keep[id]; }
+    else {
+      // keep what's already on the plate; the new food gets whatever room is left
+      lastRows.forEach(r => { if (r.d && !(r.food.id in adj)) keep[r.food.id] = r.d.amount; });
+      meal = meal.concat(id);
+    }
     loggedId = null; $("#ateMsg").textContent = "";
-    Store.set({ meal, adj, loggedId });
+    Store.set({ meal, adj, keep, loggedId });
     renderChips(); renderMeal();
   }
   $("#chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) toggleFood(b.dataset.id); });
@@ -229,7 +238,7 @@
       return;
     }
     const id = b.dataset.up || b.dataset.dn || b.dataset.reset; if (!id) return;
-    if (b.dataset.reset) delete adj[id];
+    if (b.dataset.reset) { delete adj[id]; delete keep[id]; }
     else {
       const f = byId[id], r = lastRows.find(x => x.food.id === id);
       const now = r && r.d ? r.d.amount : 0, s = C.step(f);
@@ -244,7 +253,8 @@
   });
   $("#q").addEventListener("input", renderChips);
   $("#onlyHave").addEventListener("change", renderChips);
-  $("#clearMeal").addEventListener("click", () => { isSample = false; meal = []; adj = {}; loggedId = null; $("#ateMsg").textContent = ""; Store.set({ meal, adj, loggedId }); renderChips(); renderMeal(); });
+  $("#mealNotes").addEventListener("click", e => { if (!e.target.closest("#rebalance")) return; keep = {}; loggedId = null; Store.set({ keep, loggedId }); renderMeal(); });
+  $("#clearMeal").addEventListener("click", () => { isSample = false; meal = []; adj = {}; keep = {}; loggedId = null; $("#ateMsg").textContent = ""; Store.set({ meal, adj, keep, loggedId }); renderChips(); renderMeal(); });
 
   // ---------- food log ----------
   const pad = n => String(n).padStart(2, "0");
@@ -743,6 +753,7 @@
     profile = C.normalize(readForm());
     Store.set({ profile });
     showConditions();
+    keep = {}; Store.set({ keep }); // new limits: plan the whole meal again
     renderPlan(); renderMeal(); renderChips(); renderHave(); renderLog(); renderFacts(); renderWeight(); renderBg();
   });
   form.addEventListener("submit", e => e.preventDefault());
@@ -860,7 +871,7 @@
   $("#haveList").addEventListener("click", e => {
     const b = e.target.closest("[data-del]"); if (!b) return;
     const id = b.dataset.del;
-    custom = custom.filter(f => f.id !== id); have.delete(id); meal = meal.filter(x => x !== id); delete adj[id];
+    custom = custom.filter(f => f.id !== id); have.delete(id); meal = meal.filter(x => x !== id); delete adj[id]; delete keep[id];
     rebuildFoods(); Store.set({ custom, have: [...have], meal, adj }); renderAll();
   });
 
@@ -1005,7 +1016,7 @@
   $("#recipeList").addEventListener("click", e => {
     const b = e.target.closest("[data-r]"); if (!b) return;
     const r = RECIPES.find(x => x.id === b.dataset.r);
-    isSample = false; meal = r.foods.slice(); adj = {}; loggedId = null; $("#ateMsg").textContent = ""; Store.set({ meal, adj, loggedId });
+    isSample = false; meal = r.foods.slice(); adj = {}; keep = {}; loggedId = null; $("#ateMsg").textContent = ""; Store.set({ meal, adj, keep, loggedId });
     renderChips(); renderMeal(); location.hash = "meal"; window.scrollTo(0, 0);
   });
 
@@ -1018,6 +1029,7 @@
     st = s; profile = C.normalize(s.profile); have = new Set((s.have || []).filter(id => byId[id]));
     if (Array.isArray(s.meal)) { meal = s.meal.filter(id => byId[id]); isSample = false; }
     adj = s.adj && typeof s.adj === "object" ? Object.assign({}, s.adj) : {};
+    keep = s.keep && typeof s.keep === "object" ? Object.assign({}, s.keep) : {};
     log = Array.isArray(s.log) ? s.log : [];
     loggedId = s.loggedId || null;
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
