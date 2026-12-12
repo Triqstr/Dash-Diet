@@ -265,13 +265,18 @@
       <summary>Add a food that isn't on the list</summary>
       <form id="addForm" class="form" autocomplete="off">
         <p class="hint">Copy the numbers from the Nutrition Facts label. The app works out how much you can eat, like the foods above.</p>
-        <label>Food name<input name="name" required maxlength="60" placeholder="For example: Cheerios"></label>
+        <label>Food name<input name="name" required maxlength="60" placeholder="For example: Sweet potatoes"></label>
+        <label>Form<select name="form">
+          <option value="">Doesn't matter</option><option>Fresh</option><option>Frozen</option><option>Canned</option><option>Cooked</option><option>Dried</option></select></label>
+        <p class="hint" id="formHint">Fresh, frozen and canned foods have different numbers, so add each form you buy as its own food, with its own label. The form is added to the name, like "Sweet potatoes, canned".</p>
         <label>Food group<select name="group"></select></label>
         <div class="grid2">
           <label>Serving size (label)<input name="qty" type="text" inputmode="text" required placeholder="for example 1/2"></label>
           <label>Measured in<select name="unit">
-            <option value="cup">cups</option><option value="oz">oz</option><option value="g">grams</option><option value="piece">pieces</option>
-            <option value="slice">slices</option><option value="tbsp">tablespoons</option><option value="tsp">teaspoons</option></select></label>
+            <optgroup label="Measure"><option value="cup">cups</option><option value="tbsp">tablespoons</option><option value="tsp">teaspoons</option></optgroup>
+            <optgroup label="Weight"><option value="oz">oz</option><option value="g">grams</option></optgroup>
+            <optgroup label="Count"><option value="piece">pieces</option><option value="slice">slices</option><option value="each:small">small (whole)</option><option value="each:medium">medium (whole)</option><option value="each:large">large (whole)</option><option value="each:can">cans</option><option value="each:package">packages</option><option value="each:other">something else (type it)</option></optgroup></select></label>
+          <label id="unitOtherWrap" hidden>What do you count?<input name="unitOther" maxlength="20" placeholder="for example: patty, bar, link"></label>
           <label>Calories<input name="kcal" type="number" inputmode="decimal" min="0" step="any" required></label>
           <label>Carbohydrate, g<input name="carb" type="number" inputmode="decimal" min="0" step="any" required></label>
           <label>Sodium, mg<input name="na" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
@@ -379,6 +384,7 @@
           <li><b>Tick what I have</b> marks food at home. Build a meal and Recipe ideas use these ticks.</li>
           <li><b>Tick what to buy</b> adds items to your <b>Shopping list</b>, where you can type any amount, like "10 cans".</li>
           <li><b>Add a food that isn't on the list:</b> copy the label numbers. Fractions like 1/2 are fine. "Most per meal" sets your own limit for that food.</li>
+          <li>Pick the <b>Form</b> (fresh, frozen, canned, cooked, dried) and how it's <b>Measured</b>: cups, spoons, oz, grams, pieces, slices, small/medium/large whole, cans, packages, or anything you count. Each form is its own food with its own label, because canned is often much saltier. <b>Add another form</b> under a food starts the next one for you.</li>
           <li>On the Shopping list, tick items as you buy them. <b>Copy</b> puts the list in a text or note.</li>
         </ul></details>
       <details><summary>Food facts</summary>
