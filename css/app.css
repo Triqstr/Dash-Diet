@@ -191,6 +191,7 @@ td.what{color:var(--mute)}
 .addfood form{margin-top:10px}
 .tag.mine{background:light-dark(#dcefe0,#1f3a2a);color:var(--on)}
 .nok{color:var(--warnink)}
+input.bad{border-color:#d0532f}
 .lim{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}.lim input{width:80px;min-height:36px;padding:4px 8px}
 .hrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .have{columns:3 260px;column-gap:28px}
