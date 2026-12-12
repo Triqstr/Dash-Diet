@@ -775,11 +775,66 @@
   form.addEventListener("change", e => { if (e.target.type === "number") e.target.value = profile[e.target.name]; });
 
   // ---------- grocery list ----------
+  // forgiving search: any part of the name, any order, no capitals or plurals, small typos OK
+  const sing = w => w.length > 4 && /ies$/.test(w) ? w.slice(0, -3) + "y" : w.length > 4 && /(ch|sh|x|o)es$/.test(w) ? w.slice(0, -2) : w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w;
+  const words = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean).map(sing);
+  function near(a, b, max) { // edit distance no more than max
+    if (Math.abs(a.length - b.length) > max) return false;
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i]; let low = i;
+      for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); low = Math.min(low, cur[j]); }
+      if (low > max) return false; prev = cur;
+    }
+    return prev[b.length] <= max;
+  }
+  function wordScore(q, w) {
+    if (w === q) return 4;
+    if (w.startsWith(q)) return 3;
+    if (q.length >= 3 && w.includes(q)) return 2;
+    const max = q.length >= 7 ? 2 : q.length >= 4 ? 1 : 0;
+    if (!max) return 0;
+    if (near(q, w, max) || (w.length > q.length && near(q, w.slice(0, q.length), max))) return 1;
+    if (q[0] === w[0] && q.length >= 3) { let i = 0; for (const ch of w) if (ch === q[i]) i++; if (i === q.length) return 1; } // "grnd" for ground
+    return 0;
+  }
+  function findFoods(text) {
+    const qs = words(text); if (!qs.length) return [];
+    return FOODS.map(f => {
+      const ws = words(f.name), gs = words((GROUPS.find(g => g.id === f.group) || {}).label || ""), flat = ws.join("");
+      let total = 0;
+      for (const q of qs) {
+        let best = 0; ws.forEach(w => { best = Math.max(best, wordScore(q, w)); });
+        if (!best) gs.forEach(w => { if (wordScore(q, w) >= 3) best = 0.5; }); // the food group, e.g. "fruit"
+        if (!best && q.length >= 4 && flat.includes(q)) best = 2; // "sweetpotato"
+        if (!best) return null;
+        total += best;
+      }
+      return { f, s: total * 10 - ws.length * 0.1 };
+    }).filter(Boolean).sort((a, b) => b.s - a.s).slice(0, 8).map(x => x.f);
+  }
+  function jumpTo(id) {
+    const row = document.getElementById("h-" + id); if (!row) return;
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
+    const box = row.querySelector("input[type=checkbox]"); if (box) box.focus({ preventScroll: true });
+    $("#gqHits").innerHTML = "";
+  }
+  function showHits() {
+    const t = $("#gq").value.trim();
+    if (!t) { $("#gqHits").innerHTML = ""; return; }
+    const hits = findFoods(t);
+    $("#gqHits").innerHTML = hits.length ? hits.map((f, i) => '<button type="button" role="option" data-go="' + f.id + '"' + (i ? "" : ' class="best"') + ">" + esc(f.name) + "</button>").join("")
+      : '<p class="hint">Not on the list. You can add it with <b>Add a food that isn\'t on the list</b> above.</p>';
+  }
+  $("#gq").addEventListener("input", showHits);
+  $("#gq").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const b = $("#gqHits [data-go]"); if (b) jumpTo(b.dataset.go); } });
+  $("#gqHits").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) jumpTo(b.dataset.go); });
   function renderHave() {
     $("#haveList").innerHTML = GROUPS.map(g => {
       const list = FOODS.filter(f => f.group === g.id);
       return '<div class="hgroup"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3>" +
-        list.map(f => '<div class="hrow"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + ((tickMode === "shop" ? shop.some(x => x.id === f.id) : have.has(f.id)) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<label class="lim">Sodium <input type="text" inputmode="decimal" data-na="' + f.id + '" value="' + (f.naSet === true || f.na ? Math.round(f.na) : "") + '" placeholder="?" aria-label="Sodium for ' + esc(f.name) + '"> mg</label><label class="lim">Most per meal <input type="text" inputmode="text" data-lim="' + f.id + '" value="' + (f.maxMeal ? esc(C.frac(f.maxMeal * f.qty)) : "") + '" placeholder="none" aria-label="Most per meal for ' + esc(f.name) + '"> ' + esc(f.unit === "each" ? C.eachWord(f, 2) : UNIT_WORD[f.unit] || f.unit) + '</label><label class="lim">Potassium <input type="text" inputmode="decimal" data-k="' + f.id + '" value="' + (f.k != null ? Math.round(f.k) : "") + '" placeholder="?" aria-label="Potassium for ' + esc(f.name) + '"> mg</label><label class="lim">Protein <input type="text" inputmode="decimal" data-pro="' + f.id + '" value="' + (f.pro != null ? Math.round(f.pro * 10) / 10 : "") + '" placeholder="?" aria-label="Protein for ' + esc(f.name) + '"> g</label><label class="lim">Phosphorus <input type="text" inputmode="decimal" data-ph="' + f.id + '" value="' + (f.ph != null ? Math.round(f.ph) : "") + '" placeholder="?" aria-label="Phosphorus for ' + esc(f.name) + '"> mg per ' + esc(servingText(f)) + '</label><button type="button" class="reset" data-again="' + f.id + '">Add another form</button><button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
+        list.map(f => '<div class="hrow" id="h-' + f.id + '"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + ((tickMode === "shop" ? shop.some(x => x.id === f.id) : have.has(f.id)) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<label class="lim">Sodium <input type="text" inputmode="decimal" data-na="' + f.id + '" value="' + (f.naSet === true || f.na ? Math.round(f.na) : "") + '" placeholder="?" aria-label="Sodium for ' + esc(f.name) + '"> mg</label><label class="lim">Most per meal <input type="text" inputmode="text" data-lim="' + f.id + '" value="' + (f.maxMeal ? esc(C.frac(f.maxMeal * f.qty)) : "") + '" placeholder="none" aria-label="Most per meal for ' + esc(f.name) + '"> ' + esc(f.unit === "each" ? C.eachWord(f, 2) : UNIT_WORD[f.unit] || f.unit) + '</label><label class="lim">Potassium <input type="text" inputmode="decimal" data-k="' + f.id + '" value="' + (f.k != null ? Math.round(f.k) : "") + '" placeholder="?" aria-label="Potassium for ' + esc(f.name) + '"> mg</label><label class="lim">Protein <input type="text" inputmode="decimal" data-pro="' + f.id + '" value="' + (f.pro != null ? Math.round(f.pro * 10) / 10 : "") + '" placeholder="?" aria-label="Protein for ' + esc(f.name) + '"> g</label><label class="lim">Phosphorus <input type="text" inputmode="decimal" data-ph="' + f.id + '" value="' + (f.ph != null ? Math.round(f.ph) : "") + '" placeholder="?" aria-label="Phosphorus for ' + esc(f.name) + '"> mg per ' + esc(servingText(f)) + '</label><button type="button" class="reset" data-again="' + f.id + '">Add another form</button><button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
     }).join("");
   }
   $("#haveList").addEventListener("change", e => {
