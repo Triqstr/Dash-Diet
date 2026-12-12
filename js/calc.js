@@ -126,6 +126,13 @@
   }
   const half = x => Math.round(x * 2) / 2;
   function plural(n, one, many) { return n === 1 ? one : many; }
+  // counted foods you add: "1 can", "2 cans", "1½ medium"
+  const SIZES = ["small", "medium", "large"];
+  function eachWord(food, a) {
+    const w = food.word || "serving";
+    if (SIZES.includes(w) || a <= 1 || /s$/.test(w)) return w;
+    return /(ch|sh|x)$/.test(w) ? w + "es" : w + "s";
+  }
   function cups(x) { return frac(x) + " " + (x > 1 ? "cups" : "cup"); }
   function cupCue(x) {
     if (x >= 1.75) return "about " + frac(x) + " fists";
@@ -165,6 +172,8 @@
       a = Math.max(0.5, half(amount)); big = frac(a) + " tsp"; small = "1 tsp is about the tip of your thumb";
     } else if (u === "tbsp") {
       a = Math.max(0.5, half(amount)); big = frac(a) + " tbsp"; small = "1 tbsp is about your whole thumb";
+    } else if (u === "each") {
+      a = Math.max(0.25, Math.round(amount * 4) / 4); big = frac(a) + " " + eachWord(food, a); small = SIZES.includes(food.word) ? "whole, " + food.word + " size" : "";
     } else { a = amount; big = String(amount); }
     return { amount: a, big, small };
   }
@@ -307,6 +316,7 @@
       case "cup": return 0.25;
       case "egg": return food.measure === "whites" ? 0.5 : 1;
       case "item": return food.qty >= 10 ? 5 : 1;
+      case "each": return 0.25;
       case "piece": return food.measure === "bagel" ? 0.25 : 0.5;
       default: return 0.5;
     }
@@ -374,7 +384,7 @@
       .map(([label, v, lim, unit]) => ({ label, v, lim, unit, over: v > lim + 1e-6 }));
   }
 
-  const api = { logItem, sumItems, dayChecks, weekChecks, estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup };
+  const api = { logItem, sumItems, dayChecks, weekChecks, estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup, eachWord };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Calc = api;
 })(typeof window !== "undefined" ? window : globalThis);
