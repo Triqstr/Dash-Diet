@@ -622,6 +622,11 @@
   // ---------- Google Drive sync ----------
   function showSync() {
     const S = window.Sync;
+    // always-visible sync status in the header, so you can tell if this copy syncs
+    const pill = $("#syncPill");
+    if (!S || !S.canUse()) pill.innerHTML = '<a href="' + (S ? S.online : "#") + '" target="_blank" rel="noopener" title="This copy keeps data on this computer only">Offline copy: not synced. Open online copy</a>';
+    else if (!S.isOn()) pill.innerHTML = '<a href="#progress">Sync is off. Turn on</a>';
+    else { const st = S.status(), ok = /^Synced|^Syncing/.test(st); pill.innerHTML = '<button type="button" id="pillSync"' + (ok ? "" : ' class="warnpill"') + '>⟳ ' + esc(ok ? st.replace(/\.$/, "") : "Tap to sync") + "</button>"; }
     if (!S || !S.canUse()) {
       $("#syncInfo").innerHTML = location.protocol === "https:" ? "Sync isn't set up for this copy yet." : 'Automatic sync works in the online copy of the app: <a href="' + (S ? S.online : "#") + '" target="_blank" rel="noopener">' + (S ? S.online.replace("https://", "") : "") + "</a>. Open it on your PC and your phone, sign in to Google on both, and they stay in step. This downloaded copy can still merge with a backup file below.";
       $("#syncBtns").hidden = true; return;
@@ -632,6 +637,7 @@
     $("#syncOff").hidden = !S.isOn();
     $("#syncMsg").textContent = S.status();
   }
+  $("#syncPill").addEventListener("click", e => { if (e.target.closest("#pillSync") && window.Sync) window.Sync.now(); });
   $("#syncGo").addEventListener("click", () => { const S = window.Sync; if (!S) return; S.isOn() ? S.now() : S.start(); });
   $("#syncOff").addEventListener("click", () => { window.Sync && window.Sync.stop(); showSync(); });
   if (window.Sync) window.Sync.onStatus(showSync);
