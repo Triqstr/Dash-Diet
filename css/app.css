@@ -229,3 +229,12 @@ details ol{padding-left:20px;font-size:15px}
 @media(prefers-reduced-motion:no-preference){.chip,.tabs a{transition:background .15s,color .15s}}
 .showas{display:block;font-size:14px;color:var(--muted,#555);margin-top:4px}
 .showas select{font:inherit;font-size:15px;min-height:36px;margin-left:6px;padding:2px 6px;border-radius:8px;max-width:100%}
+.gfind{margin:12px 0 16px}
+.gfind label{display:block;font-weight:600;margin-bottom:4px}
+.gfind input{width:100%;max-width:520px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;min-height:44px}
+.gqhits{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-width:720px}
+.gqhits button{font:inherit;font-size:15px;padding:8px 12px;min-height:40px;border:1px solid var(--line);border-radius:999px;background:var(--chip);color:inherit;cursor:pointer}
+.gqhits button.best{border-color:var(--on);font-weight:600}
+.hrow{scroll-margin-top:calc(var(--tabsH,0px) + 48px)}
+.hrow.flash{animation:hflash 2.4s ease-out}
+@keyframes hflash{0%,40%{background:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent)}100%{background:transparent;box-shadow:none}}

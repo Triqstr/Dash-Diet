@@ -292,6 +292,11 @@
         <div class="row"><button class="solid" type="submit">Add to my list</button><span id="addMsg" class="hint" role="status"></span></div>
       </form>
     </details>
+    <div class="gfind" role="search">
+      <label for="gq">Find a food on the list</label>
+      <input id="gq" type="search" autocomplete="off" placeholder="Type part of a name, for example: brocoli, sweet pot, peach">
+      <div id="gqHits" class="gqhits" role="listbox" aria-label="Matching foods"></div>
+    </div>
     <div id="haveList" class="have"></div>
   </section>
 
@@ -384,6 +389,7 @@
         <ul>
           <li><b>Tick what I have</b> marks food at home. Build a meal and Recipe ideas use these ticks.</li>
           <li><b>Tick what to buy</b> adds items to your <b>Shopping list</b>, where you can type any amount, like "10 cans".</li>
+          <li><b>Find a food on the list:</b> type any part of its name in the box above the list, such as "brocoli" or "sweet pot". Capitals, plurals and small typos don't matter. Tap a match (or press Enter for the first one) and the list jumps to it and highlights it.</li>
           <li><b>Add a food that isn't on the list:</b> copy the label numbers. Fractions like 1/2 are fine. "Most per meal" sets your own limit for that food.</li>
           <li>Pick the <b>Form</b> (fresh, frozen, canned, cooked, dried) and how it's <b>Measured</b>: cups, spoons, oz, grams, pieces, slices, small/medium/large whole, cans, packages, or anything you count. Each form is its own food with its own label, because canned is often much saltier. <b>Add another form</b> under a food starts the next one for you.</li>
           <li>On the Shopping list, tick items as you buy them. <b>Copy</b> puts the list in a text or note.</li>
