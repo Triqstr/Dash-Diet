@@ -174,12 +174,15 @@
   function nut(food, serv) { return { kcal: serv * food.kcal, carb: serv * food.carb, na: serv * food.na, k: serv * (+food.k || 0), ph: serv * (+food.ph || 0), pro: serv * (+food.pro || 0) }; }
 
   // selected: array of food objects. Returns the portions for one meal.
-  function planMeal(p, selected) {
+  // fixedAmt: the person's own amounts {foodId: amount}; those foods are kept as set,
+  // and the other foods are planned (and trimmed) around them.
+  function planMeal(p, selected, fixedAmt) {
+    fixedAmt = fixedAmt || {};
     p = normalize(p);
     const pm = perMeal(p);
     const budget = Object.assign({}, pm.meal);
     const notes = [];
-    const rows = selected.map(f => ({ food: f, serv: 0, skip: "" }));
+    const rows = selected.map(f => (f.id in fixedAmt ? { food: f, serv: Math.max(0, +fixedAmt[f.id] || 0) / f.qty, skip: "", fixed: true } : { food: f, serv: 0, skip: "" }));
 
     // starchy veg share the grain budget
     const bucket = g => (g === "starch" ? "grain" : g);
@@ -191,7 +194,8 @@
 
     Object.keys(groups).forEach(g => {
       let left = budget[g] != null ? budget[g] : groups[g].length; // meat budget is oz; drinks: one serving each
-      let open = groups[g].slice();
+      groups[g].filter(r => r.fixed).forEach(r => { left -= r.serv; }); // your own amounts use up the group first
+      let open = groups[g].filter(r => !r.fixed);
       // split evenly, honouring per-meal caps; spill extra to the rest
       for (let pass = 0; pass < 4 && open.length && left > 0.01; pass++) {
         const share = left / open.length;
@@ -211,10 +215,10 @@
     if (pm.carbCap) {
       let total = rows.reduce((s, r) => s + carbOf(r), 0);
       if (total > pm.carbCap) {
-        rows.filter(r => r.food.group === "sweet").forEach(r => { total -= carbOf(r); r.serv = 0; r.skip = "Left out to stay under " + pm.carbCap + " g carbs."; });
+        rows.filter(r => r.food.group === "sweet" && !r.fixed).forEach(r => { total -= carbOf(r); r.serv = 0; r.skip = "Left out to stay under " + pm.carbCap + " g carbs."; });
       }
       if (total > pm.carbCap) {
-        const flex = rows.filter(r => CARB_GROUPS.includes(r.food.group) && r.serv > 0);
+        const flex = rows.filter(r => CARB_GROUPS.includes(r.food.group) && r.serv > 0 && !r.fixed);
         const fixed = total - flex.reduce((s, r) => s + carbOf(r), 0);
         const room = Math.max(0, pm.carbCap - fixed);
         const have = flex.reduce((s, r) => s + carbOf(r), 0);
@@ -226,6 +230,11 @@
 
     // round to real-world amounts, then add up what was actually served
     const out = rows.map(r => {
+      if (r.fixed) {
+        if (r.serv <= 0) return { food: r.food, serv: 0, skip: "", d: null, kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0, fixed: true };
+        const d = describe(r.food, r.serv * r.food.qty), serv = d.amount / r.food.qty;
+        return { food: r.food, serv, skip: "", d, ...nut(r.food, serv), fixed: true };
+      }
       if (r.serv <= 0.01) return { food: r.food, serv: 0, skip: r.skip || "No room left in this group for this meal.", d: null, kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0 };
       const d = describe(r.food, r.serv * r.food.qty);
       const serv = d.amount / r.food.qty;
@@ -235,20 +244,23 @@
     for (let guard = 0; pm.carbCap && guard < 20; guard++) {
       const carbs = out.reduce((s, r) => s + r.carb, 0);
       if (carbs <= pm.carbCap + 0.5) break;
-      const big = out.filter(r => r.d && CARB_GROUPS.includes(r.food.group)).sort((x, y) => y.carb - x.carb)[0];
+      const can = out.filter(r => r.d && !r.fixed && r.carb > 0), main = can.filter(r => CARB_GROUPS.includes(r.food.group));
+      const big = (main.length ? main : can).sort((x, y) => y.carb - x.carb)[0]; // grains and fruit first, then anything with carbs
       if (!big) break;
       const amt = big.d.amount - step(big.food);
-      if (amt <= 0) break;
+      if (amt <= 0) { Object.assign(big, { d: null, serv: 0, skip: "Left out to stay under " + pm.carbCap + " g carbs.", kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0 }); continue; }
       const d = describe(big.food, amt), serv = d.amount / big.food.qty;
       if (d.amount >= big.d.amount) break;
       Object.assign(big, { d, serv, ...nut(big.food, serv) });
     }
     // keep the suggestion under the potassium and phosphorus shares: step the highest food (not meat) down
-    [["k", pm.potassium, "potassium"], ["ph", pm.phosphorus, "phosphorus"], ["pro", pm.protein, "protein", true]].filter(x => x[1]).forEach(([key, cap, word, meatToo]) => {
+    [["na", pm.sodium, "sodium"], ["k", pm.potassium, "potassium"], ["ph", pm.phosphorus, "phosphorus"], ["pro", pm.protein, "protein", true]].filter(x => x[1]).forEach(([key, cap, word, meatToo]) => {
       let trimmed = false;
       for (let guard = 0; guard < 30; guard++) {
         if (out.reduce((s, r) => s + r[key], 0) <= cap + 1) break;
-        const big = out.filter(r => r.d && (meatToo || r.food.group !== "meat") && r[key] > 0).sort((x, y) => y[key] - x[key])[0];
+        const can = out.filter(r => r.d && !r.fixed && r[key] > 0);
+        // other foods first; meat only when nothing else is left to trim
+        const big = (meatToo ? can : (can.some(r => r.food.group !== "meat") ? can.filter(r => r.food.group !== "meat") : can)).sort((x, y) => y[key] - x[key])[0];
         if (!big) break;
         const amt = big.d.amount - step(big.food);
         if (amt <= 0) { Object.assign(big, { d: null, serv: 0, skip: "Left out to stay under your " + word + " limit.", kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0 }); trimmed = true; continue; }
@@ -321,7 +333,7 @@
     if (pm.phosphorus && tot.ph > pm.phosphorus + 1) warn.push("Phosphorus is about " + Math.round(tot.ph) + " mg, over your " + Math.round(pm.phosphorus) + " mg for this meal (" + p.phCap + " mg a day).");
     if (pm.potassium && tot.k > pm.potassium + 1) warn.push("Potassium is about " + Math.round(tot.k) + " mg, over your " + Math.round(pm.potassium) + " mg for this meal (" + p.potCap + " mg a day).");
     if (tot.na > pm.sodium) warn.push("Sodium is about " + Math.round(tot.na) + " mg, over your " + Math.round(pm.sodium) + " mg for this meal.");
-    return { rows, tot, pm, warn, room: res.room, notes: Object.keys(adj).length ? [] : res.notes };
+    return { rows, tot, pm, warn, room: res.room, notes: res.notes };
   }
 
   // ---- food log ----
