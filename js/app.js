@@ -162,17 +162,25 @@
     $("#favMsg").innerHTML = esc(fav.name) + ' logged for today. <a href="#log">See today\'s totals</a>';
   });
 
+  const andList = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+  function missingFor(f) {
+    const m = [];
+    if (f.naSet !== true && !f.na) m.push("sodium");
+    if (profile.kidney) { if (f.k == null) m.push("potassium"); if (f.ph == null) m.push("phosphorus"); if (f.pro == null) m.push("protein"); }
+    return m;
+  }
   function renderMeal() {
     $("#sampleNote").hidden = !isSample;
     const res = computeMeal(meal, adj);
     lastRows = res.rows;
     drawPlate(res.rows);
     const pm = res.pm;
-    const noK = res.rows.filter(r => r.d && r.food.mine && (r.food.k == null || r.food.ph == null || r.food.pro == null)).map(r => r.food.name);
+    // foods you added that are missing a number the app tracks: say exactly which
+    const noK = res.rows.filter(r => r.d && r.food.mine).map(r => ({ name: r.food.name, miss: missingFor(r.food) })).filter(x => x.miss.length);
     const E = C.estimate(profile, BASE), lo = Math.round(E.floorMeal / 10) * 10, hi = Math.round(E.ceilingMeal / 10) * 10, k = res.tot.kcal;
     const where = k < lo ? '<em class="left">' + fmt(lo - k) + " more to reach " + fmt(lo) + "</em>" : k > hi ? '<em class="over">' + fmt(k - hi) + " over " + fmt(hi) + "</em>" : '<em class="left">in your range</em>';
     $("#plateSum").innerHTML = meal.length
-      ? '<b>' + fmt(k) + "</b> calories " + where + "<br><span>Good range " + fmt(lo) + " to " + fmt(hi) + " a meal</span><br><span>" + Math.round(res.tot.carb) + (pm.carbCap ? " of " + pm.carbCap : "") + " g carbs · " + fmt(res.tot.pro) + (pm.protein ? " of " + fmt(pm.protein) : "") + " g protein · " + (pm.potassium ? fmt(res.tot.k) + " of " + fmt(pm.potassium) + " mg potassium · " + fmt(res.tot.ph) + " of " + fmt(pm.phosphorus) + " mg phosphorus · " : "") + fmt(res.tot.na) + " mg sodium</span>" + (noK.length ? '<br><span class="nok">Not counted for ' + esc(noK.join(", ")) + ": add protein, potassium and phosphorus on the Grocery list.</span>" : "")
+      ? '<b>' + fmt(k) + "</b> calories " + where + "<br><span>Good range " + fmt(lo) + " to " + fmt(hi) + " a meal</span><br><span>" + Math.round(res.tot.carb) + (pm.carbCap ? " of " + pm.carbCap : "") + " g carbs · " + fmt(res.tot.pro) + (pm.protein ? " of " + fmt(pm.protein) : "") + " g protein · " + (pm.potassium ? fmt(res.tot.k) + " of " + fmt(pm.potassium) + " mg potassium · " + fmt(res.tot.ph) + " of " + fmt(pm.phosphorus) + " mg phosphorus · " : "") + fmt(res.tot.na) + " mg sodium</span>" + (noK.length ? '<br><span class="nok">' + noK.map(x => esc(x.name) + ": " + esc(andList(x.miss)) + (x.miss.length > 1 ? " aren't" : " isn't") + " entered yet, so " + (x.miss.length > 1 ? "they count" : "it counts") + " as 0.").join(" ") + ' Add ' + (noK.length > 1 || noK[0].miss.length > 1 ? "them" : "it") + ' under the food on the <a href="#have">Grocery list</a>.</span>' : "")
       : "<span>Good range " + fmt(lo) + " to " + fmt(hi) + " calories a meal</span>";
     $("#portions").innerHTML = res.rows.map(r => {
       const f = r.food;
@@ -740,7 +748,7 @@
     $("#haveList").innerHTML = GROUPS.map(g => {
       const list = FOODS.filter(f => f.group === g.id);
       return '<div class="hgroup"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3>" +
-        list.map(f => '<div class="hrow"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + ((tickMode === "shop" ? shop.some(x => x.id === f.id) : have.has(f.id)) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<label class="lim">Most per meal <input type="text" inputmode="text" data-lim="' + f.id + '" value="' + (f.maxMeal ? esc(C.frac(f.maxMeal * f.qty)) : "") + '" placeholder="none" aria-label="Most per meal for ' + esc(f.name) + '"> ' + esc(UNIT_WORD[f.unit] || f.unit) + '</label><label class="lim">Potassium <input type="text" inputmode="decimal" data-k="' + f.id + '" value="' + (f.k != null ? Math.round(f.k) : "") + '" placeholder="?" aria-label="Potassium for ' + esc(f.name) + '"> mg</label><label class="lim">Protein <input type="text" inputmode="decimal" data-pro="' + f.id + '" value="' + (f.pro != null ? Math.round(f.pro * 10) / 10 : "") + '" placeholder="?" aria-label="Protein for ' + esc(f.name) + '"> g</label><label class="lim">Phosphorus <input type="text" inputmode="decimal" data-ph="' + f.id + '" value="' + (f.ph != null ? Math.round(f.ph) : "") + '" placeholder="?" aria-label="Phosphorus for ' + esc(f.name) + '"> mg per ' + esc(servingText(f)) + '</label><button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
+        list.map(f => '<div class="hrow"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + ((tickMode === "shop" ? shop.some(x => x.id === f.id) : have.has(f.id)) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<label class="lim">Sodium <input type="text" inputmode="decimal" data-na="' + f.id + '" value="' + (f.naSet === true || f.na ? Math.round(f.na) : "") + '" placeholder="?" aria-label="Sodium for ' + esc(f.name) + '"> mg</label><label class="lim">Most per meal <input type="text" inputmode="text" data-lim="' + f.id + '" value="' + (f.maxMeal ? esc(C.frac(f.maxMeal * f.qty)) : "") + '" placeholder="none" aria-label="Most per meal for ' + esc(f.name) + '"> ' + esc(UNIT_WORD[f.unit] || f.unit) + '</label><label class="lim">Potassium <input type="text" inputmode="decimal" data-k="' + f.id + '" value="' + (f.k != null ? Math.round(f.k) : "") + '" placeholder="?" aria-label="Potassium for ' + esc(f.name) + '"> mg</label><label class="lim">Protein <input type="text" inputmode="decimal" data-pro="' + f.id + '" value="' + (f.pro != null ? Math.round(f.pro * 10) / 10 : "") + '" placeholder="?" aria-label="Protein for ' + esc(f.name) + '"> g</label><label class="lim">Phosphorus <input type="text" inputmode="decimal" data-ph="' + f.id + '" value="' + (f.ph != null ? Math.round(f.ph) : "") + '" placeholder="?" aria-label="Phosphorus for ' + esc(f.name) + '"> mg per ' + esc(servingText(f)) + '</label><button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
     }).join("");
   }
   $("#haveList").addEventListener("change", e => {
@@ -779,7 +787,7 @@
     const v = k => parseFloat(addForm[k].value);
     const name = addForm.name.value.trim().slice(0, 60), group = addForm.group.value;
     let qty = parseAmt(addForm.qty.value), unit = addForm.unit.value;
-    const kcal = v("kcal"), carb = v("carb"), na = isFinite(v("na")) ? v("na") : 0, kp = isFinite(v("k")) ? v("k") : null, php = isFinite(v("ph")) ? v("ph") : null, prp = isFinite(v("pro")) ? v("pro") : null;
+    const kcal = v("kcal"), carb = v("carb"), na = isFinite(v("na")) ? v("na") : 0, naSet = isFinite(v("na")), kp = isFinite(v("k")) ? v("k") : null, php = isFinite(v("ph")) ? v("ph") : null, prp = isFinite(v("pro")) ? v("pro") : null;
     const fatG = isFinite(v("fat")) ? v("fat") : 0, satG = isFinite(v("sat")) ? v("sat") : 0;
     let max = parseAmt(addForm.max.value);
     if (addForm.max.value.trim() && !(max > 0)) { $("#addMsg").textContent = "I couldn't read \"Most per meal\". Type a number like 1/2 or 0.5."; return; }
@@ -804,7 +812,7 @@
       if (prp != null) f.pro = prp / serv;
       f.fat = fatG / serv; f.sat = satG / serv;
     }
-    f = Object.assign(f, { id: "my_" + Date.now().toString(36), name, group, kidney: max ? "limit" : "ok", mine: true, note: "Added by you from the label." + (max ? " Most per meal: " + C.frac(max) + " " + unit + "." : "") });
+    f = Object.assign(f, { naSet, id: "my_" + Date.now().toString(36), name, group, kidney: max ? "limit" : "ok", mine: true, note: "Added by you from the label." + (max ? " Most per meal: " + C.frac(max) + " " + unit + "." : "") });
     if (max) f.maxMeal = max / f.qty; // in servings
     custom = custom.concat(f); rebuildFoods(); have.add(f.id);
     Store.set({ custom, have: [...have] });
@@ -813,13 +821,25 @@
     $("#maxUnit").textContent = "cups";
     renderAll();
   });
+  // nutrient boxes on foods you added: saved as you type, so nothing is lost if you leave the page
+  function nutBox(el) {
+    const d = el.dataset, kid = d.k || d.ph || d.pro || d.na; if (!kid) return false;
+    const key = d.k ? "k" : d.ph ? "ph" : d.pro ? "pro" : "na";
+    const raw = el.value.trim(), n = parseFloat(raw.replace(",", "."));
+    custom = custom.map(f => {
+      if (f.id !== kid) return f;
+      const g = Object.assign({}, f);
+      if (key === "na") { g.na = n >= 0 ? n : 0; g.naSet = n >= 0; }
+      else if (n >= 0) g[key] = n; else delete g[key];
+      return g;
+    });
+    rebuildFoods(); Store.set({ custom });
+    el.classList.toggle("bad", !!raw && !(n >= 0));
+    return true;
+  }
+  $("#haveList").addEventListener("input", e => { if (nutBox(e.target)) renderMeal(); });
   $("#haveList").addEventListener("change", e => {
-    const kid = e.target.dataset.k || e.target.dataset.ph || e.target.dataset.pro, key = e.target.dataset.k ? "k" : e.target.dataset.ph ? "ph" : "pro";
-    if (kid) {
-      const n = parseFloat(e.target.value);
-      custom = custom.map(f => { if (f.id !== kid) return f; const g = Object.assign({}, f); if (n >= 0) g[key] = n; else delete g[key]; return g; });
-      rebuildFoods(); Store.set({ custom }); renderAll(); return;
-    }
+    if (nutBox(e.target)) { renderAll(); return; }
     const id = e.target.dataset.lim; if (!id) return;
     const raw = e.target.value.trim(), amt = parseAmt(raw);
     if (raw && !(amt > 0)) { e.target.value = ""; e.target.placeholder = "type like 1/2"; return; }
@@ -896,6 +916,7 @@
       const c = Object.assign({}, f);
       if (!raw) { if (OPTIONAL.includes(key)) delete c[key]; else c[key] = 0; }
       else c[key] = n / fMult(f);
+      if (key === "na") c.naSet = !!raw;
       return c;
     });
     rebuildFoods(); Store.set({ custom }); renderAll();
