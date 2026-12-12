@@ -174,8 +174,60 @@
       a = Math.max(0.5, half(amount)); big = frac(a) + " tbsp"; small = "1 tbsp is about your whole thumb";
     } else if (u === "each") {
       a = Math.max(0.25, Math.round(amount * 4) / 4); big = frac(a) + " " + eachWord(food, a); small = SIZES.includes(food.word) ? "whole, " + food.word + " size" : "";
+    } else if (u === "g") {
+      a = Math.max(5, Math.round(amount / 5) * 5); big = a + " g"; small = "weigh it on a kitchen scale";
     } else { a = amount; big = String(amount); }
     return { amount: a, big, small };
+  }
+
+  // ---- other ways to show an amount (Build a meal "Show as") ---------------
+  // weight in grams of one serving (food.qty of food.unit), if known
+  function gramsPer(food) {
+    if (food.gw) return food.gw;
+    if (food.unit === "oz") return 28.35 * food.qty;
+    if (food.unit === "g") return food.qty;
+    return 0;
+  }
+  const VOL = { cup: 48, tbsp: 3, tsp: 1 }; // in teaspoons
+  function nativeLabel(food) {
+    const u = food.unit, m = food.measure;
+    if (u === "oz") return { deck: "deck of cards", checkbook: "checkbook", patty: "patty", shrimp: "count", can: "cups, flaked", dice: "dice" }[m] || "ounces";
+    if (u === "egg") return m === "whites" ? "egg whites" : "eggs";
+    if (u === "piece") return { bagel: "part of a bagel", pcs: "pieces", tortilla: "tortillas", roll: "rolls" }[m] || "whole fruit";
+    if (u === "each") return eachWord(food, 2);
+    return { cup: "cups", slice: "slices", item: "count", tsp: "teaspoons", tbsp: "tablespoons", g: "grams" }[u] || u;
+  }
+  // the choices for one food: [{id, label}], first is the usual way
+  function measures(food) {
+    const out = [{ id: "native", label: nativeLabel(food) }];
+    const u = food.unit;
+    const vols = { cup: ["tbsp"], tbsp: ["cup", "tsp"], tsp: ["tbsp"] }[u] || [];
+    vols.forEach(v => { out.push({ id: v, label: { cup: "cups", tbsp: "tablespoons", tsp: "teaspoons" }[v] }); });
+    if (VOL[u] && food.fl) out.push({ id: "floz", label: "fluid ounces" });
+    if (food.cupEq && !VOL[u]) out.push({ id: "cupeq", label: "cups, cut up" });
+    if (gramsPer(food)) {
+      if (!(u === "oz" && (food.measure === "oz" || !food.measure))) out.push({ id: "oz", label: "ounces, by weight" });
+      if (u !== "g") out.push({ id: "g", label: "grams, by weight" });
+    }
+    return out;
+  }
+  // amount: the food's own (already rounded) amount. Returns { big, small } in the chosen way.
+  function showAs(food, amount, mode) {
+    const d = describe(food, amount);
+    if (!mode || mode === "native" || !measures(food).some(m => m.id === mode)) return d;
+    const same = "same as " + d.big;
+    const serv = amount / food.qty;
+    if (mode === "g" || mode === "oz") {
+      const g = serv * gramsPer(food), cooked = food.unit === "oz" && food.group === "meat" && food.measure !== "can" ? " cooked" : "";
+      if (mode === "g") { const r = g < 20 ? Math.round(g) : Math.round(g / 5) * 5; return { amount: d.amount, big: Math.max(1, r) + " g" + cooked, small: "on a kitchen scale · " + same }; }
+      const oz = g / 28.35; return { amount: d.amount, big: (oz < 0.2 ? "less than ¼" : frac(Math.round(oz * 4) / 4)) + " oz" + cooked, small: "on a kitchen scale · " + same };
+    }
+    if (mode === "cupeq") { const c = roundCup(serv * food.cupEq); return { amount: d.amount, big: cups(c), small: "sliced or cut up · " + same }; }
+    const tsp = amount * VOL[food.unit];
+    if (mode === "floz") { const f = Math.max(0.5, half(tsp / 6)); return { amount: d.amount, big: frac(f) + " fl oz", small: same }; }
+    if (mode === "cup") return { amount: d.amount, big: tsp / 48 < 0.2 ? "less than ¼ cup" : cups(roundCup(tsp / 48)), small: same };
+    const n = Math.max(0.5, half(tsp / VOL[mode]));
+    return { amount: d.amount, big: frac(n) + " " + (mode === "tbsp" ? "tbsp" : "tsp"), small: same };
   }
 
   const CARB_GROUPS = ["grain", "starch", "fruit", "nuts"];
@@ -384,7 +436,7 @@
       .map(([label, v, lim, unit]) => ({ label, v, lim, unit, over: v > lim + 1e-6 }));
   }
 
-  const api = { logItem, sumItems, dayChecks, weekChecks, estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup, eachWord };
+  const api = { logItem, sumItems, dayChecks, weekChecks, estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup, eachWord, measures, showAs, gramsPer };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Calc = api;
 })(typeof window !== "undefined" ? window : globalThis);
