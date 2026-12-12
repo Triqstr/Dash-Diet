@@ -18,6 +18,7 @@
   let adj = st.adj && typeof st.adj === "object" ? Object.assign({}, st.adj) : {}; // the person's own amounts
   // amounts already on the plate when another food is added: kept as they are, so adding a food never shrinks the others
   let keep = st.keep && typeof st.keep === "object" ? Object.assign({}, st.keep) : {};
+  let showAs = st.showAs && typeof st.showAs === "object" ? Object.assign({}, st.showAs) : {}; // Build a meal: how each food's amount is shown
   let lastRows = [];
   const openNut = new Set(); // foods whose nutrient details are open on Build a meal
 
@@ -194,9 +195,12 @@
       const open = openNut.has(f.id);
       const nb = r.d ? '<button type="button" class="nutbtn" data-nut="' + f.id + '" aria-expanded="' + open + '">' + (open ? "Hide nutrients" : "Nutrients") + "</button>" : "";
       const np = r.d && open ? nutPanel(r, pm) : "";
+      const ms = C.measures(f), mode = ms.some(m => m.id === showAs[f.id]) ? showAs[f.id] : "native";
+      const sel = ms.length > 1 ? '<label class="showas">Show as <select data-show="' + f.id + '" aria-label="Show ' + nm + ' as">' + ms.map(m => '<option value="' + m.id + '"' + (m.id === mode ? " selected" : "") + ">" + esc(m.label) + "</option>").join("") + "</select></label>" : "";
+      const dd = r.d ? C.showAs(f, r.d.amount, mode) : null;
       if (!r.d) return '<li class="skip"><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + nm + '</span><b class="amt">none</b><small>' + esc(r.skip) + "</small>" + reset + "</div>" + stepper + '<span class="kc">0 cal</span>' + x + "</li>";
-      return '<li' + (r.adjusted ? ' class="mine"' : "") + '><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + nm + (r.adjusted ? " · your amount" : "") + '</span><b class="amt">' + esc(r.d.big) + "</b>" +
-        (r.d.small ? "<small>" + esc(r.d.small) + "</small>" : "") + (f.note && profile.kidney ? '<small class="fnote">' + esc(f.note) + "</small>" : "") + nb + reset +
+      return '<li' + (r.adjusted ? ' class="mine"' : "") + '><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + nm + (r.adjusted ? " · your amount" : "") + '</span><b class="amt">' + esc(dd.big) + "</b>" +
+        (dd.small ? "<small>" + esc(dd.small) + "</small>" : "") + sel + (f.note && profile.kidney ? '<small class="fnote">' + esc(f.note) + "</small>" : "") + nb + reset +
         "</div>" + stepper + '<span class="kc">' + fmt(r.kcal) + " cal</span>" + x + np + "</li>";
     }).join("") || '<li class="empty">Nothing picked yet. Tap the foods you have on the left.</li>';
     // what today would look like with this meal added
@@ -252,6 +256,13 @@
     renderMeal();
     const again = document.querySelector('#portions [data-' + (b.dataset.up ? "up" : b.dataset.dn ? "dn" : "up") + '="' + id + '"]');
     if (again) again.focus();
+  });
+  $("#portions").addEventListener("change", e => {
+    const s = e.target.closest("[data-show]"); if (!s) return;
+    const id = s.dataset.show;
+    if (s.value === "native") delete showAs[id]; else showAs[id] = s.value;
+    Store.set({ showAs }); renderMeal();
+    const again = document.querySelector('#portions [data-show="' + id + '"]'); if (again) again.focus();
   });
   $("#q").addEventListener("input", renderChips);
   $("#onlyHave").addEventListener("change", renderChips);
@@ -1050,6 +1061,7 @@
     if (Array.isArray(s.meal)) { meal = s.meal.filter(id => byId[id]); isSample = false; }
     adj = s.adj && typeof s.adj === "object" ? Object.assign({}, s.adj) : {};
     keep = s.keep && typeof s.keep === "object" ? Object.assign({}, s.keep) : {};
+    showAs = s.showAs && typeof s.showAs === "object" ? Object.assign({}, s.showAs) : {};
     log = Array.isArray(s.log) ? s.log : [];
     loggedId = s.loggedId || null;
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];

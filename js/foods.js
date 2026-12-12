@@ -245,6 +245,23 @@ window.RECIPES = [
   // Fluid in cups per serving (drinks, milk, juice, and foods that melt)
   const FL = { coffee: 1, tea: 1, milk: 0.5, apple_juice: 0.5, sorbet: 0.5, gelatin: 0.5 };
   window.FOODS.forEach(f => { f.fl = FL[f.id] || 0; });
+  // Weight in grams of one serving as listed above (USDA, approximate), for "Show as" grams/ounces
+  const GW = {
+    eggs: 50, egg_whites: 66, tofu: 63, green_beans: 63, broccoli: 78, cabbage: 75, carrots: 78, cauliflower: 62, celery: 51,
+    cucumber: 52, eggplant: 50, lettuce: 47, arugula: 20, spinach: 30, kale: 59, mushrooms: 78, onion: 105, peppers: 75,
+    zucchini: 90, yellow_squash: 90, spaghetti_squash: 78, asparagus: 90, okra: 80, radish: 58, snow_peas: 80, peas: 80,
+    bean_sprouts: 52, leeks: 52, beets: 85, water_chestnuts: 70, pumpkin: 123, tomato: 90,
+    ww_bread: 28, multigrain_bread: 26, dinner_roll: 28, bagel: 26, rice: 79, pasta: 70, barley: 79, couscous: 79,
+    rice_noodles: 88, oatmeal: 117, corn_tortilla: 26, corn: 82, potato: 78,
+    apple: 149, applesauce: 122, blueberries: 74, strawberries: 76, raspberries: 62, blackberries: 72, grapes: 75, cherries: 68,
+    peach: 124, pear: 89, pineapple: 82, watermelon: 76, plum: 66, tangerine: 88, grapefruit: 123, fruit_cocktail: 124,
+    raisins: 18, apple_juice: 124, banana: 59, orange: 131, milk: 122, yogurt: 123, greek_yogurt: 113,
+    olive_oil: 4.5, margarine: 4.7, mayo: 14, dressing: 30, peanut_butter: 32, almonds: 48, beans: 88, jam: 20,
+    sorbet: 97, gelatin: 135,
+  };
+  // Cups when cut up, for one serving of a whole fruit or a counted food
+  const CUPEQ = { apple: 1.25, pear: 0.6, plum: 0.5, tangerine: 0.75, grapefruit: 0.5, banana: 0.4, orange: 0.75, grapes: 0.5, cherries: 0.5 };
+  window.FOODS.forEach(f => { if (GW[f.id]) f.gw = GW[f.id]; if (CUPEQ[f.id]) f.cupEq = CUPEQ[f.id]; });
   window.FOODS.forEach(f => { f.pro = PRO[f.id] != null ? PRO[f.id] : 0; });
   window.FOODS.forEach(f => { f.k = K[f.id] != null ? K[f.id] : 0; const t = FAT[f.id] || [0.2, 0]; f.fat = t[0]; f.sat = t[1]; });
 })();
