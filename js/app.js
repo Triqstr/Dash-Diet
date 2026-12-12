@@ -127,7 +127,7 @@
   }
   function computeMeal(ids, a) {
     const gi = id => GROUPS.findIndex(g => g.id === byId[id].group) * 1000 + FOODS.indexOf(byId[id]); // food-group order
-    const base = C.planMeal(profile, ids.filter(id => byId[id]).sort((x, y) => gi(x) - gi(y)).map(id => byId[id]));
+    const base = C.planMeal(profile, ids.filter(id => byId[id]).sort((x, y) => gi(x) - gi(y)).map(id => byId[id]), a || {}); // plan the rest around your own amounts
     return C.adjustMeal(profile, base, a || {});
   }
   // ---------- favorite meals ----------
