@@ -978,6 +978,17 @@
     fillForm(); renderAll(); route();
   });
 
+  // frozen header: the title scrolls away, the tabs stay pinned at the top
+  function pinTabs() {
+    const top = $(".top"), nav = $(".tabs"), r = document.documentElement.style;
+    const shift = nav.getBoundingClientRect().top - top.getBoundingClientRect().top;
+    r.setProperty("--topShift", -Math.round(shift) + "px");
+    r.setProperty("--tabsH", Math.round(nav.getBoundingClientRect().height) + "px");
+  }
+  window.addEventListener("resize", pinTabs);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(pinTabs);
+  pinTabs();
+
   function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderReport(); renderFavs(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
