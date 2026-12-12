@@ -594,7 +594,7 @@
     pendingBackup = d; bkArmed = false; $("#bkGo").textContent = "Replace my data with this backup";
     const n = (a, one, many) => { const c = Array.isArray(a) ? a.length : 0; return c + " " + (c === 1 ? one : many); };
     const when = o.saved ? new Date(o.saved).toLocaleString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "an unknown date";
-    $("#bkInfo").textContent = "Backup from " + when + ": " + [n(d.log, "log entry", "log entries"), n(d.weights, "weigh-in", "weigh-ins"), n(d.bg, "blood sugar reading", "blood sugar readings"), n(d.snacks, "saved snack", "saved snacks"), n(d.custom, "food you added", "foods you added"), n(d.favs, "favorite meal", "favorite meals")].join(", ") + ". Restoring replaces what's in the app now.";
+    $("#bkInfo").textContent = "Backup from " + when + ": " + [n(d.log, "log entry", "log entries"), n(d.weights, "weigh-in", "weigh-ins"), n(d.bg, "blood sugar reading", "blood sugar readings"), n(d.snacks, "saved snack", "saved snacks"), n(d.custom, "food you added", "foods you added"), n(d.favs, "favorite meal", "favorite meals")].join(", ") + ".";
     $("#bkPreview").hidden = false; $("#bkMsg").textContent = "";
   }
   $("#bkFile").addEventListener("change", e => {
@@ -604,6 +604,27 @@
   });
   $("#bkRead").addEventListener("click", () => checkBackup($("#bkText").value));
   $("#bkCancel").addEventListener("click", () => { pendingBackup = null; $("#bkPreview").hidden = true; });
+  $("#bkMerge").addEventListener("click", () => {
+    if (!pendingBackup) return;
+    const changed = Store.mergeIn(pendingBackup); pendingBackup = null; $("#bkPreview").hidden = true; $("#bkText").value = "";
+    $("#bkMsg").textContent = changed ? "Merged. Entries from the backup were added to what you had, and nothing you had was removed." : "Nothing new in that backup: you already had all of it.";
+  });
+  // ---------- Google Drive sync ----------
+  function showSync() {
+    const S = window.Sync;
+    if (!S || !S.canUse()) {
+      $("#syncInfo").innerHTML = location.protocol === "https:" ? "Sync isn't set up for this copy yet." : 'Automatic sync works in the online copy of the app: <a href="' + (S ? S.online : "#") + '" target="_blank" rel="noopener">' + (S ? S.online.replace("https://", "") : "") + "</a>. Open it on your PC and your phone, sign in to Google on both, and they stay in step. This downloaded copy can still merge with a backup file below.";
+      $("#syncBtns").hidden = true; return;
+    }
+    $("#syncBtns").hidden = false;
+    $("#syncInfo").textContent = S.isOn() ? "Sync is on for this device. Changes go to a private app folder in your Google Drive, and your other devices pick them up when they open the app." : "Sign in once on each device (PC and phone) with the same Google account. The app saves to its own private folder in your Drive; it can't see your other files.";
+    $("#syncGo").textContent = S.isOn() ? "Sync now" : "Sign in to Google and sync";
+    $("#syncOff").hidden = !S.isOn();
+    $("#syncMsg").textContent = S.status();
+  }
+  $("#syncGo").addEventListener("click", () => { const S = window.Sync; if (!S) return; S.isOn() ? S.now() : S.start(); });
+  $("#syncOff").addEventListener("click", () => { window.Sync && window.Sync.stop(); showSync(); });
+  if (window.Sync) window.Sync.onStatus(showSync);
   $("#bkGo").addEventListener("click", () => {
     if (!pendingBackup) return;
     if (!bkArmed) { bkArmed = true; $("#bkGo").textContent = "Tap again to replace everything"; return; }
@@ -975,6 +996,7 @@
     snacks = cleanSnacks(s.snacks);
     bg = Array.isArray(s.bg) ? s.bg.filter(x => x && x.date && x.v > 0) : [];
     weights = Array.isArray(s.weights) ? s.weights.filter(w => w && w.date && w.lb > 0) : [];
+    if (useLatestWeight()) Store.set({ profile }); // the newest weigh-in from any device sets the plan weight
     fillForm(); renderAll(); route();
   });
 
@@ -989,7 +1011,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(pinTabs);
   pinTabs();
 
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderReport(); renderFavs(); renderShop(); }
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderReport(); renderFavs(); showSync(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }
