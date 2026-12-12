@@ -4,13 +4,57 @@
 (function () {
   "use strict";
   const KEY = "dashdiet.v1";
-  const listeners = [];
+  const listeners = [], changed = [];
   let state = { profile: null, have: [], meal: null, savedAt: 0 };
   let remote = null, timer = null, status = "local";
   // true while a Claude-hosted copy is still fetching the saved state from the account
   let pending = !!(window.claude && typeof window.claude.use === "function");
 
   try { const raw = localStorage.getItem(KEY); if (raw) state = Object.assign(state, JSON.parse(raw)); } catch (e) { /* no storage */ }
+
+  // lists that two copies (PC and phone) can merge item by item; the key names each item
+  const LISTS = { log: x => x.id, bg: x => x.id, weights: x => "w:" + x.date, snacks: x => x.id, custom: x => x.id, favs: x => x.id, shop: x => x.id };
+  const keysOf = (k, a) => new Set((Array.isArray(a) ? a : []).filter(Boolean).map(LISTS[k]));
+  // remember what was deleted, so a merge doesn't bring it back
+  function noteGone(old, patch) {
+    let gone = null;
+    Object.keys(LISTS).forEach(k => {
+      if (!Array.isArray(patch[k])) return;
+      const before = keysOf(k, old[k]), after = keysOf(k, patch[k]);
+      before.forEach(id => { if (!after.has(id)) { gone = gone || Object.assign({}, old.gone || {}); gone[id] = Date.now(); } });
+      after.forEach(id => { if ((gone || old.gone || {})[id]) { gone = gone || Object.assign({}, old.gone || {}); delete gone[id]; } });
+    });
+    return gone;
+  }
+  // combine two copies: settings from the newer one, every list item from both, minus deletions
+  function merge(a, b) {
+    a = a || {}; b = b || {};
+    const newer = (a.savedAt || 0) >= (b.savedAt || 0) ? a : b, older = newer === a ? b : a;
+    // each setting comes from the copy that changed it last (a new device's defaults never win)
+    const out = {}, sa = a.stamps || {}, sb = b.stamps || {}, stamps = {};
+    new Set(Object.keys(a).concat(Object.keys(b))).forEach(k => {
+      if (LISTS[k] || k === "gone" || k === "stamps" || k === "savedAt") return;
+      const ta = sa[k] || 0, tb = sb[k] || 0;
+      const from = ta === tb ? (k in newer ? newer : older) : ta > tb ? a : b;
+      if (k in from) out[k] = JSON.parse(JSON.stringify(from[k]));
+      else if (k in (from === a ? b : a)) out[k] = JSON.parse(JSON.stringify((from === a ? b : a)[k]));
+      stamps[k] = Math.max(ta, tb);
+    });
+    out.stamps = stamps;
+    const gone = Object.assign({}, older.gone || {});
+    Object.entries(newer.gone || {}).forEach(([k, t]) => { gone[k] = Math.max(gone[k] || 0, t); });
+    const cut = Date.now() - 120 * 864e5;
+    Object.keys(gone).forEach(k => { if (gone[k] < cut) delete gone[k]; });
+    Object.keys(LISTS).forEach(k => {
+      if (!Array.isArray(a[k]) && !Array.isArray(b[k])) return;
+      const m = new Map();
+      (Array.isArray(older[k]) ? older[k] : []).concat(Array.isArray(newer[k]) ? newer[k] : []).forEach(x => { if (x) m.set(LISTS[k](x), x); });
+      out[k] = JSON.parse(JSON.stringify([...m.entries()].filter(([id]) => !gone[id]).map(e => e[1])));
+    });
+    out.gone = gone;
+    out.savedAt = Math.max(a.savedAt || 0, b.savedAt || 0);
+    return out;
+  }
 
   function emit(why) { listeners.forEach(fn => { try { fn(state, why); } catch (e) { console.error(e); } }); }
 
@@ -58,11 +102,27 @@
     status: () => status,
     pending: () => pending,
     set(patch) {
-      state = Object.assign({}, state, patch, { savedAt: Date.now() });
+      const gone = noteGone(state, patch);
+      const now = Date.now(), stamps = Object.assign({}, state.stamps || {});
+      Object.keys(patch).forEach(k => { stamps[k] = now; });
+      state = Object.assign({}, state, patch, gone ? { gone } : {}, { stamps, savedAt: now });
+      changed.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
       save();
     },
     on(fn) { listeners.push(fn); },
+    onChange(fn) { changed.push(fn); },
+    merge,
+    // merge another copy into this one (from a backup file or Google Drive); returns true if anything changed
+    mergeIn(other) {
+      const before = JSON.stringify(Object.assign({}, state, { savedAt: 0 }));
+      const m = merge(state, other);
+      if (JSON.stringify(Object.assign({}, m, { savedAt: 0 })) === before) return false;
+      state = Object.assign(m, { savedAt: Date.now() });
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      save(); emit("remote");
+      return true;
+    },
     // restore from a backup: replaces everything, then tells the app to reload its state
     replace(data) {
       state = Object.assign({ profile: null, have: [], meal: null }, JSON.parse(JSON.stringify(data)), { savedAt: Date.now() });
