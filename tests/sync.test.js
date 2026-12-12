@@ -6,7 +6,7 @@ async function mock(ctx) {
   await ctx.route('https://triqstr.github.io/Dash-Diet/**', r => {
     let f = new URL(r.request().url()).pathname.replace('/Dash-Diet/', '') || 'index.html';
     let body = fs.readFileSync(path.join(ROOT, f), 'utf8');
-    if (f === 'js/sync.js') body = body.replace('const CLIENT_ID = "";', 'const CLIENT_ID = "test.apps.googleusercontent.com";');
+    if (f === 'js/sync.js') body = body;
     r.fulfill({ body, contentType: f.endsWith('.css') ? 'text/css' : f.endsWith('.js') ? 'text/javascript' : 'text/html' });
   });
   await ctx.route('https://accounts.google.com/gsi/client', r => r.fulfill({ contentType: 'text/javascript', body:
