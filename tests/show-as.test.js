@@ -1,0 +1,14 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
+  const p = await b.newPage({ viewport: { width: 400, height: 900 } }); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(u+'#meal'); await p.waitForTimeout(200); await p.click('#clearMeal');
+  for (const id of ['chicken','broccoli','milk','apple']) await p.click(`.chip[data-id="${id}"]`);
+  const amts = () => p.$$eval('#portions li', l=>l.map(x=>x.querySelector('.amt').innerText+' / '+(x.querySelector('small')||{}).innerText));
+  console.log('native', await amts()); const kcal = await p.textContent('#plateSum b');
+  await p.selectOption('[data-show="chicken"]','g'); await p.selectOption('[data-show="broccoli"]','oz'); await p.selectOption('[data-show="milk"]','floz'); await p.selectOption('[data-show="apple"]','cupeq');
+  console.log('switched', await amts(), 'kcal same', kcal === await p.textContent('#plateSum b'));
+  await p.click('[data-up="broccoli"]'); console.log('after +', await amts());
+  await p.reload(); await p.waitForTimeout(300); console.log('reload', await amts());
+  await p.screenshot({ path: '/tmp/showas.png', fullPage: false, clip:{x:0,y:0,width:400,height:900} });
+  await p.$eval('#portions', e=>e.scrollIntoView()); await p.screenshot({ path: '/tmp/showas2.png' });
+  console.log(errs); await b.close(); })();
