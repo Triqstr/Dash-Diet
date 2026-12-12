@@ -20,7 +20,7 @@
   const openNut = new Set(); // foods whose nutrient details are open on Build a meal
 
   // ---------- routing ----------
-  const VIEWS = ["meal", "log", "progress", "plan", "have", "facts", "shop", "recipes"];
+  const VIEWS = ["meal", "log", "progress", "plan", "have", "facts", "shop", "recipes", "help"];
   let shop = Array.isArray(st.shop) ? st.shop.filter(x => x && x.id && x.name) : [];
   let tickMode = "have";
   let log = Array.isArray(st.log) ? st.log : [];
@@ -41,6 +41,8 @@
     const v = VIEWS.includes(h) ? h : (st.profile ? "meal" : "plan");
     VIEWS.forEach(x => { $("#v-" + x).hidden = x !== v; });
     document.querySelectorAll(".tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.v === v ? "page" : "false"));
+    const cur = document.querySelector('.tabs a[data-v="' + v + '"]'), nav = document.querySelector(".tabs"); // keep the open tab in view on a phone
+    if (cur && nav) nav.scrollLeft = Math.max(0, cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2);
   }
   window.addEventListener("hashchange", route);
 
