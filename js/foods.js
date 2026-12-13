@@ -290,5 +290,10 @@ window.RECIPES = [
   };
   // Not preferred for a condition even when the kidney list has it (kidney list wins otherwise)
   const NOTPREF = { diabetes: ["apple_juice", "fruit_cocktail", "raisins", "applesauce", "jam", "sorbet", "gelatin"], lymph: window.FOODS.filter(f => f.na > 140).map(f => f.id) };
+  // Canned foods to drain and rinse when watching salt (rinsing removes about a third of the salt).
+  // "always": sold canned on this list; "if": often bought canned.
+  const RINSE = { tuna: "always", canned_salmon: "always", beets: "always", water_chestnuts: "always",
+    beans: "if", corn: "if", green_beans: "if", peas: "if", carrots: "if", mushrooms: "if", asparagus: "if", spinach: "if", pumpkin: "no" };
+  window.FOODS.forEach(f => { if (RINSE[f.id]) f.rinse = RINSE[f.id]; });
   window.FOODS.forEach(f => { f.pref = {}; Object.keys(PREFS).forEach(c => { if (PREFS[c].includes(f.id)) f.pref[c] = true; }); Object.keys(NOTPREF).forEach(c => { if (NOTPREF[c].includes(f.id)) f.pref["no_" + c] = true; }); });
 })();
