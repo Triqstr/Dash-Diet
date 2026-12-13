@@ -68,6 +68,12 @@ but you may not share changed versions. Full text in [LICENSE](LICENSE).
 Versions 0.46 and earlier were released under the GNU General Public License v3
 and stay under that license.
 
+## Privacy
+
+Your data stays on your device, and, if you sign in with Google, in a private app folder
+in your own Google Drive. See the [privacy policy](https://triqstr.github.io/Dash-Diet/privacy.html)
+and [terms of use](https://triqstr.github.io/Dash-Diet/terms.html).
+
 ## For developers
 
 - Plain HTML, CSS and JavaScript, no build step: `index.html`, `css/app.css`,
