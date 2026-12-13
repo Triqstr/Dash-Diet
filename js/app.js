@@ -51,10 +51,11 @@
 
   // ---------- build a meal ----------
   function tag(f) {
-    if (!profile.kidney) return "";
-    if (f.kidney === "avoid") return '<span class="tag avoid">not on list</span>';
-    if (f.kidney === "limit") return '<span class="tag limit">limit</span>';
-    return "";
+    const salty = profile.lymph && f.na > 140 ? ' <span class="tag salty" title="Over 140 mg sodium a serving">salty</span>' : "";
+    if (!profile.kidney) return salty;
+    if (f.kidney === "avoid") return '<span class="tag avoid">not on list</span>' + salty;
+    if (f.kidney === "limit") return '<span class="tag limit">limit</span>' + salty;
+    return salty;
   }
   function renderChips() {
     const q = $("#q").value.trim().toLowerCase();
@@ -341,6 +342,7 @@
     const num = ["mg", "g", "cal"].includes(c.unit);
     const v = num ? fmt(c.v) : C.frac(Math.round(c.v * 4) / 4);
     const lim = num ? fmt(c.lim) : C.frac(c.lim);
+    if (c.goal) { const met = c.v >= c.lim - 1e-6; return '<div class="lrow goal' + (met ? " met" : "") + '"><span class="ll">' + esc(c.label) + '</span><span class="lv">' + (c.v ? v : "0") + " of " + lim + " " + esc(c.unit) + (met ? " · goal met" : " · " + C.frac(Math.round((c.lim - c.v) * 4) / 4) + " to go") + '</span><span class="lb"><span style="width:' + pct.toFixed(0) + '%"></span></span></div>'; }
     if (c.nolimit) return '<div class="lrow"><span class="ll">' + esc(c.label) + '</span><span class="lv">' + (num ? fmt(c.v) : C.frac(Math.round(c.v * 4) / 4)) + " " + esc(c.unit) + " (no limit set)</span></div>";
     return '<div class="lrow' + (c.over ? " over" : "") + '"><span class="ll">' + esc(c.label) + '</span><span class="lv">' + (c.v ? v : "0") + " of " + lim + " " + esc(c.unit) + (c.over ? " · over" : "") +
       '</span><span class="lb"><span style="width:' + pct.toFixed(0) + '%"></span></span></div>';
@@ -435,13 +437,15 @@
   });
 
   // ---------- drinks ----------
+  $("#drinkType").addEventListener("change", e => { const a = e.target.value === "Alcohol"; $("#drinkUnit").hidden = a; $("#drinkAmt").placeholder = a ? "1 drink" : "1"; });
   $("#drinkLog").addEventListener("click", () => {
     const raw = $("#drinkAmt").value.trim(), amt = raw ? parseAmt(raw) : 1, u = $("#drinkUnit").value;
     if (!(amt > 0)) { $("#drinkMsg").textContent = "I couldn't read how much. Type a number like 1 or 1/2."; return; }
-    const cups = u === "oz" ? amt / 8 : u === "ml" ? amt / 240 : amt, type = $("#drinkType").value, now = new Date();
-    const big = C.frac(Math.round(amt * 100) / 100) + " " + (u === "cup" ? (amt > 1 ? "cups" : "cup") : u === "ml" ? "mL" : "oz");
+    const type = $("#drinkType").value, now = new Date(), alc = type === "Alcohol" ? amt : 0;
+    const cups = alc ? 0 : u === "oz" ? amt / 8 : u === "ml" ? amt / 240 : amt;
+    const big = C.frac(Math.round(amt * 100) / 100) + " " + (alc ? (amt > 1 ? "drinks" : "drink") : u === "cup" ? (amt > 1 ? "cups" : "cup") : u === "ml" ? "mL" : "oz");
     log = log.concat({ id: "d" + now.getTime().toString(36), date: logDay, time: pad(now.getHours()) + ":" + pad(now.getMinutes()), drink: true,
-      items: [{ id: "drink", name: type, group: "fluid", big, serv: 0, amount: cups, unit: "cup", kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0, fat: 0, sat: 0, fl: cups }] });
+      items: [{ id: "drink", name: type, group: "fluid", big, serv: 0, amount: cups, unit: "cup", kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0, fat: 0, sat: 0, fl: cups, alc }] });
     saveLog(); $("#drinkAmt").value = "";
     $("#drinkMsg").textContent = big + " " + type.toLowerCase() + " logged" + (logDay === dayKey(now) ? " for today." : " for " + fromKey(logDay).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) + ".");
     renderLog(); renderMeal();
@@ -715,7 +719,7 @@
   });
 
   // ---------- my plan ----------
-  const LIMITS = ["sweetWeek", "nutsWeek", "fatTsp", "fatG", "satG", "dairyDay", "juiceCup", "coffeeCup", "fluidCup", "bgHighFast", "bgHighAfter", "bgLow"];
+  const LIMITS = ["sweetWeek", "nutsWeek", "fatTsp", "fatG", "satG", "dairyDay", "juiceCup", "coffeeCup", "fluidCup", "fluidMin", "alcDay", "bgHighFast", "bgHighAfter", "bgLow"];
   const form = $("#profile");
   form.activity.innerHTML = Object.entries(C.ACTIVITY).map(([k, v]) => '<option value="' + k + '">' + esc(v.label) + "</option>").join("");
   function fillForm() {
