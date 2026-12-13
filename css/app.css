@@ -291,3 +291,5 @@ details ol{padding-left:20px;font-size:15px}
 .updatebar{position:fixed;left:0;right:0;bottom:0;z-index:50;box-shadow:0 -2px 10px rgba(0,0,0,.25);background:var(--accent);text-align:center}
 .updatebar button{width:100%;border:0;background:none;color:#fff;font:inherit;font-weight:700;padding:12px 16px;min-height:48px;cursor:pointer}
 .foot .ver{opacity:.7;font-size:13px;margin-top:4px}
+.donate{display:inline-block;background:#ff5e5b;color:#fff!important;font-weight:700;text-decoration:none;padding:4px 12px;border-radius:999px;white-space:nowrap}
+.help .donate{padding:8px 16px;font-size:16px}
