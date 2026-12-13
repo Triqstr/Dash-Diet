@@ -1,4 +1,6 @@
-# DASH Diet Portion Helper
+# My Diet Helper
+
+A DASH diet portion helper (formerly "DASH Diet Portion Helper"), with optional kidney disease, diabetes and lymphedema settings.
 
 A small web app: enter your body stats once, pick the foods you have for a meal,
 and it tells you how much of each to eat. Meat is shown by size (deck of cards,
@@ -11,9 +13,9 @@ Rules come from the NHLBI DASH guide, tightened by the BC Renal
 Not medical advice. Check numbers with your doctor or renal dietitian.
 
 ## Download
-**[Download DASH-portion-helper.zip](https://github.com/Triqstr/Dash-Diet/raw/master/downloads/DASH-portion-helper.zip)**
+**[Download My-Diet-Helper.zip](https://github.com/Triqstr/Dash-Diet/raw/master/downloads/My-Diet-Helper.zip)**
 (one file, works offline in any web browser, no install).
-Unzip it, then double-click `DASH-portion-helper.html`. Full steps are in
+Unzip it, then double-click `My-Diet-Helper.html`. Full steps are in
 `HOW-TO-OPEN.txt` inside the zip. On first open, enter your own stats under
 "My plan": the starting numbers are only examples.
 
@@ -29,10 +31,10 @@ site only; the downloaded copy shares data with a backup file and the Merge butt
   `develop` merged into `master` for a release.
 
 ## Run it on your own PC (no Claude needed)
-`python3 tools/build_standalone.py` builds `dist/DASH-portion-helper.html`
-(one file, works offline) and `dist/DASH-portion-helper.zip` with
+`python3 tools/build_standalone.py` builds `dist/My-Diet-Helper.html`
+(one file, works offline) and `dist/My-Diet-Helper.zip` with
 `HOW-TO-OPEN.txt`. Settings save in that browser on that PC.
-For a release, copy `dist/DASH-portion-helper.zip` to `downloads/` and commit
+For a release, copy `dist/My-Diet-Helper.zip` to `downloads/` and commit
 it, so the README download link serves the current version.
 
 ## Tests

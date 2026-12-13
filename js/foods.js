@@ -1,4 +1,4 @@
-// Food list for the DASH portion helper.
+// Food list for the My Diet Helper.
 // Foods come from the BC Renal "Diabetes Kidney-Friendly Grocery List" (2012)
 // plus a few common DASH foods. Nutrition numbers are approximate USDA averages
 // per serving, rounded. They are estimates, not label values.

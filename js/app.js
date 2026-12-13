@@ -632,7 +632,7 @@
       }).join("") + "</tbody></table></div>";
       txt.push("- " + sumLine); rd.forEach(r => txt.push("- " + niceDate(r.date) + " " + clock(r.time) + (WHEN[r.when] ? " " + WHEN[r.when] : "") + ": " + r.v));
     }
-    h += '<p class="hint">From the DASH portion helper. Food numbers are estimates from USDA averages and food labels.</p>';
+    h += '<p class="hint">From the My Diet Helper. Food numbers are estimates from USDA averages and food labels.</p>';
     $("#report").innerHTML = h; repText = txt.join("\n");
   }
   $("#repEnd").addEventListener("change", renderReport);
@@ -649,7 +649,7 @@
   });
 
   // ---------- backup and restore ----------
-  function backupText() { return JSON.stringify({ app: "DASH portion helper", backup: 1, saved: new Date().toISOString(), data: Store.get() }, null, 1); }
+  function backupText() { return JSON.stringify({ app: "My Diet Helper", backup: 1, saved: new Date().toISOString(), data: Store.get() }, null, 1); }
   $("#bkSave").addEventListener("click", () => {
     try {
       const url = URL.createObjectURL(new Blob([backupText()], { type: "application/json" }));
@@ -722,6 +722,7 @@
     ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "meals", "carbCap", "sodiumCap", "potCap", "phCap", "proG", "meatOz", ...LIMITS].forEach(k => { form[k].value = profile[k]; });
     form.pace.value = String(profile.pace);
     form.kidney.checked = profile.kidney;
+    form.lymph.checked = profile.lymph;
     form.diabetes.checked = profile.diabetes;
     form.carbLimit.checked = profile.carbLimit || profile.diabetes;
     showConditions();
@@ -730,14 +731,15 @@
     const p = {};
     ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "pace", "meals", "carbCap", "sodiumCap", "potCap", "phCap", "proG", "meatOz", ...LIMITS].forEach(k => { p[k] = form[k].value; });
     p.kidney = form.kidney.checked;
+    p.lymph = form.lymph.checked;
     p.diabetes = form.diabetes.checked;
     p.carbLimit = form.diabetes.checked ? profile.carbLimit : form.carbLimit.checked; // diabetes always limits carbs
     return p;
   }
   // show only the settings and cards for the conditions the person has
   function showConditions() {
-    document.querySelectorAll('[data-cond="kidney"]').forEach(el => { el.hidden = !profile.kidney; });
-    document.querySelectorAll('[data-cond="diabetes"]').forEach(el => { el.hidden = !profile.diabetes; });
+    document.querySelectorAll("[data-cond]").forEach(el => { el.hidden = !el.dataset.cond.split(" ").some(c => profile[c]); });
+    form.sodiumCap.max = profile.lymph ? 2300 : 3000;
     form.carbLimit.disabled = profile.diabetes;
     if (profile.diabetes) form.carbLimit.checked = true;
     $("#carbLimitText").textContent = profile.diabetes ? "Limit carbs at each meal (always on with diabetes)" : "Limit carbs at each meal (helps with weight loss even without diabetes)";

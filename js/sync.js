@@ -53,7 +53,7 @@
     return fileId;
   }
   async function upload(data) {
-    const body = JSON.stringify({ app: "DASH portion helper", sync: 1, data });
+    const body = JSON.stringify({ app: "My Diet Helper", sync: 1, data });
     if (fileId) { await api(UP + "/" + fileId + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": "application/json" }, body }); return; }
     const meta = { name: FILE, parents: ["appDataFolder"] }, b = "dashsync" + Date.now();
     const multi = "--" + b + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify(meta) + "\r\n--" + b + "\r\nContent-Type: application/json\r\n\r\n" + body + "\r\n--" + b + "--";
