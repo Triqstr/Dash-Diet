@@ -368,13 +368,14 @@
         <button class="ghost" type="button" id="shopClear">Clear the whole list</button>
         <span class="hint" id="shopMsg" role="status"></span>
       </div>
-      <details class="noprint" id="spBox" style="margin-top:16px"><summary>Load store prices</summary>
-        <p class="hint">Load a store prices file (made for you, kind "my-diet-helper-prices"). It fills in the price and a note for each food, by food name. Nothing changes until you choose below.</p>
-        <div class="row"><label class="ghost filebtn">Choose a prices file<input type="file" id="spFile" accept=".json,application/json,text/plain"></label></div>
+      <details class="noprint" id="spBox" style="margin-top:16px"><summary>Load store prices or a list of items</summary>
+        <p class="hint">Load a store prices file (it fills in the price and a note for each food) or a list of items to buy (it adds them to this list). Nothing changes until you choose below.</p>
+        <div class="row"><label class="ghost filebtn">Choose a file<input type="file" id="spFile" accept=".json,application/json,text/plain"></label></div>
         <textarea id="spText" rows="3" placeholder="Or paste the file's text here" aria-label="Store prices text" style="width:100%;margin-top:8px"></textarea>
         <div class="row"><button type="button" class="ghost" id="spCheck">Check pasted text</button></div>
         <div id="spPreview" role="status"></div>
         <div class="row" id="spBtns" hidden><button type="button" class="solid" id="spBlanks">Fill only blanks</button><button type="button" class="ghost" id="spAll">Replace mine too</button></div>
+        <div class="row" id="spAddRow" hidden><button type="button" class="solid" id="spAdd">Add them to my list</button></div>
       </details>
     </div>
   </section>
@@ -390,6 +391,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.53 <small>Dec 13, 2026</small></h3><ul><li><b>Load a list of items</b>: the box at the bottom of the Shopping list (now "Load store prices or a list of items") also adds a whole list of items at once, with notes. Foods on the Grocery list get ticked there too. Items already on your list are skipped.</li></ul>
       <h3>v0.52 <small>Dec 13, 2026</small></h3><ul><li><b>Rinse reminder</b> for canned foods while salt is limited: a "rinse" or "rinse if canned" label on the Grocery list, Build a meal and Shopping list, and a "Rinse first" note under your meal.</li></ul>
       <h3>v0.51 <small>Dec 13, 2026</small></h3><ul><li><b>Search my list</b> box beside the Shopping list title. Type part of a name (typos are fine) and tap a match to jump to it.</li></ul>
       <h3>v0.50 <small>Dec 13, 2026</small></h3><ul><li><b>Load store prices</b> at the bottom of the Shopping list: load a store prices file to fill in a price and a note for each food. You see how many would change first, then choose "Fill only blanks" or "Replace mine too".</li></ul>
@@ -497,6 +499,7 @@
           <li><b>Aisle:</b> type the store aisle next to each item, like A12 or 104 (up to 5 letters and numbers). It's remembered for next time. Tick <b>Sort by aisle</b> at the top to put the list in aisle order; items without an aisle go at the end.</li>
           <li><b>Notes:</b> each item has a small note line under it for things like a brand, size or coupon. Notes are remembered by item name, sync, and print and copy with the list.</li>
           <li><b>Rinse labels:</b> while your salt is limited (sodium 2,300 mg a day or less, or kidney disease or lymphedema ticked), canned foods like tuna, beans and canned vegetables show <span class="tag rinse">rinse</span> or <span class="tag rinse">rinse if canned</span>. Drain them in a strainer and rinse under cold water to wash off about a third of the salt. Build a meal also lists them in a "Rinse first" note. Foods you add with "canned" in the name get the label too. Canned fruit doesn't need rinsing for salt; just drain it.</li>
+          <li><b>Load a list of items:</b> the same box also takes a list of items to buy (a file or its pasted text). It shows how many are new, then <b>Add them to my list</b> adds them with their notes. Foods from the Grocery list come in ticked there; anything already on your list is skipped.</li>
           <li><b>Search my list:</b> the box beside the Shopping list title finds items on your list. Type part of a name, like "chick" or "brocoli", and tap a match (or press Enter) to jump to it.</li>
           <li><b>Load store prices:</b> at the bottom of the Shopping list, open <b>Load store prices</b> and choose a store prices file (or paste its text and press Check). It tells you how many prices and notes it has, and how many would replace ones you typed. <b>Fill only blanks</b> keeps your own; <b>Replace mine too</b> uses the file's. Items already on your list update too, and it all syncs to your other devices. Prices are per package, so check the note and set "How much" to the number of packages.</li>
           <li>A green <span class="tag pref">preferred food</span> label marks foods that suit the conditions you ticked in My plan. Kidney disease: foods lower in potassium and phosphorus (your kidney list). Diabetes: non-starchy vegetables, whole grains, whole fruit, lean protein, beans and nuts, not juice or sweets. Lymphedema: fresh, low-salt foods, lean protein and whole grains. Nothing ticked: the foods DASH asks you to eat more of. With more than one ticked, a food has to suit all of them, except that the kidney list wins over the others (so white rice and pasta stay preferred for kidneys). Hold your mouse on the label, or press it, to see why. It shows on the Grocery list, the Build a meal food buttons, and the foods on your plate. For breads and tortillas, pick ones with no "phosphate" in the ingredients.</li>
