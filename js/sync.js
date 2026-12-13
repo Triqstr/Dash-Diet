@@ -11,7 +11,8 @@
   const ON_KEY = "dashdiet.sync"; // this device's choice, not part of the synced data
   const API = "https://www.googleapis.com/drive/v3/files", UP = "https://www.googleapis.com/upload/drive/v3/files";
   let token = null, tokenUntil = 0, client = null, fileId = null, busy = false, again = false, timer = null;
-  let status = "", last = 0;
+  let status = "", last = 0, dirty = false, uploading = false;
+  const hasToken = () => !!token && Date.now() < tokenUntil - 60e3;
   const listeners = [];
   const say = s => { status = s; listeners.forEach(fn => { try { fn(); } catch (e) {} }); };
   const canUse = () => !!CLIENT_ID && location.protocol === "https:";
@@ -72,7 +73,8 @@
         const j = await (await api(API + "/" + id + "?alt=media")).json();
         if (j && j.data) Store.mergeIn(j.data);
       }
-      await upload(Store.get());
+      uploading = true; dirty = false;
+      try { await upload(Store.get()); } finally { uploading = false; }
       setOn(true); last = Date.now();
       say("Synced at " + new Date(last).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + ".");
     } catch (e) {
@@ -82,7 +84,13 @@
       if (again) { again = false; syncNow(true); }
     }
   }
-  function soon() { if (!isOn() || !token) return; clearTimeout(timer); timer = setTimeout(() => syncNow(true), 4000); }
+  // a change on this device: send it soon, or (when Google's 1-hour sign-in has run out) say plainly it isn't synced yet
+  function soon() {
+    if (!isOn() || uploading) return;
+    dirty = true;
+    if (hasToken()) { clearTimeout(timer); timer = setTimeout(() => syncNow(true), 4000); }
+    else if (!busy) say("Not synced yet. Tap to sync.");
+  }
 
   window.Sync = {
     canUse, isOn, online: ONLINE, status: () => status, onStatus: fn => listeners.push(fn),
@@ -92,7 +100,11 @@
   };
   if (canUse()) {
     Store.onChange(soon);
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && isOn() && token) syncNow(true); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible" || !isOn()) return;
+      if (hasToken()) syncNow(true);
+      else if (!busy) say(dirty ? "Not synced yet. Tap to sync." : "Tap to sync to get changes from your other devices.");
+    });
     if (isOn()) setTimeout(() => syncNow(true), 800); // try quietly; if the browser blocks it, the Sync now button works
   }
 })();
