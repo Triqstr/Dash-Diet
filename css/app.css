@@ -269,3 +269,16 @@ details ol{padding-left:20px;font-size:15px}
   .sprice input{width:6.5em}
   .sprice .sper{font-size:15px}
 }
+/* aisle column */
+.paisle{display:none}
+.saisle{width:4.6em;font:inherit;font-size:16px;padding:6px 6px;border:1px solid var(--line);border-radius:8px;min-height:40px;text-align:center;text-transform:uppercase}
+.shopbar-l{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sortaisle{font-size:15px;white-space:nowrap;margin:0}
+@media(min-width:900px){.shoplist li{grid-template-columns:auto 290px 4.6em minmax(150px,1fr) 230px 190px 32px}}
+@media(max-width:899px){
+  .shoplist li{grid-template-columns:auto 4.6em minmax(0,1fr) auto;grid-template-areas:"chk name name x" ". aisle qty qty" ". price price cost"}
+  .shoplist li .gotit{grid-area:chk}.shoplist li .sname{grid-area:name}.shoplist li .x{grid-area:x}
+  .shoplist li .x{justify-self:end}.shoplist li .sprice input{width:4.6em}.shoplist li .sper{font-size:13px}
+  .shoplist li .saisle{grid-area:aisle;width:100%}.shoplist li .sqty{grid-area:qty}.shoplist li .sprice{grid-area:price}.shoplist li .scost{grid-area:cost}
+}
+@media print{body:not(.print-report) .saisle{display:none}body:not(.print-report) .paisle{display:block;font-weight:700}body:not(.print-report) .shoplist li{grid-template-columns:auto minmax(0,1fr) 3em auto auto auto}.shopbar-l{display:none}}
