@@ -80,15 +80,17 @@ window.FOODS = [
 
   // Grains: serving = 1 slice bread or 1/2 cup cooked.
   { id: "ww_bread", name: "Whole wheat bread", group: "grain", qty: 1, unit: "slice", kcal: 80, carb: 14, na: 140, measure: "slice", kidney: "ok" },
+  { id: "white_bread", name: "White bread", group: "grain", qty: 1, unit: "slice", kcal: 75, carb: 14, na: 140, measure: "slice", kidney: "ok", note: "Pick a brand with no \"phosphate\" in the ingredients." },
   { id: "multigrain_bread", name: "Multigrain bread", group: "grain", qty: 1, unit: "slice", kcal: 75, carb: 13, na: 130, measure: "slice", kidney: "ok" },
   { id: "dinner_roll", name: "Dinner roll or baguette", group: "grain", qty: 1, unit: "piece", kcal: 85, carb: 15, na: 150, measure: "roll", kidney: "ok" },
   { id: "bagel", name: "Bagel", group: "grain", qty: 0.25, unit: "piece", kcal: 70, carb: 14, na: 110, measure: "bagel", kidney: "ok", note: "A whole bagel is about 4 grain servings." },
   { id: "rice", name: "Rice, white or brown", group: "grain", qty: 0.5, unit: "cup", kcal: 108, carb: 22, na: 1, measure: "cup", kidney: "ok" },
-  { id: "pasta", name: "Pasta, plain", group: "grain", qty: 0.5, unit: "cup", kcal: 100, carb: 20, na: 1, measure: "cup", kidney: "ok", note: "Avoid seasoned packaged mixes." },
+  { id: "pasta", name: "Pasta, plain", group: "grain", qty: 0.5, unit: "cup", kcal: 110, carb: 21.5, na: 1, measure: "cup", kidney: "ok", note: "Avoid seasoned packaged mixes." },
   { id: "barley", name: "Barley", group: "grain", qty: 0.5, unit: "cup", kcal: 97, carb: 22, na: 2, measure: "cup", kidney: "ok" },
   { id: "couscous", name: "Couscous", group: "grain", qty: 0.5, unit: "cup", kcal: 88, carb: 18, na: 4, measure: "cup", kidney: "ok" },
   { id: "rice_noodles", name: "Rice noodles", group: "grain", qty: 0.5, unit: "cup", kcal: 95, carb: 21, na: 17, measure: "cup", kidney: "ok" },
   { id: "oatmeal", name: "Oatmeal, cooked", group: "grain", qty: 0.5, unit: "cup", kcal: 83, carb: 14, na: 5, measure: "cup", kidney: "ok" },
+  { id: "flour_tortilla", name: "Flour tortilla, 6 inch", group: "grain", qty: 1, unit: "piece", kcal: 100, carb: 16, na: 200, measure: "tortilla", kidney: "ok", note: "Many flour tortillas use phosphate leavening. Pick ones with no \"phosphate\" in the ingredients." },
   { id: "corn_tortilla", name: "Corn tortilla, 6 inch", group: "grain", qty: 1, unit: "piece", kcal: 52, carb: 11, na: 10, measure: "tortilla", kidney: "ok" },
 
   // Starchy vegetables count against the grain servings (they carry as many carbs).
@@ -104,6 +106,7 @@ window.FOODS = [
   { id: "blackberries", name: "Blackberries", group: "fruit", qty: 0.5, unit: "cup", kcal: 31, carb: 7, na: 1, measure: "cup", kidney: "ok" },
   { id: "grapes", name: "Grapes", group: "fruit", qty: 15, unit: "item", kcal: 52, carb: 14, na: 2, measure: "count", kidney: "ok" },
   { id: "cherries", name: "Cherries", group: "fruit", qty: 10, unit: "item", kcal: 51, carb: 13, na: 0, measure: "count", kidney: "ok" },
+  { id: "canned_pears", name: "Pears, canned, drained", group: "fruit", qty: 0.5, unit: "cup", kcal: 62, carb: 16, na: 5, measure: "cup", kidney: "ok", note: "Pick packed in juice or water, and drain off the liquid." },
   { id: "peach", name: "Peaches, canned, drained", group: "fruit", qty: 0.5, unit: "cup", kcal: 55, carb: 14, na: 5, measure: "cup", kidney: "ok", note: "Pick packed in juice or light syrup, and drain off the liquid." },
   { id: "pear", name: "Pear", group: "fruit", qty: 0.5, unit: "piece", kcal: 51, carb: 14, na: 1, measure: "medium", kidney: "ok" },
   { id: "pineapple", name: "Pineapple", group: "fruit", qty: 0.5, unit: "cup", kcal: 41, carb: 11, na: 1, measure: "cup", kidney: "ok" },
@@ -248,7 +251,7 @@ window.RECIPES = [
   // Weight in grams of one serving as listed above (USDA, approximate), for "Show as" grams/ounces
   const GW = {
     eggs: 50, egg_whites: 66, tofu: 63, green_beans: 63, broccoli: 78, cabbage: 75, carrots: 78, cauliflower: 62, celery: 51,
-    cucumber: 52, eggplant: 50, lettuce: 47, arugula: 20, spinach: 30, kale: 59, mushrooms: 78, onion: 105, peppers: 75,
+    cucumber: 52, eggplant: 50, lettuce: 47, arugula: 20, spinach: 30, kale: 59, mushrooms: 78, onion: 80, peppers: 75,
     zucchini: 90, yellow_squash: 90, spaghetti_squash: 78, asparagus: 90, okra: 80, radish: 58, snow_peas: 80, peas: 80,
     bean_sprouts: 52, leeks: 52, beets: 85, water_chestnuts: 70, pumpkin: 123, tomato: 90,
     ww_bread: 28, multigrain_bread: 26, dinner_roll: 28, bagel: 26, rice: 79, pasta: 70, barley: 79, couscous: 79,
@@ -264,4 +267,12 @@ window.RECIPES = [
   window.FOODS.forEach(f => { if (GW[f.id]) f.gw = GW[f.id]; if (CUPEQ[f.id]) f.cupEq = CUPEQ[f.id]; });
   window.FOODS.forEach(f => { f.pro = PRO[f.id] != null ? PRO[f.id] : 0; });
   window.FOODS.forEach(f => { f.k = K[f.id] != null ? K[f.id] : 0; const t = FAT[f.id] || [0.2, 0]; f.fat = t[0]; f.sat = t[1]; });
+  // Foods added later: [potassium mg, phosphorus mg, protein g, fat g, sat g, grams] per serving (USDA, approximate)
+  const MORE = { white_bread: [30, 28, 2.6, 1, 0.2, 28], flour_tortilla: [50, 40, 2.7, 2.3, 0.6, 32], canned_pears: [119, 15, 0.4, 0.1, 0, 124] };
+  window.FOODS.forEach(f => { const m = MORE[f.id]; if (m) { [f.k, f.ph, f.pro, f.fat, f.sat, f.gw] = m; } });
+  // "Preferred" foods: lower in potassium and phosphorus (from the person's kidney food list)
+  const PREF = ["rice", "pasta", "rice_noodles", "couscous", "white_bread", "flour_tortilla",
+    "cabbage", "green_beans", "cauliflower", "cucumber", "peppers", "onion", "zucchini", "yellow_squash",
+    "apple", "blueberries", "strawberries", "raspberries", "blackberries", "grapes", "pear", "pineapple", "peach", "canned_pears"];
+  window.FOODS.forEach(f => { if (PREF.includes(f.id)) f.pref = true; });
 })();
