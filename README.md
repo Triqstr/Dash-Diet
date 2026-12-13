@@ -1,48 +1,76 @@
 # My Diet Helper
 
-Copyright © 2026 Ward's Computing.
+Copyright © 2026 Ward's Computing · [CC BY-ND 4.0](LICENSE) · [☕ Donate on Ko-fi](https://ko-fi.com/futureflow)
 
-A DASH diet portion helper (formerly "DASH Diet Portion Helper"), with optional kidney disease, diabetes and lymphedema settings.
+A free web app for the **DASH diet** that tells you **how much of each food to eat**,
+in plain kitchen measures: meat by size (a deck of cards, your palm), vegetables and
+starches in cups, fruit by the piece. It can also follow **kidney disease**,
+**diabetes** and **lymphedema** limits, so it only tracks what applies to you.
 
-A small web app: enter your body stats once, pick the foods you have for a meal,
-and it tells you how much of each to eat. Meat is shown by size (deck of cards,
-palm), vegetables and starches in cups and fractions of cups. It also suggests
-recipe ideas from the kidney/diabetes-friendly grocery list.
+> Not medical advice. Check your numbers with your doctor or dietitian.
 
-Rules come from the NHLBI DASH guide, tightened by the BC Renal
-"Diabetes Kidney-Friendly Grocery List" where it is stricter.
+## Use it
 
-Not medical advice. Check numbers with your doctor or renal dietitian.
+**Online (phone or computer):** open **https://triqstr.github.io/Dash-Diet/**.
+On a phone, use your browser's menu and choose **Install** or **Add to Home screen**
+so it opens like an app. When a new version is out, an orange **Tap to update** bar
+appears at the bottom.
 
-## Download
-**[Download My-Diet-Helper.zip](https://github.com/Triqstr/Dash-Diet/raw/master/downloads/My-Diet-Helper.zip)**
-(one file, works offline in any web browser, no install).
-Unzip it, then double-click `My-Diet-Helper.html`. Full steps are in
-`HOW-TO-OPEN.txt` inside the zip. On first open, enter your own stats under
-"My plan": the starting numbers are only examples.
+**Offline on a PC:** **[Download My-Diet-Helper.zip](https://github.com/Triqstr/Dash-Diet/raw/master/downloads/My-Diet-Helper.zip)**,
+unzip it and double-click `My-Diet-Helper.html`. Steps are in `HOW-TO-OPEN.txt` inside the zip.
+The offline copy keeps its data on that computer only.
 
-Or use the online copy at **https://triqstr.github.io/Dash-Diet/**. It works on a
-phone too (Add to Home screen). Its Progress tab can sync your data between devices
-through a private app folder in your own Google Drive. That sync is set up for this
-site only; the downloaded copy shares data with a backup file and the Merge button.
+On first open, go to **My plan** and enter your own age, height, weight, goal and
+health conditions. The starting numbers are only examples.
 
-## Git workflow
-- `master`: released versions only.
-- `develop`: integration branch.
-- `feature/<name>`: one branch per change, merged into `develop`, then
-  `develop` merged into `master` for a release.
+## What it does
 
-## Run it on your own PC (no Claude needed)
-`python3 tools/build_standalone.py` builds `dist/My-Diet-Helper.html`
-(one file, works offline) and `dist/My-Diet-Helper.zip` with
-`HOW-TO-OPEN.txt`. Settings save in that browser on that PC.
-For a release, copy `dist/My-Diet-Helper.zip` to `downloads/` and commit
-it, so the README download link serves the current version.
+- **Build a meal:** pick the foods you have and it works out each portion, the
+  calories, carbs, protein, sodium, potassium and phosphorus. Change any amount with
+  − and +, switch how it's measured (cups, spoons, ounces, grams), and plan for
+  today or another day.
+- **Limits that matter to you:** per-meal and daily limits for sodium, carbs, meat,
+  potassium, phosphorus, protein and fluids. Foods with a per-meal limit stop at it.
+  Kidney-friendly foods carry a **preferred food** label.
+- **My log:** save what you ate and see daily and weekly totals, snacks, drinks,
+  water goal and alcohol.
+- **Progress:** weight tracker with a chart, blood sugar readings (with diabetes),
+  a printable report for your doctor, and backup, restore and merge.
+- **Grocery list:** tick what you have, search with forgiving spelling, and add your
+  own foods from the nutrition label.
+- **Shopping list:** amounts, prices, aisles and notes for each item. The total of
+  what you've ticked off stays at the top, and prices, aisles and notes are remembered.
+- **Food facts, Recipe ideas, Help** and a **Features** tab listing what each
+  version added.
+- **Sync:** the online copy can sync between your PC and phone through a private
+  folder in your own Google Drive.
 
-## Tests
-`node tests/reload-warnings.test.js "$PWD/index.html"` (needs Playwright) checks that
-the same meal shows the same warnings after a reload and after "I ate this".
+Rules come from the NHLBI DASH eating plan, made stricter where the BC Renal
+Diabetes Kidney-Friendly Grocery List is stricter, plus common lymphedema guidance.
+
+## Support
+
+If the app helps you, you can buy me a coffee: **https://ko-fi.com/futureflow**
 
 ## License
 
-Copyright © 2026 Ward's Computing. My Diet Helper is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 (see [LICENSE](LICENSE)).
+Copyright © 2026 Ward's Computing.
+
+Version 0.47 and later is licensed under
+[Creative Commons Attribution-NoDerivatives 4.0 International (CC BY-ND 4.0)](https://creativecommons.org/licenses/by-nd/4.0/):
+you may use, copy and share the app unchanged, with credit to Ward's Computing,
+but you may not share changed versions. Full text in [LICENSE](LICENSE).
+Versions 0.46 and earlier were released under the GNU General Public License v3
+and stay under that license.
+
+## For developers
+
+- Plain HTML, CSS and JavaScript, no build step: `index.html`, `css/app.css`,
+  `js/foods.js` (food list), `js/calc.js` (portion math), `js/store.js` (saving),
+  `js/sync.js` (Google Drive), `js/app.js` (screens).
+- Branches: `master` holds released versions, `develop` is the integration branch,
+  and each change gets a `feature/<name>` branch merged into `develop`.
+- Release: `python3 tools/set_version.py X.YY`, then `python3 tools/build_standalone.py`,
+  copy `dist/My-Diet-Helper.zip` to `downloads/`, merge to `master` and tag.
+- Tests: Playwright scripts in `tests/`, for example
+  `node tests/reload-warnings.test.js "$PWD/index.html"`.
