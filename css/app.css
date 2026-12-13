@@ -232,6 +232,9 @@ details ol{padding-left:20px;font-size:15px}
 .gfind{margin:12px 0 16px}
 .gfind label{display:block;font-weight:600;margin-bottom:4px}
 .gfind input{width:100%;max-width:520px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;min-height:44px}
+.shophead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.shophead h2{margin:0}
+.sfind{flex:1 1 150px;max-width:360px}.sfind input{width:100%;font:inherit;font-size:16px;padding:8px 12px;min-height:42px;border:1px solid var(--line);border-radius:999px;background:var(--card,#fff);color:inherit}
+#shopList li.flash{animation:hflash 2.4s ease-out}
 .gqhits{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-width:720px}
 .gqhits button{font:inherit;font-size:15px;padding:8px 12px;min-height:40px;border:1px solid var(--line);border-radius:999px;background:var(--chip);color:inherit;cursor:pointer}
 .gqhits button.best{border-color:var(--on);font-weight:600}

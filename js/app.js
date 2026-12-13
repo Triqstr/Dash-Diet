@@ -897,6 +897,37 @@
   $("#gq").addEventListener("input", showHits);
   $("#gq").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const b = $("#gqHits [data-go]"); if (b) jumpTo(b.dataset.go); } });
   $("#gqHits").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) jumpTo(b.dataset.go); });
+  // search the shopping list
+  function findShop(text) {
+    const qs = words(text); if (!qs.length) return [];
+    return shop.map(x => {
+      const ws = words(x.name), flat = ws.join(""); let total = 0;
+      for (const q of qs) {
+        let best = 0; ws.forEach(w => { best = Math.max(best, wordScore(q, w)); });
+        if (!best && q.length >= 4 && flat.includes(q)) best = 2;
+        if (!best && x.aisle && q === String(x.aisle).toLowerCase()) best = 3;
+        if (!best) return null;
+        total += best;
+      }
+      return { x, s: total * 10 - ws.length * 0.1 };
+    }).filter(Boolean).sort((a, b) => b.s - a.s).slice(0, 8).map(r => r.x);
+  }
+  function shopJump(id) {
+    const row = [...document.querySelectorAll("#shopList li[data-sid]")].find(li => li.dataset.sid === id); if (!row) return;
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
+    $("#sqHits").innerHTML = "";
+  }
+  function showShopHits() {
+    const t = $("#sq").value.trim();
+    if (!t) { $("#sqHits").innerHTML = ""; return; }
+    const hits = findShop(t);
+    $("#sqHits").innerHTML = hits.length ? hits.map((x, i) => '<button type="button" role="option" data-sgo="' + esc(x.id) + '"' + (i ? "" : ' class="best"') + ">" + esc(x.name) + (x.got ? " ✓" : "") + "</button>").join("")
+      : '<p class="hint">Not on your shopping list.</p>';
+  }
+  $("#sq").addEventListener("input", showShopHits);
+  $("#sq").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const b = $("#sqHits [data-sgo]"); if (b) shopJump(b.dataset.sgo); } });
+  $("#sqHits").addEventListener("click", e => { const b = e.target.closest("[data-sgo]"); if (b) shopJump(b.dataset.sgo); });
   function renderHave() {
     $("#haveList").innerHTML = GROUPS.map(g => {
       const list = FOODS.filter(f => f.group === g.id);
@@ -1145,7 +1176,7 @@
     $("#shopCount").textContent = shop.length + (shop.length === 1 ? " item" : " items") + " on your list";
     const list = shop.slice().sort(byShopOrder);
     $("#shopSortAisle").checked = shopSort === "aisle";
-    $("#shopList").innerHTML = list.map(x => '<li class="' + (x.got ? "got" : "") + '"><label class="gotit"><input type="checkbox" data-got="' + esc(x.id) + '"' + (x.got ? " checked" : "") + ' aria-label="Got ' + esc(x.name) + '"></label>' +
+    $("#shopList").innerHTML = list.map(x => '<li data-sid="' + esc(x.id) + '" class="' + (x.got ? "got" : "") + '"><label class="gotit"><input type="checkbox" data-got="' + esc(x.id) + '"' + (x.got ? " checked" : "") + ' aria-label="Got ' + esc(x.name) + '"></label>' +
       '<span class="sname">' + esc(x.name) + "</span>" +
       '<input class="saisle" data-aisle="' + esc(x.id) + '" value="' + esc(x.aisle || "") + '" placeholder="Aisle" aria-label="Aisle for ' + esc(x.name) + '" maxlength="5" autocapitalize="characters">' +
       '<span class="paisle">' + esc(x.aisle || "") + "</span>" +
@@ -1236,7 +1267,7 @@
     if (!spData) { $("#spPreview").innerHTML = '<p class="hint">' + esc(r) + "</p>"; return; }
     const pr = spData.rows.filter(x => x.price), nt = spData.rows.filter(x => x.note);
     const mineP = pr.filter(x => prices[x.k] > 0 && prices[x.k] !== x.price).length, mineN = nt.filter(x => snotes[x.k] && snotes[x.k] !== x.note).length;
-    $("#spPreview").innerHTML = "<p>" + esc(spData.store || "Store prices") + (spData.checked ? ", checked " + esc(spData.checked) : "") + ": <b>" + pr.length + " prices</b> and <b>" + nt.length + " notes</b>. " +
+    $("#spPreview").innerHTML = "<p>" + esc(spData.store || "Store prices") + (spData.checked ? ", checked " + esc(spData.checked) : "") + ": <b>" + pr.length + " prices</b> and <b>" + nt.length + " notes</b>" + ". " +
       (mineP || mineN ? mineP + " of the prices and " + mineN + " of the notes would replace ones you already have." : "None of them would replace anything you typed.") + "</p>";
   }
   function spApply(replace) {
@@ -1250,7 +1281,7 @@
       if (r.price && (replace || !(y.price > 0))) y.price = r.price;
       if (r.note && (replace || !y.note)) y.note = r.note; return y; });
     Store.set({ prices, snotes, shop }); renderShop();
-    $("#spPreview").innerHTML = '<p>Done: ' + np + " prices and " + nn + " notes filled in. Your shopping list uses them now, and new items pick them up when you add them.</p>";
+    $("#spPreview").innerHTML = '<p>Done: ' + np + " prices and " + nn + " notes" + " filled in. Your shopping list uses them now, and new items pick them up when you add them.</p>";
     $("#spBtns").hidden = true; spData = null; $("#spText").value = ""; $("#spFile").value = "";
   }
   $("#spFile").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (!f) return;
