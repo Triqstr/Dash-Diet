@@ -644,7 +644,7 @@
       }).join("") + "</tbody></table></div>";
       txt.push("- " + sumLine); rd.forEach(r => txt.push("- " + niceDate(r.date) + " " + clock(r.time) + (WHEN[r.when] ? " " + WHEN[r.when] : "") + ": " + r.v));
     }
-    h += '<p class="hint">From the My Diet Helper. Food numbers are estimates from USDA averages and food labels.</p>';
+    h += '<p class="hint">From My Diet Helper, © 2026 Ward\'s Computing. Food numbers are estimates from USDA averages and food labels.</p>';
     $("#report").innerHTML = h; repText = txt.join("\n");
   }
   $("#repEnd").addEventListener("change", renderReport);

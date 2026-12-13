@@ -1,0 +1,10 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
+  const p = await b.newPage({ viewport: { width: 390, height: 800 } }); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(u+'#shop'); await p.waitForTimeout(300);
+  console.log('footer', await p.textContent('.foot .ver'));
+  await p.fill('#shopAdd [name=item]', 'Milk'); await p.click('#shopAdd button[type=submit]');
+  await p.emulateMedia({ media: 'print' }); console.log('print copy visible', await p.isVisible('.printcopy'), 'footer hidden', await p.isHidden('.foot'));
+  await p.emulateMedia({ media: 'screen' }); console.log('screen copy hidden', await p.isHidden('.printcopy'));
+  await p.goto(u+'#help'); console.log('help', await p.isVisible('#v-help .band-head .hint'));
+  console.log(errs); await b.close(); })();
