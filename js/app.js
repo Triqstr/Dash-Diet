@@ -1144,10 +1144,11 @@
       '<label class="sprice"><span class="sper">' + esc(perWord(x.qty)) + '</span> $<input data-price="' + esc(x.id) + '" type="text" inputmode="decimal" value="' + (x.price > 0 ? (Math.round(x.price * 100) / 100).toFixed(2) : "") + '" placeholder="0.00" aria-label="Price ' + esc(perWord(x.qty)) + " for " + esc(x.name) + '"></label>' +
       '<span class="scost" data-cost="' + esc(x.id) + '">' + costText(x) + "</span>" +
       '<button type="button" class="x" data-sdel="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">×</button>' +
-      '<input class="snote" data-snote="' + esc(x.id) + '" value="' + esc(x.note || "") + '" placeholder="Note: brand, size, coupon…" aria-label="Note for ' + esc(x.name) + '" maxlength="120">' +
+      '<textarea class="snote" data-snote="' + esc(x.id) + '" rows="1" placeholder="Notes: brand, size, coupon…" aria-label="Notes for ' + esc(x.name) + '" maxlength="500">' + esc(x.note || "") + "</textarea>" +
       '<span class="pnote">' + esc(x.note || "") + "</span></li>").join("") ||
       '<li class="empty">Your shopping list is empty. On the Grocery list tab, choose "Tick what to buy" and tick items, or add any item here.</li>';
     shopTotals();
+    document.querySelectorAll("#shopList .snote").forEach(growNote);
   }
   function setPrice(id, raw, redraw) {
     const n = parseFloat(String(raw).replace(/[$,\s]/g, ""));
@@ -1172,8 +1173,10 @@
     Store.set({ shop, aisles });
     if (redraw) renderShop();
   }
+  function growNote(t) { t.style.height = "auto"; if (t.scrollHeight) t.style.height = t.scrollHeight + 2 + "px"; else t.style.height = ""; }
+  window.addEventListener("hashchange", () => { if (location.hash === "#shop") setTimeout(() => document.querySelectorAll("#shopList .snote").forEach(growNote), 0); }); // the note box grows as you type
   function setNote(id, raw) {
-    const v = String(raw).slice(0, 120);
+    const v = String(raw).slice(0, 500);
     shop = shop.map(x => { if (x.id !== id) return x; const y = Object.assign({}, x); if (v.trim()) y.note = v; else delete y.note; return y; });
     const it = shop.find(x => x.id === id);
     if (it) { if (v.trim()) snotes[priceKey(it.name)] = v; else delete snotes[priceKey(it.name)]; }
@@ -1182,7 +1185,7 @@
   $("#shopSortAisle").addEventListener("change", e => { shopSort = e.target.checked ? "aisle" : ""; Store.set({ shopSort }); renderShop(); });
   $("#shopList").addEventListener("input", e => {
     if (e.target.dataset.price) { setPrice(e.target.dataset.price, e.target.value, false); return; }
-    if (e.target.dataset.snote) { setNote(e.target.dataset.snote, e.target.value); const pn = e.target.nextElementSibling; if (pn) pn.textContent = e.target.value; return; }
+    if (e.target.dataset.snote) { growNote(e.target); setNote(e.target.dataset.snote, e.target.value); const pn = e.target.nextElementSibling; if (pn) pn.textContent = e.target.value; return; }
     if (e.target.dataset.aisle) { e.target.value = e.target.value.toUpperCase(); setAisle(e.target.dataset.aisle, e.target.value, false); const pa = e.target.nextElementSibling; if (pa) pa.textContent = e.target.value; return; }
     const q = e.target.dataset.qty; if (!q) return;
     shop = shop.map(x => x.id === q ? Object.assign({}, x, { qty: e.target.value.slice(0, 40) }) : x); Store.set({ shop });
