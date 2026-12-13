@@ -50,6 +50,9 @@
         <div class="res-head"><h2>Eat this much</h2><div class="row"><button class="solid" id="ateIt" type="button">I ate this</button><button class="ghost" id="favSave" type="button">Save as favorite</button><button class="ghost" id="clearMeal" type="button">Clear meal</button></div></div>
         <form id="favForm" class="row" hidden autocomplete="off"><input name="name" maxlength="50" aria-label="Name for this favorite meal" placeholder="Name, like Sunday chicken dinner" style="flex:1 1 220px;width:auto"><button class="solid" type="submit">Save favorite</button><button class="ghost" type="button" id="favCancel">Cancel</button></form>
         <p class="hint" id="ateMsg" role="status"></p>
+        <div class="planday row"><label for="planDay">Planning this meal for</label>
+          <select id="planDay"><option value="0">Today</option><option value="1">Tomorrow</option><option value="pick">Another day…</option></select>
+          <input type="date" id="planDate" aria-label="Day this meal is for" hidden></div>
         <div class="plate-wrap"><svg id="plate" viewBox="0 0 300 300" role="img" aria-label="Plate showing this meal"></svg>
           <div class="plate-sum" id="plateSum"></div></div>
         <div id="mealWarn"></div>
@@ -363,6 +366,8 @@
           <li>Adding a food never shrinks what's already on your plate: the new food gets the room that's left. To split everything evenly again, tap <b>Share the amounts evenly again</b> under the meal.</li>
           <li>Tap <b>Nutrients</b> under a food to see what it adds and how much of the meal's limit it uses. This shows what's causing a warning.</li>
           <li>When you've eaten, press <b>I ate this</b> to save the meal to your log.</li>
+          <li><b>Planning for another day:</b> set <b>Planning this meal for</b> to Tomorrow (or pick a date). The daily limits then count only what's logged for that day, so today's meals don't block tomorrow's breakfast. <b>I ate this</b> saves the meal to that day.</li>
+          <li>Warnings come in two kinds. <b>This meal</b> compares the meal with your share for one meal (your daily limit split across your meals). <b>For the day</b> adds what's already logged for that day. If only a day warning shows, the meal itself is within its share.</li>
           <li><b>Only my groceries</b> shows just the foods you ticked on the Grocery list.</li>
         </ul></details>
       <details><summary>Favorite meals</summary>
