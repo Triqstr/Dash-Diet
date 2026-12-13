@@ -1106,6 +1106,8 @@
   function shopTotals() {
     // only the items ticked off (in the cart) count toward the total
     const got = shop.filter(x => x.got), sum = got.reduce((s, x) => s + costOf(x), 0), unpriced = got.filter(x => !(x.price > 0)).length;
+    $("#shopBarTop").hidden = !shop.length;
+    $("#shopUntick").disabled = !got.length;
     $("#shopTotal").innerHTML = !shop.length ? "" : !got.length ? '<b>Total $0.00</b> <span class="hint">Tick items off as you shop to add them up.</span>'
       : "<b>Total " + money(sum) + "</b> <span class=\"hint\">for " + got.length + (got.length === 1 ? " item" : " items") + " ticked off" + (unpriced ? ", " + unpriced + " without a price" : "") + "</span>";
   }
@@ -1157,6 +1159,7 @@
     catch (err) { $("#shopMsg").textContent = "Couldn't copy here. Select the list and copy it yourself."; }
   });
   $("#shopPrint").addEventListener("click", () => { try { window.print(); } catch (err) {} });
+  $("#shopUntick").addEventListener("click", () => { shop = shop.map(x => x.got ? Object.assign({}, x, { got: false }) : x); Store.set({ shop }); renderShop(); });
   $("#shopClearGot").addEventListener("click", () => { shop = shop.filter(x => !x.got); Store.set({ shop }); renderShop(); renderHave(); });
   let clearArmed = false;
   $("#shopClear").addEventListener("click", () => {
