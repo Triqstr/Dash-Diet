@@ -59,7 +59,8 @@
     return pref + tag0(f);
   }
   function tag0(f) {
-    const salty = profile.lymph && f.na > 140 ? ' <span class="tag salty" title="Over 140 mg sodium a serving">salty</span>' : "";
+    const r = C.rinseOf(profile, f), salty = (profile.lymph && f.na > 140 ? ' <span class="tag salty" title="Over 140 mg sodium a serving">salty</span>' : "") +
+      (r ? ' <span class="tag rinse" title="Drain and rinse canned food in a strainer under cold water. It washes off about a third of the salt.">' + (r === "if" ? "rinse if canned" : "rinse") + "</span>" : "");
     if (!profile.kidney) return salty;
     if (f.kidney === "avoid") return '<span class="tag avoid">not on list</span>' + salty;
     if (f.kidney === "limit") return '<span class="tag limit">limit</span>' + salty;
@@ -265,6 +266,8 @@
     if (Object.keys(keep).some(id => meal.includes(id))) notes += '<p class="note">When you add a food, the amounts already on your plate stay the same and the new food gets the room that\'s left. <button type="button" class="reset" id="rebalance">Share the amounts evenly again</button></p>';
     if (meal.length && !Object.keys(adj).length) notes += '<p class="note ok">Use − and + to change any amount. The calories above update as you go.</p>';
     if (meal.length && k < lo) notes += '<p class="note">This meal is under ' + fmt(lo) + " calories. To fill it without more carbs or meat, add an egg (if your meat allows), a dairy serving, or a teaspoon of oil on your vegetables.</p>";
+    const rinse = meal.map(id => byId[id]).filter(f => f && C.rinseOf(profile, f));
+    if (rinse.length) notes += '<p class="note"><b>Rinse first:</b> ' + esc(rinse.map(f => f.name + (C.rinseOf(profile, f) === "if" ? " (if canned)" : "")).join("; ")) + ". Drain in a strainer and rinse under cold water to wash off about a third of the salt.</p>";
     $("#mealNotes").innerHTML = notes;
   }
 
@@ -1177,7 +1180,7 @@
     const list = shop.slice().sort(byShopOrder);
     $("#shopSortAisle").checked = shopSort === "aisle";
     $("#shopList").innerHTML = list.map(x => '<li data-sid="' + esc(x.id) + '" class="' + (x.got ? "got" : "") + '"><label class="gotit"><input type="checkbox" data-got="' + esc(x.id) + '"' + (x.got ? " checked" : "") + ' aria-label="Got ' + esc(x.name) + '"></label>' +
-      '<span class="sname">' + esc(x.name) + "</span>" +
+      '<span class="sname">' + esc(x.name) + (r => r ? ' <span class="tag rinse" title="Drain and rinse before using to wash off salt">' + (r === "if" ? "rinse if canned" : "rinse") + "</span>" : "")(C.rinseOf(profile, byId[x.id] || { name: x.name })) + "</span>" +
       '<input class="saisle" data-aisle="' + esc(x.id) + '" value="' + esc(x.aisle || "") + '" placeholder="Aisle" aria-label="Aisle for ' + esc(x.name) + '" maxlength="5" autocapitalize="characters">' +
       '<span class="paisle">' + esc(x.aisle || "") + "</span>" +
       '<input class="sqty" data-qty="' + esc(x.id) + '" value="' + esc(x.qty || "") + '" placeholder="How much? e.g. 10 cans" aria-label="How much ' + esc(x.name) + '" maxlength="40">' +
