@@ -55,7 +55,7 @@
 
   // ---------- build a meal ----------
   function tag(f) {
-    const pref = profile.kidney && f.pref ? ' <span class="tag pref" title="Lower in potassium and phosphorus">preferred food</span>' : "";
+    const why = C.prefFor(profile, f), pref = why ? ' <span class="tag pref" title="' + esc(why) + '">preferred food</span>' : "";
     return pref + tag0(f);
   }
   function tag0(f) {
