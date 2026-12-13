@@ -283,8 +283,8 @@ details ol{padding-left:20px;font-size:15px}
 }
 @media print{body:not(.print-report) .saisle{display:none}body:not(.print-report) .paisle{display:block;font-weight:700}body:not(.print-report) .shoplist li{grid-template-columns:auto minmax(0,1fr) 3em auto auto auto}.shopbar-l{display:none}}
 /* notes */
-.snote{grid-column:2/-1;font:inherit;font-size:14px;padding:4px 8px;min-height:32px;border:1px dashed var(--line);border-radius:8px;background:transparent;color:inherit;width:100%}
+.snote{grid-column:2/-1;display:block;font:inherit;font-size:15px;line-height:1.4;padding:8px 10px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--chip);color:inherit;width:100%;resize:vertical;overflow:hidden;box-sizing:border-box}
 .snote:placeholder-shown{opacity:.75}
 .pnote{display:none}
-@media(max-width:899px){.shoplist li{grid-template-areas:"chk name name x" ". aisle qty qty" ". price price cost" ". note note note"}.shoplist li .snote{grid-area:note}}
+@media(max-width:899px){.shoplist li{grid-template-areas:"chk name name x" ". aisle qty qty" ". price price cost" ". note note note"}.shoplist li .snote{grid-area:note}.shoplist li{grid-template-areas:"chk name name x" ". aisle qty qty" ". price price cost" "note note note note"}}
 @media print{body:not(.print-report) .snote{display:none}body:not(.print-report) .pnote{display:block;grid-column:2/-1;font-size:13px;font-style:italic}body:not(.print-report) .pnote:empty{display:none}}

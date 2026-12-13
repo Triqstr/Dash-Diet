@@ -6,7 +6,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   for (const [n,q,pr,note] of [['Soft margarine (non-hydrogenated)','1 tub','2.99','Smart Balance, no salt'],['Green beans','10 cans','0.89','No salt added. Coupon $1 off 5'],['Milk, 1% or skim','1/2 gallon','4.20','']]) {
     await p.fill('#shopAdd [name=item]', n); await p.fill('#shopAdd [name=qty]', q); await p.click('#shopAdd button[type=submit]');
     const id = await p.$eval(`#shopList li:has-text("${n}") [data-price]`, e=>e.dataset.price); await p.fill(`[data-price="${id}"]`, pr); await p.press(`[data-price="${id}"]`, 'Tab');
-    if (note) await p.fill(`[data-snote="${id}"]`, note);
+    if (note) await p.fill(`[data-snote="${id}"]`, note + (n.startsWith("Soft") ? ". Get the big tub if it is on sale this week, otherwise the small one is fine, and check the date." : ""));
   }
   if (w === 1280) {
     // remove and re-add: note remembered
