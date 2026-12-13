@@ -347,7 +347,9 @@
 
   <!-- Shopping list -->
   <section class="view" id="v-shop" hidden>
-    <div class="band-head noprint"><h2>Shopping list</h2>
+    <div class="band-head noprint"><div class="shophead"><h2>Shopping list</h2>
+      <div class="sfind" role="search"><input id="sq" type="search" autocomplete="off" placeholder="Search my list" aria-label="Search my shopping list"></div></div>
+      <div id="sqHits" class="gqhits" role="listbox" aria-label="Matching items"></div>
       <p>Add items from the Grocery list tab (choose "Tick what to buy"), or type any item below. Write how much in your own words, like "10 cans" or "2.5 lb", and the price per can or pound. The app multiplies them, totals the items you tick off at the top, and remembers each price for next time.</p></div>
     <div class="shop">
       <h2 class="printonly">Shopping list</h2>
@@ -388,6 +390,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.51 <small>Dec 13, 2026</small></h3><ul><li><b>Search my list</b> box beside the Shopping list title. Type part of a name (typos are fine) and tap a match to jump to it.</li></ul>
       <h3>v0.50 <small>Dec 13, 2026</small></h3><ul><li><b>Load store prices</b> at the bottom of the Shopping list: load a store prices file to fill in a price and a note for each food. You see how many would change first, then choose "Fill only blanks" or "Replace mine too".</li></ul>
       <h3>v0.49 <small>Dec 13, 2026</small></h3><ul><li><b>Preferred food</b> label now follows the conditions ticked in My plan: kidney disease, diabetes, lymphedema, or plain DASH when none is ticked. With several ticked, a food must suit all of them (the kidney list wins over the others).</li></ul>
       <h3>v0.48 <small>Dec 13, 2026</small></h3><ul><li><b>Starting weight</b> setting in My plan. The doctor report now says how much you lost this week and in total since your starting weight, and Progress shows "Lost since start".</li></ul>
@@ -492,6 +495,7 @@
           <li><b>Prices:</b> on the Shopping list, type the price next to each item. If "How much" starts with a number ("10 cans", "2.5 lb", "1/2 gallon"), the price is per can, pound or gallon and the app multiplies; otherwise it counts as 1. The total at the top counts only the items you tick off, so it shows what's in your cart. It stays on screen while you scroll. <b>Clear ticks</b> beside it unticks everything at once, keeping your items and prices. Prices are remembered by item name, so next time the price fills itself in.</li>
           <li><b>Aisle:</b> type the store aisle next to each item, like A12 or 104 (up to 5 letters and numbers). It's remembered for next time. Tick <b>Sort by aisle</b> at the top to put the list in aisle order; items without an aisle go at the end.</li>
           <li><b>Notes:</b> each item has a small note line under it for things like a brand, size or coupon. Notes are remembered by item name, sync, and print and copy with the list.</li>
+          <li><b>Search my list:</b> the box beside the Shopping list title finds items on your list. Type part of a name, like "chick" or "brocoli", and tap a match (or press Enter) to jump to it.</li>
           <li><b>Load store prices:</b> at the bottom of the Shopping list, open <b>Load store prices</b> and choose a store prices file (or paste its text and press Check). It tells you how many prices and notes it has, and how many would replace ones you typed. <b>Fill only blanks</b> keeps your own; <b>Replace mine too</b> uses the file's. Items already on your list update too, and it all syncs to your other devices. Prices are per package, so check the note and set "How much" to the number of packages.</li>
           <li>A green <span class="tag pref">preferred food</span> label marks foods that suit the conditions you ticked in My plan. Kidney disease: foods lower in potassium and phosphorus (your kidney list). Diabetes: non-starchy vegetables, whole grains, whole fruit, lean protein, beans and nuts, not juice or sweets. Lymphedema: fresh, low-salt foods, lean protein and whole grains. Nothing ticked: the foods DASH asks you to eat more of. With more than one ticked, a food has to suit all of them, except that the kidney list wins over the others (so white rice and pasta stay preferred for kidneys). Hold your mouse on the label, or press it, to see why. It shows on the Grocery list, the Build a meal food buttons, and the foods on your plate. For breads and tortillas, pick ones with no "phosphate" in the ingredients.</li>
           <li><b>Find a food on the list:</b> type any part of its name in the box above the list, such as "brocoli" or "sweet pot". Capitals, plurals and small typos don't matter. Tap a match (or press Enter for the first one) and the list jumps to it and highlights it.</li>
