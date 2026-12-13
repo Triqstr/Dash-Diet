@@ -1,0 +1,12 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
+  const p = await b.newPage({ viewport: { width: 390, height: 900 } }); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(u+'#plan'); await p.waitForTimeout(300); await p.check('[name=lymph]'); await p.waitForTimeout(200);
+  console.log('inputs', await p.inputValue('[name=fluidMin]'), await p.inputValue('[name=alcDay]'));
+  await p.goto(u+'#have'); console.log('salty tags', await p.$$eval('.hitem:has(.tag.salty)', l=>l.map(x=>x.innerText.split('\n')[0].slice(0,25)).slice(0,8)));
+  await p.goto(u+'#log'); await p.fill('#drinkAmt','3'); await p.click('#drinkLog');
+  await p.selectOption('#drinkType','Alcohol'); console.log('unit hidden', await p.isHidden('#drinkUnit')); await p.fill('#drinkAmt','2'); await p.click('#drinkLog');
+  console.log(await p.textContent('#drinkMsg'));
+  console.log(await p.$$eval('#dayTotals .lrow', l=>l.map(x=>x.innerText.replace(/\s+/g,' ')).filter(t=>/Alcohol|Water|Coffee/.test(t))));
+  await p.$eval('#dayTotals', e=>e.scrollIntoView()); await p.screenshot({path:'/tmp/lymph2.png'});
+  console.log(errs); await b.close(); })();
