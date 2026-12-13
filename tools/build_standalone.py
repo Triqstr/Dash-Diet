@@ -13,13 +13,13 @@ NAME = "My-Diet-Helper"
 
 html = (ROOT / "index.html").read_text(encoding="utf-8")
 css = (ROOT / "css/app.css").read_text(encoding="utf-8")
-html = html.replace('<link rel="stylesheet" href="css/app.css">', "<style>\n" + css + "\n</style>")
+html = re.sub(r'<link rel="stylesheet" href="css/app\.css(\?v=[^"]*)?">', lambda m: "<style>\n" + css + "\n</style>", html)
 
 def inline(m):
     src = (ROOT / m.group(1)).read_text(encoding="utf-8").replace("</script", "<\\/script")
     return "<script>\n" + src + "\n</script>"
 
-html = re.sub(r'<script src="(js/[^"]+)"></script>', inline, html)
+html = re.sub(r'<script src="(js/[^"?]+)(?:\?v=[^"]*)?"></script>', inline, html)
 assert 'src="js/' not in html and 'href="css/' not in html
 
 DIST.mkdir(exist_ok=True)
