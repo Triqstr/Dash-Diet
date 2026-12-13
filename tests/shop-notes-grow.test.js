@@ -1,0 +1,10 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
+  const p = await b.newPage({ viewport: { width: 390, height: 800 } }); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(u+'#shop'); await p.waitForTimeout(300);
+  await p.fill('#shopAdd [name=item]', 'Butter'); await p.click('#shopAdd button[type=submit]');
+  const id = await p.$eval('#shopList li:has-text("Butter") [data-snote]', e=>e.dataset.snote);
+  await p.fill(`[data-snote="${id}"]`, 'A long note that wraps over several lines on a phone screen so the box has to grow taller to show all of it.');
+  await p.goto(u+'#meal'); await p.reload(); await p.waitForTimeout(300); await p.click('a[data-v="shop"]'); await p.waitForTimeout(200);
+  console.log('height after switching tabs', await p.$eval(`[data-snote="${id}"]`, e=>[e.offsetHeight, e.scrollHeight]));
+  console.log(errs); await b.close(); })();
