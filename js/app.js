@@ -174,6 +174,7 @@
     return m;
   }
   // which day the meal on Build a meal is for: "" = today, else YYYY-MM-DD (a past day falls back to today)
+  let capHit = null; // the food whose + just hit its per-meal limit
   let planDate = typeof st.planDate === "string" ? st.planDate : "";
   function planKey() { const t = dayKey(new Date()); return planDate && planDate > t ? planDate : t; }
   function dayName(k) {
@@ -223,9 +224,11 @@
       const ms = C.measures(f), mode = ms.some(m => m.id === showAs[f.id]) ? showAs[f.id] : "native";
       const sel = ms.length > 1 ? '<label class="showas">Show as <select data-show="' + f.id + '" aria-label="Show ' + nm + ' as">' + ms.map(m => '<option value="' + m.id + '"' + (m.id === mode ? " selected" : "") + ">" + esc(m.label) + "</option>").join("") + "</select></label>" : "";
       const dd = r.d ? C.showAs(f, r.d.amount, mode) : null;
+      const cap = C.capOf(profile, f), capTxt = isFinite(cap) ? C.frac(cap * f.qty) + " " + (f.unit === "each" ? C.eachWord(f, cap * f.qty) : f.unit) : "";
+      const lim = !r.d || !capTxt ? "" : r.serv > cap + 0.01 ? '<small class="limover">Over your limit of ' + esc(capTxt) + " a meal. Tap − to come back down.</small>" : r.serv >= cap - 0.01 ? '<small class="limat">' + (capHit === f.id ? "Can't add more. " : "") + "This is your limit of " + esc(capTxt) + " a meal.</small>" : "";
       if (!r.d) return '<li class="skip"><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + nm + '</span><b class="amt">none</b><small>' + esc(r.skip) + "</small>" + reset + "</div>" + stepper + '<span class="kc">0 cal</span>' + x + "</li>";
       return '<li' + (r.adjusted ? ' class="mine"' : "") + '><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + nm + (r.adjusted ? " · your amount" : "") + '</span><b class="amt">' + esc(dd.big) + "</b>" +
-        (dd.small ? "<small>" + esc(dd.small) + "</small>" : "") + sel + (f.note && profile.kidney ? '<small class="fnote">' + esc(f.note) + "</small>" : "") + nb + reset +
+        (dd.small ? "<small>" + esc(dd.small) + "</small>" : "") + lim + sel + (f.note && profile.kidney ? '<small class="fnote">' + esc(f.note) + "</small>" : "") + nb + reset +
         "</div>" + stepper + '<span class="kc">' + fmt(r.kcal) + " cal</span>" + x + np + "</li>";
     }).join("") || '<li class="empty">Nothing picked yet. Tap the foods you have on the left.</li>';
     // what the day this meal is for would look like with it added
@@ -284,7 +287,10 @@
       lastRows.forEach(r => { if (r.d && r.food.id !== id && !(r.food.id in adj)) keep[r.food.id] = r.d.amount; });
       const f = byId[id], r = lastRows.find(x => x.food.id === id);
       const now = r && r.d ? r.d.amount : 0, s = C.step(f);
-      const next = b.dataset.up ? Math.floor(now / s + 1e-6) * s + s : Math.ceil(now / s - 1e-6) * s - s;
+      let next = b.dataset.up ? Math.floor(now / s + 1e-6) * s + s : Math.ceil(now / s - 1e-6) * s - s;
+      const capAmt = C.capOf(profile, f) * f.qty; // your per-meal limit, in the food's own unit
+      capHit = null;
+      if (b.dataset.up && next > capAmt + 1e-6) { capHit = id; next = Math.max(now, capAmt); }
       adj[id] = Math.max(0, Math.round(next * 1000) / 1000);
     }
     isSample = false; loggedId = null; $("#ateMsg").textContent = "";

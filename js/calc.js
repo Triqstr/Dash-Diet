@@ -180,6 +180,8 @@
     return { amount: a, big, small };
   }
 
+  // most servings of a food in one meal (Infinity = no limit)
+  function capOf(p, food) { return (normalize(p).kidney || food.mine) && food.maxMeal ? food.maxMeal : Infinity; }
   // ---- other ways to show an amount (Build a meal "Show as") ---------------
   // weight in grams of one serving (food.qty of food.unit), if known
   function gramsPer(food) {
@@ -436,7 +438,7 @@
       .map(([label, v, lim, unit]) => ({ label, v, lim, unit, over: v > lim + 1e-6 }));
   }
 
-  const api = { logItem, sumItems, dayChecks, weekChecks, estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup, eachWord, measures, showAs, gramsPer };
+  const api = { logItem, sumItems, dayChecks, weekChecks, estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup, eachWord, measures, showAs, gramsPer, capOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Calc = api;
 })(typeof window !== "undefined" ? window : globalThis);

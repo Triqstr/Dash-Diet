@@ -241,3 +241,6 @@ details ol{padding-left:20px;font-size:15px}
 .planday{align-items:center;gap:8px;margin:0 0 10px;font-size:15px}
 .planday select,.planday input{width:auto;flex:0 0 auto;font:inherit;min-height:40px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:inherit}
 .wlabel{font-weight:700;font-size:14px;margin:10px 0 2px;text-transform:uppercase;letter-spacing:.04em;color:var(--on)}
+.limat,.limover{display:block;font-weight:600}
+.limat{color:var(--on)}
+.limover{color:light-dark(#a3261b,#ff9a8f)}
