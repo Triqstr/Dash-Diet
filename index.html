@@ -107,7 +107,7 @@
     <div class="card snackcard" id="drinkCard" data-cond="kidney lymph">
       <h3>Log a drink</h3>
       <div class="row snackpick">
-        <label class="sl">Drink<select id="drinkType"><option>Water</option><option>Soup</option><option>Ice or ice chips</option><option>Other drink</option></select></label>
+        <label class="sl">Drink<select id="drinkType"><option>Water</option><option>Soup</option><option>Ice or ice chips</option><option>Other drink</option><option value="Alcohol">Alcohol (1 drink = 12 oz beer, 5 oz wine or 1.5 oz liquor)</option></select></label>
         <label class="sl">How much<span class="amtrow"><input id="drinkAmt" type="text" inputmode="decimal" placeholder="1" aria-label="How much you drank"><select id="drinkUnit" aria-label="Measured in" style="width:auto"><option value="cup">cups</option><option value="oz">oz</option><option value="ml">mL</option></select></span></label>
         <button class="solid" type="button" id="drinkLog">Log this drink</button>
       </div>
@@ -217,7 +217,7 @@
           <label class="check"><input type="checkbox" name="diabetes"> Diabetes</label>
           <p class="hint cond-note">Turns on the blood sugar log on the Progress tab and always limits carbs at each meal.</p>
           <label class="check"><input type="checkbox" name="lymph"> Lymphedema</label>
-          <p class="hint cond-note">Keeps sodium at 2,300 mg a day or less, turns on <b>Log a drink</b> on My log, and adds lymphedema tips below. Most of the rest (DASH eating, a sweets limit, weight loss) is already built in.</p>
+          <p class="hint cond-note">Keeps sodium at 2,300 mg a day or less, tags salty foods, and adds a daily water goal and an alcohol limit on My log. A full lymphedema eating guide appears below.</p>
           <div class="grid2" style="margin-top:8px">
             <label>Sodium per day, mg<input name="sodiumCap" type="number" inputmode="numeric" min="1000" max="3000" step="100"></label>
             <label>Carbs per meal, g<input name="carbCap" type="number" inputmode="numeric" min="30" max="150" step="5"></label>
@@ -235,13 +235,26 @@
             <label>Blood sugar low<input name="bgLow" type="number" inputmode="numeric" min="50" max="100" step="5"></label>
           </div>
           <p class="hint">DASH: sodium 2,300 mg or less a day (1,500 for a stricter plan). <span data-cond="diabetes">Diabetes: the grocery list says 45 to 60 g carbs a meal; blood sugar targets in mg/dL start at common ADA targets, 80 to 130 fasting and under 180 one to two hours after eating. </span><span data-cond="kidney">Kidney: potassium starts at 2,000 mg and phosphorus at 1,000 mg a day, common kidney-diet limits, split across your meals. Protein is often 0.6 to 0.8 g per kg of body weight a day; the protein box is off (0) until you enter your dietitian's number. Fluid limits are only for some kidney patients; leave it at 0 unless your doctor gave you one. </span>Use your own doctor's or dietitian's numbers if they differ.</p>
-          <div class="note" data-cond="lymph"><b>Lymphedema eating tips</b> (common guidance from lymphedema clinics; there's no single proven lymphedema diet):
+          <div class="grid2" data-cond="lymph">
+            <label>Water goal, cups a day (0 = off)<input name="fluidMin" type="number" inputmode="decimal" min="0" max="20" step="0.5"></label>
+            <label>Alcohol, most drinks a day<input name="alcDay" type="number" inputmode="numeric" min="0" max="6" step="1"></label>
+          </div>
+          <div class="note" data-cond="lymph"><b>Lymphedema eating guide</b> (from lymphedema clinics and cancer centers; there's no single proven lymphedema diet). <b>What the app tracks for you:</b>
             <ul>
-              <li><b>Salt:</b> less salt means less fluid held in the body. The app keeps you at 2,300 mg a day or less; 1,500 is stricter.</li>
-              <li><b>Weight:</b> losing extra weight is the change most linked to less swelling. Your calorie range and the Progress tab already do this.</li>
-              <li><b>Protein:</b> getting too little can make swelling worse.<span data-cond="kidney"> With kidney disease your protein limit comes first. Ask your doctor or dietitian for the number that fits both.</span></li>
-              <li><b>Fluids:</b> cutting back on water doesn't reduce lymphedema swelling, so drink enough.<span data-cond="kidney"> If your kidney doctor gave you a fluid limit, keep to it.</span></li>
-              <li><b>Processed food, added sugar and alcohol:</b> keep them low. Packaged and canned foods are where most salt hides, and DASH's sweets limit (5 a week) is already in My log.</li>
+              <li><b>Salt:</b> sodium stays at 2,300 mg a day or less. Foods with more than 140 mg a serving get a <span class="tag salty">salty</span> tag.</li>
+              <li><b>Water:</b> a daily goal (8 cups, about 2 liters) on My log. Coffee, tea and alcohol don't count toward it. Don't cut back on water to reduce swelling.<span data-cond="kidney"> If your kidney doctor gave you a fluid limit, the goal never goes above it.</span></li>
+              <li><b>Alcohol:</b> best avoided. If you drink, keep to your daily limit (1 or 2 drinks). Log it with <b>Log a drink</b>.</li>
+              <li><b>Caffeine:</b> limit coffee. Your coffee limit is on My log.</li>
+              <li><b>Sugar:</b> keep sweets, desserts and sugary drinks low. Your weekly sweets limit and juice limit are on My log.</li>
+              <li><b>Saturated fat:</b> limit fried foods, fatty meat and full-fat dairy. Your fat and saturated fat limits are on My log.</li>
+              <li><b>Weight:</b> losing extra weight is the change most linked to less swelling. Your calorie range and the Progress tab handle this.</li>
+            </ul>
+            <b>Good to know, not tracked:</b>
+            <ul>
+              <li><b>Protein:</b> don't cut it too low. Too little can make swelling worse.<span data-cond="kidney"> Your kidney protein limit comes first, so ask your doctor for a number that fits both.</span></li>
+              <li><b>Processed food:</b> choose whole foods over packaged and boxed meals, and skip processed meats like bacon, sausage and hot dogs.</li>
+              <li><b>Refined grains:</b> pick whole grains over white bread, white rice and sugary cereal.</li>
+              <li><b>Not recommended without your doctor:</b> low-carb or keto diets, low-protein diets, and "fad" diets that cut out whole food groups. Special fats (MCT oil) are only for some patients.</li>
             </ul></div>
         </fieldset>
         <fieldset>
@@ -362,6 +375,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.37 <small>Dec 13, 2026</small></h3><ul><li>More for Lymphedema: a daily water goal on My log (coffee, tea and alcohol don't count), an alcohol limit with alcohol in <b>Log a drink</b>, a <b>salty</b> tag on foods over 140 mg sodium a serving, and a full eating guide in My plan.</li></ul>
       <h3>v0.36 <small>Dec 13, 2026</small></h3><ul><li>New name: <b>My Diet Helper</b>.</li><li><b>Lymphedema</b> choice under Health conditions in My plan: keeps sodium at 2,300 mg a day or less, turns on <b>Log a drink</b>, and shows lymphedema eating tips.</li></ul>
       <h3>v0.35 <small>Dec 13, 2026</small></h3><ul><li>This Features tab.</li></ul>
       <h3>v0.34 <small>Dec 13, 2026</small></h3><ul><li>Per-meal limits now stop the <b>+</b> button. The food says "This is your limit" right under its amount, or "Over your limit" in red.</li></ul>
@@ -405,7 +419,7 @@
       <details open><summary>Getting started</summary>
         <ol>
           <li>Open <b>My plan</b>. Enter your sex, age, height, weight, goal and activity. The first numbers are only examples.</li>
-          <li>Under <b>Health conditions</b>, tick only what your doctor has told you that you have (kidney disease, diabetes, lymphedema, or none). The app only tracks what applies. Lymphedema keeps sodium at 2,300 mg a day or less and shows eating tips in My plan.</li>
+          <li>Under <b>Health conditions</b>, tick only what your doctor has told you that you have (kidney disease, diabetes, lymphedema, or none). The app only tracks what applies. Lymphedema keeps sodium at 2,300 mg a day or less, tags salty foods, adds a water goal and an alcohol limit on My log, and shows a lymphedema eating guide in My plan.</li>
           <li>Set the limits your doctor or dietitian gave you, such as meat per day, sodium or potassium.</li>
           <li>Open <b>Grocery list</b> and tick the foods you have at home.</li>
         </ol></details>
@@ -432,7 +446,7 @@
         <ul>
           <li>Each day shows what you logged and bars for each limit. A bar turns red when you go over.</li>
           <li><b>Log a snack:</b> pick a snack, type how much (like 1/2 or 8) and press <b>Log this snack</b>. Choose <b>+ New snack…</b> to add one from its Nutrition Facts label. Tick "Counts as a sweet" for treats.</li>
-          <li><b>Log a drink</b> (with kidney disease or lymphedema ticked): water, soup or ice, in cups, oz or mL. Coffee, tea, milk, juice and ice cream count by themselves.</li>
+          <li><b>Log a drink</b> (with kidney disease or lymphedema ticked): water, soup or ice, in cups, oz or mL. With lymphedema, pick Alcohol to log drinks of beer, wine or liquor. Coffee, tea, milk, juice and ice cream count by themselves.</li>
           <li>Use the day buttons or the date box to look at other days. The week section counts sweets and nuts.</li>
           <li><b>Delete</b> removes a logged meal or snack.</li>
         </ul></details>
