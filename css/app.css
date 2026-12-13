@@ -251,3 +251,4 @@ details ol{padding-left:20px;font-size:15px}
 .tag.salty{background:light-dark(#dfe7f5,#23304a);color:light-dark(#22406e,#b9cdf0)}
 .lrow.goal .lb span{background:light-dark(#4a7fc1,#7fa9e0)}
 .lrow.goal.met .lv{color:var(--on);font-weight:600}
+.tag.pref{background:light-dark(#d4edda,#1f3a2a);color:light-dark(#1d5a32,#9fd9b0)}
