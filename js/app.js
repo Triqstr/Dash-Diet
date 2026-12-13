@@ -173,7 +173,32 @@
     if (profile.kidney) { if (f.k == null) m.push("potassium"); if (f.ph == null) m.push("phosphorus"); if (f.pro == null) m.push("protein"); }
     return m;
   }
+  // which day the meal on Build a meal is for: "" = today, else YYYY-MM-DD (a past day falls back to today)
+  let planDate = typeof st.planDate === "string" ? st.planDate : "";
+  function planKey() { const t = dayKey(new Date()); return planDate && planDate > t ? planDate : t; }
+  function dayName(k) {
+    const t = dayKey(new Date());
+    if (k === t) return "today"; if (k === shift(t, 1)) return "tomorrow";
+    return fromKey(k).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+  }
+  function showPlanDay() {
+    const k = planKey(), t = dayKey(new Date()), sel = $("#planDay"), inp = $("#planDate");
+    sel.value = k === t ? "0" : k === shift(t, 1) ? "1" : "pick";
+    inp.hidden = sel.value !== "pick"; inp.min = t; inp.value = k;
+  }
+  function setPlanDay(k) {
+    const t = dayKey(new Date()); planDate = k && k > t ? k : "";
+    loggedId = null; $("#ateMsg").textContent = "";
+    Store.set({ planDate, loggedId }); showPlanDay(); renderMeal();
+  }
+  $("#planDay").addEventListener("change", e => {
+    const v = e.target.value, t = dayKey(new Date());
+    if (v === "pick") { $("#planDate").hidden = false; $("#planDate").focus(); if (planKey() === t) setPlanDay(shift(t, 2)); return; }
+    setPlanDay(shift(t, +v));
+  });
+  $("#planDate").addEventListener("change", e => { if (/^\d{4}-\d\d-\d\d$/.test(e.target.value)) setPlanDay(e.target.value); });
   function renderMeal() {
+    showPlanDay();
     $("#sampleNote").hidden = !isSample;
     const res = computeMeal(meal, adj, keep);
     lastRows = res.rows;
@@ -203,15 +228,26 @@
         (dd.small ? "<small>" + esc(dd.small) + "</small>" : "") + sel + (f.note && profile.kidney ? '<small class="fnote">' + esc(f.note) + "</small>" : "") + nb + reset +
         "</div>" + stepper + '<span class="kc">' + fmt(r.kcal) + " cal</span>" + x + np + "</li>";
     }).join("") || '<li class="empty">Nothing picked yet. Tap the foods you have on the left.</li>';
-    // what today would look like with this meal added
-    const today = dayKey(new Date());
-    const soFar = log.filter(m => m.date === today && m.id !== loggedId).flatMap(m => m.items);
+    // what the day this meal is for would look like with it added
+    const day = planKey(), dname = dayName(day);
+    const soFar = log.filter(m => m.date === day && m.id !== loggedId).flatMap(m => m.items);
+    const dayWarn = [];
     if (meal.length && soFar.length) {
+      const before = C.dayChecks(profile, C.sumItems(soFar)).filter(c => c.over).map(c => c.label.toLowerCase());
       const over = C.dayChecks(profile, C.sumItems(soFar.concat(res.rows.filter(r => r.d).map(C.logItem)))).filter(c => c.over).map(c => c.label.toLowerCase());
-      if (over.length) res.warn.push("With what you've already logged today, this meal puts you over your daily limit for " + over.join(", ") + ".");
+      const fresh = over.filter(x => !before.includes(x));
+      if (before.length) dayWarn.push("What's already logged for " + dname + " is over your daily limit for " + andList(before) + ", before this meal." + (day === dayKey(new Date()) ? " Planning a meal for tomorrow? Change \"Planning this meal for\" above." : ""));
+      if (fresh.length) dayWarn.push("With what's already logged for " + dname + ", this meal puts you over your daily limit for " + andList(fresh) + ".");
     }
-    if (Store.pending()) res.warn = ["Loading your saved settings…"];
-    $("#mealWarn").innerHTML = res.warn.map(n => '<p class="note warn">' + esc(n) + "</p>").join("");
+    if (Store.pending()) { $("#mealWarn").innerHTML = '<p class="note warn">Loading your saved settings…</p>'; }
+    else {
+      let wh = res.warn.length ? '<p class="wlabel">This meal</p>' + res.warn.map(n => '<p class="note warn">' + esc(n) + "</p>").join("") : "";
+      if (dayWarn.length) {
+        if (!res.warn.length) wh += '<p class="note ok">This meal on its own is within your limits for one meal.</p>';
+        wh += '<p class="wlabel">For ' + esc(dname) + "</p>" + dayWarn.map(n => '<p class="note warn">' + esc(n) + "</p>").join("");
+      }
+      $("#mealWarn").innerHTML = wh;
+    }
     let notes = res.notes.map(n => '<p class="note">' + esc(n) + "</p>").join("");
     if (meal.length && res.room.length) notes += '<p class="note ok">Still room for: ' + esc(res.room.join(", ")) + ".</p>";
     if (Object.keys(keep).some(id => meal.includes(id))) notes += '<p class="note">When you add a food, the amounts already on your plate stay the same and the new food gets the room that\'s left. <button type="button" class="reset" id="rebalance">Share the amounts evenly again</button></p>';
@@ -285,11 +321,12 @@
   $("#ateIt").addEventListener("click", () => {
     const rows = lastRows.filter(r => r.d);
     if (!rows.length) { $("#ateMsg").textContent = "Pick some foods first."; return; }
-    const now = new Date();
+    const now = new Date(), day = planKey();
     loggedId = "m" + now.getTime().toString(36);
-    log = log.concat({ id: loggedId, date: dayKey(now), time: pad(now.getHours()) + ":" + pad(now.getMinutes()), items: rows.map(C.logItem) });
+    log = log.concat({ id: loggedId, date: day, time: pad(now.getHours()) + ":" + pad(now.getMinutes()), items: rows.map(C.logItem) });
     saveLog();
-    $("#ateMsg").innerHTML = 'Saved to today\'s log. <a href="#log">See today\'s totals</a>';
+    logDay = day;
+    $("#ateMsg").innerHTML = "Saved to " + esc(dayName(day)) + "'s log. <a href=\"#log\">See " + esc(dayName(day)) + "'s totals</a>";
     renderMeal(); renderLog();
   });
   let logDay = dayKey(new Date());
@@ -1119,6 +1156,7 @@
     showAs = s.showAs && typeof s.showAs === "object" ? Object.assign({}, s.showAs) : {};
     log = Array.isArray(s.log) ? s.log : [];
     loggedId = s.loggedId || null;
+    planDate = typeof s.planDate === "string" ? s.planDate : "";
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
     favs = Array.isArray(s.favs) ? s.favs.filter(x => x && x.id && Array.isArray(x.meal)) : [];
     snacks = cleanSnacks(s.snacks);
