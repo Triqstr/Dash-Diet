@@ -184,6 +184,20 @@
   }
 
   // most servings of a food in one meal (Infinity = no limit)
+  // Preferred food for the ticked condition(s): returns the tooltip text, or "" when not preferred.
+  // Kidney disease ticked: its list wins, minus foods another ticked condition rules out.
+  // Otherwise the food must suit every ticked condition; with none ticked, plain DASH.
+  const PREF_WHY = { kidney: "lower in potassium and phosphorus", diabetes: "fits a diabetes plate (fiber, lean protein, little sugar)", lymph: "fresh and low in salt for lymphedema", dash: "a food DASH asks you to eat more of" };
+  function prefFor(p, food) {
+    const pr = food && food.pref; if (!pr || typeof pr !== "object") return "";
+    const on = ["kidney", "diabetes", "lymph"].filter(c => p && p[c]);
+    if (!on.length) return pr.dash ? "Preferred: " + PREF_WHY.dash : "";
+    if (on.includes("kidney")) {
+      if (!pr.kidney || on.some(c => pr["no_" + c])) return "";
+      return "Preferred: " + on.map(c => pr[c] || c === "kidney" ? PREF_WHY[c] : "").filter(Boolean).join("; ");
+    }
+    return on.every(c => pr[c]) ? "Preferred: " + on.map(c => PREF_WHY[c]).join("; ") : "";
+  }
   function capOf(p, food) { return (normalize(p).kidney || food.mine) && food.maxMeal ? food.maxMeal : Infinity; }
   // ---- other ways to show an amount (Build a meal "Show as") ---------------
   // weight in grams of one serving (food.qty of food.unit), if known
@@ -445,7 +459,7 @@
       .map(([label, v, lim, unit]) => ({ label, v, lim, unit, over: v > lim + 1e-6 }));
   }
 
-  const api = { logItem, sumItems, dayChecks, weekChecks, estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup, eachWord, measures, showAs, gramsPer, capOf };
+  const api = { logItem, sumItems, dayChecks, weekChecks, estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup, eachWord, measures, showAs, gramsPer, capOf, prefFor };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Calc = api;
 })(typeof window !== "undefined" ? window : globalThis);

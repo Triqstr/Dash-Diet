@@ -35,7 +35,8 @@ health conditions. The starting numbers are only examples.
   today or another day.
 - **Limits that matter to you:** per-meal and daily limits for sodium, carbs, meat,
   potassium, phosphorus, protein and fluids. Foods with a per-meal limit stop at it.
-  Kidney-friendly foods carry a **preferred food** label.
+  A **preferred food** label marks foods that suit the conditions you tick
+  (kidney disease, diabetes, lymphedema, or plain DASH).
 - **My log:** save what you ate and see daily and weekly totals, snacks, drinks,
   water goal and alcohol.
 - **Progress:** weight tracker with a chart, blood sugar readings (with diabetes),

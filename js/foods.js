@@ -274,5 +274,21 @@ window.RECIPES = [
   const PREF = ["rice", "pasta", "rice_noodles", "couscous", "white_bread", "flour_tortilla",
     "cabbage", "green_beans", "cauliflower", "cucumber", "peppers", "onion", "zucchini", "yellow_squash",
     "apple", "blueberries", "strawberries", "raspberries", "blackberries", "grapes", "pear", "pineapple", "peach", "canned_pears"];
-  window.FOODS.forEach(f => { if (PREF.includes(f.id)) f.pref = true; });
+  // Preferred foods for the other conditions (plain DASH when none is ticked).
+  // Diabetes: ADA plate method (non-starchy vegetables, whole grains, whole fruit, lean protein, beans, nuts).
+  // Lymphedema: fresh, low-salt, unprocessed foods, lean protein, whole grains (lymphedema diet guides).
+  // DASH: NHLBI (vegetables, fruit, whole grains, low-fat dairy, fish, poultry, beans, nuts, vegetable oils).
+  const LEAN = ["chicken", "turkey", "white_fish", "salmon", "tuna", "canned_salmon", "shrimp", "eggs", "egg_whites", "tofu"];
+  const WHOLE = ["ww_bread", "multigrain_bread", "barley", "oatmeal", "corn_tortilla"];
+  const BERRY = ["apple", "blueberries", "strawberries", "raspberries", "blackberries", "cherries", "pear", "peach", "plum", "tangerine", "grapefruit", "orange"];
+  const VEG = window.FOODS.filter(f => f.group === "veg").map(f => f.id);
+  const PREFS = {
+    kidney: PREF,
+    diabetes: [...LEAN, ...VEG.filter(id => !["peas", "pumpkin"].includes(id)), ...WHOLE, ...BERRY, "milk", "greek_yogurt", "beans", "almonds", "peanut_butter", "olive_oil"],
+    lymph: [...LEAN.filter(id => id !== "shrimp"), ...VEG.filter(id => id !== "beets"), ...WHOLE, ...BERRY, "grapes", "pineapple", "watermelon", "banana", "milk", "greek_yogurt", "beans", "almonds", "olive_oil"],
+    dash: [...LEAN, ...VEG, ...WHOLE, ...BERRY, "grapes", "pineapple", "watermelon", "banana", "raisins", "milk", "yogurt", "greek_yogurt", "beans", "almonds", "peanut_butter", "olive_oil", "margarine"],
+  };
+  // Not preferred for a condition even when the kidney list has it (kidney list wins otherwise)
+  const NOTPREF = { diabetes: ["apple_juice", "fruit_cocktail", "raisins", "applesauce", "jam", "sorbet", "gelatin"], lymph: window.FOODS.filter(f => f.na > 140).map(f => f.id) };
+  window.FOODS.forEach(f => { f.pref = {}; Object.keys(PREFS).forEach(c => { if (PREFS[c].includes(f.id)) f.pref[c] = true; }); Object.keys(NOTPREF).forEach(c => { if (NOTPREF[c].includes(f.id)) f.pref["no_" + c] = true; }); });
 })();
