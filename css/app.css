@@ -262,3 +262,10 @@ details ol{padding-left:20px;font-size:15px}
 .shoptotal{font-size:18px;text-align:right}
 @media(max-width:600px){.shoplist li{grid-template-columns:auto minmax(0,1fr) auto auto}.shoplist li .sname{grid-column:2/4}.shoplist li .x{grid-column:4;grid-row:1}.sqty{grid-column:2/5}.sprice{grid-column:2/3}.scost{grid-column:3/5}}
 @media print{body:not(.print-report) .sprice input{border:0;padding:0;width:auto;min-height:0}body:not(.print-report) .shoplist li{grid-template-columns:auto minmax(0,1fr) auto auto auto}}
+@media(min-width:900px){
+  .shop{max-width:1100px}
+  .shoplist li{grid-template-columns:auto minmax(180px,1fr) 210px 230px 200px 32px}
+  .sprice{justify-content:flex-end}
+  .sprice input{width:6.5em}
+  .sprice .sper{font-size:15px}
+}
