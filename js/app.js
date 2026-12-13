@@ -25,6 +25,7 @@
   // ---------- routing ----------
   const VIEWS = ["meal", "log", "progress", "plan", "have", "facts", "shop", "recipes", "help", "features"];
   let shop = Array.isArray(st.shop) ? st.shop.filter(x => x && x.id && x.name) : [];
+  let prices = st.prices && typeof st.prices === "object" ? Object.assign({}, st.prices) : {}; // remembered price per unit, by item name
   let tickMode = "have";
   let log = Array.isArray(st.log) ? st.log : [];
   // snacks: label facts for one label serving; logged on their own, not as a meal
@@ -893,7 +894,7 @@
   $("#haveList").addEventListener("change", e => {
     const id = e.target.dataset.h; if (!id) return;
     if (tickMode === "shop") {
-      shop = e.target.checked ? shop.concat({ id, name: byId[id].name, qty: "", got: false }) : shop.filter(x => x.id !== id);
+      shop = e.target.checked ? shop.concat(withPrice({ id, name: byId[id].name, qty: "", got: false })) : shop.filter(x => x.id !== id);
       Store.set({ shop }); renderShop(); return;
     }
     e.target.checked ? have.add(id) : have.delete(id);
@@ -1094,6 +1095,20 @@
   $("#repPrint").hidden = inFrame;
   $("#shopPrint").hidden = inFrame; // printing is blocked inside Claude; it works in the PC version
   function shopOrder(x) { const f = byId[x.id]; return f ? GROUPS.findIndex(g => g.id === f.group) * 1000 + FOODS.indexOf(f) : 99999; }
+  // prices: "How much" starts with how many (10 cans, 2.5 lb, 1/2 gallon; nothing = 1); cost = that × price per
+  const priceKey = name => String(name).toLowerCase().trim();
+  function withPrice(x) { const p = prices[priceKey(x.name)]; return p > 0 && !(x.price > 0) ? Object.assign({}, x, { price: p }) : x; }
+  function howMany(qty) { const m = String(qty || "").trim().match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d*\.?\d+\s*[¼½¾⅓⅔]?|[¼½¾⅓⅔])/); const n = m ? parseAmt(m[1]) : NaN; return n > 0 ? n : 1; }
+  const money = n => "$" + (Math.round(n * 100) / 100).toFixed(2);
+  const costOf = x => x.price > 0 ? howMany(x.qty) * x.price : 0;
+  const costText = x => { if (!(x.price > 0)) return ""; const n = howMany(x.qty); return (n !== 1 ? +n.toFixed(2) + " × " + money(x.price) + " = " : "") + money(costOf(x)); };
+  function perWord(qty) { const w = String(qty || "").trim().replace(/^[\d\s.\/¼½¾⅓⅔]+/, "").split(/\s+/)[0]; return w ? "per " + w.replace(/s$/, "") : "each"; }
+  function shopTotals() {
+    // only the items ticked off (in the cart) count toward the total
+    const got = shop.filter(x => x.got), sum = got.reduce((s, x) => s + costOf(x), 0), unpriced = got.filter(x => !(x.price > 0)).length;
+    $("#shopTotal").innerHTML = !shop.length ? "" : !got.length ? '<b>Total $0.00</b> <span class="hint">Tick items off as you shop to add them up.</span>'
+      : "<b>Total " + money(sum) + "</b> <span class=\"hint\">for " + got.length + (got.length === 1 ? " item" : " items") + " ticked off" + (unpriced ? ", " + unpriced + " without a price" : "") + "</span>";
+  }
   function renderShop() {
     $("#shopBar").hidden = tickMode !== "shop";
     $("#shopCount").textContent = shop.length + (shop.length === 1 ? " item" : " items") + " on your list";
@@ -1102,15 +1117,28 @@
       '<span class="sname">' + esc(x.name) + "</span>" +
       '<input class="sqty" data-qty="' + esc(x.id) + '" value="' + esc(x.qty || "") + '" placeholder="How much? e.g. 10 cans" aria-label="How much ' + esc(x.name) + '" maxlength="40">' +
       '<span class="pqty">' + esc(x.qty || "") + "</span>" +
+      '<label class="sprice"><span class="sper">' + esc(perWord(x.qty)) + '</span> $<input data-price="' + esc(x.id) + '" type="text" inputmode="decimal" value="' + (x.price > 0 ? (Math.round(x.price * 100) / 100).toFixed(2) : "") + '" placeholder="0.00" aria-label="Price ' + esc(perWord(x.qty)) + " for " + esc(x.name) + '"></label>' +
+      '<span class="scost" data-cost="' + esc(x.id) + '">' + costText(x) + "</span>" +
       '<button type="button" class="x" data-sdel="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">×</button></li>').join("") ||
       '<li class="empty">Your shopping list is empty. On the Grocery list tab, choose "Tick what to buy" and tick items, or add any item here.</li>';
+    shopTotals();
+  }
+  function setPrice(id, raw, redraw) {
+    const n = parseFloat(String(raw).replace(/[$,\s]/g, ""));
+    shop = shop.map(x => { if (x.id !== id) return x; const y = Object.assign({}, x); if (n > 0) y.price = n; else delete y.price; return y; });
+    const it = shop.find(x => x.id === id);
+    if (it) { if (n > 0) prices[priceKey(it.name)] = n; else delete prices[priceKey(it.name)]; }
+    Store.set({ shop, prices });
+    if (redraw) renderShop(); else { const c = document.querySelector('[data-cost="' + id + '"]'); if (c && it) c.textContent = costText(it); shopTotals(); }
   }
   $("#shopList").addEventListener("change", e => {
     const g = e.target.dataset.got, q = e.target.dataset.qty;
-    if (g) { shop = shop.map(x => x.id === g ? Object.assign({}, x, { got: e.target.checked }) : x); Store.set({ shop }); renderShop(); }
-    if (q) { shop = shop.map(x => x.id === q ? Object.assign({}, x, { qty: e.target.value.slice(0, 40) }) : x); Store.set({ shop }); }
+    if (g) { shop = shop.map(x => x.id === g ? Object.assign({}, x, { got: e.target.checked }) : x); Store.set({ shop }); renderShop(); const again = document.querySelector('[data-got="' + g + '"]'); if (again) again.focus({ preventScroll: true }); }
+    if (q) { shop = shop.map(x => x.id === q ? Object.assign({}, x, { qty: e.target.value.slice(0, 40) }) : x); Store.set({ shop }); renderShop(); }
+    if (e.target.dataset.price) setPrice(e.target.dataset.price, e.target.value, true);
   });
   $("#shopList").addEventListener("input", e => {
+    if (e.target.dataset.price) { setPrice(e.target.dataset.price, e.target.value, false); return; }
     const q = e.target.dataset.qty; if (!q) return;
     shop = shop.map(x => x.id === q ? Object.assign({}, x, { qty: e.target.value.slice(0, 40) }) : x); Store.set({ shop });
     const p = e.target.nextElementSibling; if (p) p.textContent = e.target.value;
@@ -1119,10 +1147,11 @@
   $("#shopAdd").addEventListener("submit", e => {
     e.preventDefault();
     const f = e.target, name = f.item.value.trim().slice(0, 60); if (!name) return;
-    shop = shop.concat({ id: "x_" + Date.now().toString(36), name, qty: f.qty.value.trim().slice(0, 40), got: false });
+    shop = shop.concat(withPrice({ id: "x_" + Date.now().toString(36), name, qty: f.qty.value.trim().slice(0, 40), got: false }));
     Store.set({ shop }); f.reset(); f.item.focus(); renderShop();
   });
-  const shopText = () => shop.slice().sort((a, b) => shopOrder(a) - shopOrder(b)).filter(x => !x.got).map(x => "- " + x.name + (x.qty ? ": " + x.qty : "")).join("\n");
+  const shopText = () => { const l = shop.slice().sort((a, b) => shopOrder(a) - shopOrder(b)).filter(x => !x.got);
+    return l.map(x => "- " + x.name + (x.qty ? ": " + x.qty : "") + (x.price > 0 ? " (" + money(costOf(x)) + ")" : "")).join("\n"); };
   $("#shopCopy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText("Shopping list\n" + shopText()); $("#shopMsg").textContent = "Copied. Paste it into a text or note."; }
     catch (err) { $("#shopMsg").textContent = "Couldn't copy here. Select the list and copy it yourself."; }
@@ -1174,6 +1203,7 @@
     loggedId = s.loggedId || null;
     planDate = typeof s.planDate === "string" ? s.planDate : "";
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
+    prices = s.prices && typeof s.prices === "object" ? Object.assign({}, s.prices) : {};
     favs = Array.isArray(s.favs) ? s.favs.filter(x => x && x.id && Array.isArray(x.meal)) : [];
     snacks = cleanSnacks(s.snacks);
     bg = Array.isArray(s.bg) ? s.bg.filter(x => x && x.date && x.v > 0) : [];
