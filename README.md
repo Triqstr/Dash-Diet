@@ -2,6 +2,10 @@
 
 Copyright © 2026 Ward's Computing · [CC BY-ND 4.0](LICENSE) · [☕ Donate on Ko-fi](https://ko-fi.com/futureflow)
 
+> **Free to use and share. Please don't change it.** You're welcome to use this app
+> and pass it on to others, unchanged and with credit to Ward's Computing. Changed
+> versions may not be shared. See [License](#license).
+
 A free web app for the **DASH diet** that tells you **how much of each food to eat**,
 in plain kitchen measures: meat by size (a deck of cards, your palm), vegetables and
 starches in cups, fruit by the piece. It can also follow **kidney disease**,
