@@ -1420,18 +1420,20 @@
   // ---------- updates: the web copy checks for a newer version ----------
   const APP_VER = (document.querySelector('meta[name="app-version"]') || {}).content || "";
   $("#appVer").textContent = APP_VER || "?";
-  async function checkUpdate() {
-    if (!/github\.io$/.test(location.hostname) || !APP_VER) return; // only the online copy
+  async function checkUpdate(asked) {
+    if (!/github\.io$/.test(location.hostname) || !APP_VER) { if (asked) $("#verMsg").textContent = " This copy doesn't update itself. Get the newest from the online app."; return; } // only the online copy
     try {
       const r = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
       const m = (await r.text()).match(/<meta name="app-version" content="([^"]+)">/);
-      if (!m || m[1] === APP_VER) return;
+      if (!m || m[1] === APP_VER) { if (asked) $("#verMsg").textContent = " You have the newest version."; return; }
+      if (asked) { Store.flush && Store.flush(); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + location.hash); return; }
       const bar = $("#updateBar");
       bar.innerHTML = '<button type="button" id="doUpdate">Version ' + esc(m[1]) + " is ready. Tap to update.</button>";
       bar.hidden = false;
       $("#doUpdate").onclick = () => { Store.flush && Store.flush(); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]) + location.hash); };
-    } catch (e) { /* offline: try again later */ }
+    } catch (e) { if (asked) $("#verMsg").textContent = " Couldn't check. Are you online?"; }
   }
+  $("#checkVer").addEventListener("click", () => { $("#verMsg").textContent = " Checking…"; checkUpdate(true); });
   checkUpdate();
   setInterval(checkUpdate, 10 * 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });

@@ -1,0 +1,12 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+const fs=require('fs'), path=require('path'); const root=process.argv[2];
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 900 } });
+  let newer=false;
+  await ctx.route('https://triqstr.github.io/Dash-Diet/**', r => { const url=new URL(r.request().url()); let u=url.pathname.replace('/Dash-Diet/',''); if(!u) u='index.html';
+    const f=path.join(root,u); let body=fs.existsSync(f)?fs.readFileSync(f,'utf8'):''; if (u==='index.html' && newer && url.search.includes('check')) body=body.replace(/name="app-version" content="[^"]+"/,'name="app-version" content="9.99"');
+    r.fulfill({status: 200, contentType: u.endsWith('.js')?'text/javascript':u.endsWith('.css')?'text/css':'text/html', body}); });
+  await ctx.route('https://accounts.google.com/**', r=>r.abort());
+  const p = await ctx.newPage(); await p.goto('https://triqstr.github.io/Dash-Diet/#plan'); await p.waitForTimeout(300);
+  await p.click('#checkVer'); await p.waitForTimeout(400); console.log(await p.$eval('.ver',e=>e.innerText));
+  newer=true; await p.click('#checkVer'); await p.waitForTimeout(800); console.log('url', p.url());
+  await b.close(); })();

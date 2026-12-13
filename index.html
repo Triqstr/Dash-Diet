@@ -7,8 +7,8 @@
 <meta name="claude:search" content="A DASH diet meal helper. You enter your weight, height and goal to set daily calories, tick the foods you have for a meal, and it shows how much of each to eat, with meat by size like a deck of cards and vegetables in cups. It also keeps a kidney and diabetes friendly grocery list and suggests recipes from what you have. Looks like a dinner plate beside a portion list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;800&display=swap">
-<meta name="app-version" content="0.59">
-<link rel="stylesheet" href="css/app.css?v=0.59">
+<meta name="app-version" content="0.60">
+<link rel="stylesheet" href="css/app.css?v=0.60">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -398,6 +398,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.60 <small>Dec 13, 2026</small></h3><ul><li><b>Check for update</b> button next to the version number at the bottom of every page. It tells you if you have the newest version, or loads the new one.</li></ul>
       <h3>v0.59 <small>Dec 13, 2026</small></h3><ul><li>Sync no longer gets stuck when a Google sign-in window is closed or blocked, or Drive doesn't answer: tap the sync button again and it starts fresh. If a sync fails, the button says <b>Didn't sync. Tap to try again</b>.</li></ul>
       <h3>v0.58 <small>Dec 13, 2026</small></h3><ul><li>Sync now says <b>Tap to sync</b> (orange) when a change hasn't reached Google Drive yet. Before, after Google's one-hour sign-in ran out, it could still say "Synced" while changes stayed on that device.</li></ul>
       <h3>v0.57 <small>Dec 13, 2026</small></h3><ul><li><b>My plan</b> tab moved to the far left.</li></ul>
@@ -579,13 +580,13 @@
 
 <footer class="foot">
   <p>Rules from the NHLBI DASH eating plan, made stricter where the BC Renal Diabetes Kidney-Friendly Grocery List is stricter. Calorie numbers are estimates. This is not medical advice: check your numbers with your doctor or renal dietitian.</p>
-  <p class="ver">Version <span id="appVer"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
+  <p class="ver">Version <span id="appVer"></span> <button type="button" class="linkbtn" id="checkVer">Check for update</button><span id="verMsg" role="status"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.59"></script>
-<script src="js/calc.js?v=0.59"></script>
-<script src="js/store.js?v=0.59"></script>
-<script src="js/sync.js?v=0.59"></script>
-<script src="js/app.js?v=0.59"></script>
+<script src="js/foods.js?v=0.60"></script>
+<script src="js/calc.js?v=0.60"></script>
+<script src="js/store.js?v=0.60"></script>
+<script src="js/sync.js?v=0.60"></script>
+<script src="js/app.js?v=0.60"></script>
 </body>
 </html>
