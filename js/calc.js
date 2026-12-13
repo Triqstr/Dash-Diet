@@ -53,6 +53,8 @@
     q.sex = q.sex === "female" ? "female" : "male";
     q.kidney = q.kidney !== false;
     q.diabetes = q.diabetes === true;
+    q.lymph = q.lymph === true;
+    if (q.lymph) q.sodiumCap = Math.min(q.sodiumCap, 2300); // lymphedema: salt makes the body hold water
     q.carbLimit = q.carbLimit !== false;
     return q;
   }

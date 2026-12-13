@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DASH portion helper</title>
+<title>My Diet Helper</title>
 <meta name="claude:search" content="A DASH diet meal helper. You enter your weight, height and goal to set daily calories, tick the foods you have for a meal, and it shows how much of each to eat, with meat by size like a deck of cards and vegetables in cups. It also keeps a kidney and diabetes friendly grocery list and suggests recipes from what you have. Looks like a dinner plate beside a portion list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;800&display=swap">
@@ -14,7 +14,7 @@
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff"/><circle cx="20" cy="20" r="13" fill="none" stroke="#cfe3d3" stroke-width="2"/><path d="M20 7a13 13 0 0 1 13 13H20z" fill="#c8553d"/><path d="M33 20a13 13 0 0 1-13 13V20z" fill="#3f8f4a"/><path d="M20 33A13 13 0 0 1 7 20h13z" fill="#d9a441"/></svg>
-    <div><h1>DASH portion helper</h1><p class="sub" id="topline">How much of each food to eat, measured with your hands and a cup.</p></div>
+    <div><h1>My Diet Helper</h1><p class="sub" id="topline">How much of each food to eat, measured with your hands and a cup.</p></div>
     <div class="syncpill" id="syncPill"></div>
   </div>
   <nav class="tabs scroll" aria-label="Sections">
@@ -104,7 +104,7 @@
         </form>
       </details>
     </div>
-    <div class="card snackcard" id="drinkCard" data-cond="kidney">
+    <div class="card snackcard" id="drinkCard" data-cond="kidney lymph">
       <h3>Log a drink</h3>
       <div class="row snackpick">
         <label class="sl">Drink<select id="drinkType"><option>Water</option><option>Soup</option><option>Ice or ice chips</option><option>Other drink</option></select></label>
@@ -216,6 +216,8 @@
           <p class="hint cond-note">Turns on potassium, phosphorus, protein and fluid limits, smaller dairy servings, and the kidney-friendly grocery list (foods marked "limit" or "not on list").</p>
           <label class="check"><input type="checkbox" name="diabetes"> Diabetes</label>
           <p class="hint cond-note">Turns on the blood sugar log on the Progress tab and always limits carbs at each meal.</p>
+          <label class="check"><input type="checkbox" name="lymph"> Lymphedema</label>
+          <p class="hint cond-note">Keeps sodium at 2,300 mg a day or less, turns on <b>Log a drink</b> on My log, and adds lymphedema tips below. Most of the rest (DASH eating, a sweets limit, weight loss) is already built in.</p>
           <div class="grid2" style="margin-top:8px">
             <label>Sodium per day, mg<input name="sodiumCap" type="number" inputmode="numeric" min="1000" max="3000" step="100"></label>
             <label>Carbs per meal, g<input name="carbCap" type="number" inputmode="numeric" min="30" max="150" step="5"></label>
@@ -233,6 +235,14 @@
             <label>Blood sugar low<input name="bgLow" type="number" inputmode="numeric" min="50" max="100" step="5"></label>
           </div>
           <p class="hint">DASH: sodium 2,300 mg or less a day (1,500 for a stricter plan). <span data-cond="diabetes">Diabetes: the grocery list says 45 to 60 g carbs a meal; blood sugar targets in mg/dL start at common ADA targets, 80 to 130 fasting and under 180 one to two hours after eating. </span><span data-cond="kidney">Kidney: potassium starts at 2,000 mg and phosphorus at 1,000 mg a day, common kidney-diet limits, split across your meals. Protein is often 0.6 to 0.8 g per kg of body weight a day; the protein box is off (0) until you enter your dietitian's number. Fluid limits are only for some kidney patients; leave it at 0 unless your doctor gave you one. </span>Use your own doctor's or dietitian's numbers if they differ.</p>
+          <div class="note" data-cond="lymph"><b>Lymphedema eating tips</b> (common guidance from lymphedema clinics; there's no single proven lymphedema diet):
+            <ul>
+              <li><b>Salt:</b> less salt means less fluid held in the body. The app keeps you at 2,300 mg a day or less; 1,500 is stricter.</li>
+              <li><b>Weight:</b> losing extra weight is the change most linked to less swelling. Your calorie range and the Progress tab already do this.</li>
+              <li><b>Protein:</b> getting too little can make swelling worse.<span data-cond="kidney"> With kidney disease your protein limit comes first. Ask your doctor or dietitian for the number that fits both.</span></li>
+              <li><b>Fluids:</b> cutting back on water doesn't reduce lymphedema swelling, so drink enough.<span data-cond="kidney"> If your kidney doctor gave you a fluid limit, keep to it.</span></li>
+              <li><b>Processed food, added sugar and alcohol:</b> keep them low. Packaged and canned foods are where most salt hides, and DASH's sweets limit (5 a week) is already in My log.</li>
+            </ul></div>
         </fieldset>
         <fieldset>
           <legend>Daily and weekly limits for My log</legend>
@@ -352,6 +362,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.36 <small>Dec 13, 2026</small></h3><ul><li>New name: <b>My Diet Helper</b>.</li><li><b>Lymphedema</b> choice under Health conditions in My plan: keeps sodium at 2,300 mg a day or less, turns on <b>Log a drink</b>, and shows lymphedema eating tips.</li></ul>
       <h3>v0.35 <small>Dec 13, 2026</small></h3><ul><li>This Features tab.</li></ul>
       <h3>v0.34 <small>Dec 13, 2026</small></h3><ul><li>Per-meal limits now stop the <b>+</b> button. The food says "This is your limit" right under its amount, or "Over your limit" in red.</li></ul>
       <h3>v0.33 <small>Dec 13, 2026</small></h3><ul><li><b>Planning this meal for</b> on Build a meal: Today, Tomorrow or any date. Daily limits count only that day's log, and <b>I ate this</b> saves to that day.</li><li>Warnings are split into <b>This meal</b> and <b>For the day</b>.</li></ul>
@@ -394,7 +405,7 @@
       <details open><summary>Getting started</summary>
         <ol>
           <li>Open <b>My plan</b>. Enter your sex, age, height, weight, goal and activity. The first numbers are only examples.</li>
-          <li>Under <b>Health conditions</b>, tick only what your doctor has told you that you have (kidney disease, diabetes, or neither). The app only tracks what applies.</li>
+          <li>Under <b>Health conditions</b>, tick only what your doctor has told you that you have (kidney disease, diabetes, lymphedema, or none). The app only tracks what applies. Lymphedema keeps sodium at 2,300 mg a day or less and shows eating tips in My plan.</li>
           <li>Set the limits your doctor or dietitian gave you, such as meat per day, sodium or potassium.</li>
           <li>Open <b>Grocery list</b> and tick the foods you have at home.</li>
         </ol></details>
@@ -421,7 +432,7 @@
         <ul>
           <li>Each day shows what you logged and bars for each limit. A bar turns red when you go over.</li>
           <li><b>Log a snack:</b> pick a snack, type how much (like 1/2 or 8) and press <b>Log this snack</b>. Choose <b>+ New snack…</b> to add one from its Nutrition Facts label. Tick "Counts as a sweet" for treats.</li>
-          <li><b>Log a drink</b> (kidney disease only): water, soup or ice, in cups, oz or mL. Coffee, tea, milk, juice and ice cream count by themselves.</li>
+          <li><b>Log a drink</b> (with kidney disease or lymphedema ticked): water, soup or ice, in cups, oz or mL. Coffee, tea, milk, juice and ice cream count by themselves.</li>
           <li>Use the day buttons or the date box to look at other days. The week section counts sweets and nuts.</li>
           <li><b>Delete</b> removes a logged meal or snack.</li>
         </ul></details>
@@ -475,7 +486,7 @@
         </ul></details>
       <details><summary>Download the offline version for a PC</summary>
         <ol>
-          <li>Get the zip from the GitHub page (Download DASH-portion-helper.zip), unzip it, and double-click <b>DASH-portion-helper.html</b>.</li>
+          <li>Get the zip from the GitHub page (Download My-Diet-Helper.zip), unzip it, and double-click <b>My-Diet-Helper.html</b>.</li>
           <li>It works without internet. Its data stays in that browser on that computer; use backups to move it.</li>
         </ol></details>
       <details class="setup"><summary>For people setting up their own copy (advanced)</summary>
