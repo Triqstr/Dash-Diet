@@ -1,0 +1,13 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
+  const p = await b.newPage({ viewport: { width: 390, height: 900 } }); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(u+'#plan'); await p.waitForTimeout(300);
+  console.log('title', await p.title(), '| drink card before', await p.isVisible('#drinkCard'));
+  await p.uncheck('[name=kidney]'); await p.fill('[name=sodiumCap]','3000'); await p.dispatchEvent('[name=sodiumCap]','change');
+  await p.check('[name=lymph]'); await p.waitForTimeout(200);
+  console.log('tips visible', await p.isVisible('.note[data-cond="lymph"]'));
+  await p.reload(); await p.waitForTimeout(300);
+  console.log('after reload lymph', await p.isChecked('[name=lymph]'), 'sodium', await p.inputValue('[name=sodiumCap]'), 'kidney span hidden', !(await p.isVisible('.note[data-cond="lymph"] span[data-cond="kidney"]')));
+  await p.$eval('.note[data-cond="lymph"]', e=>e.scrollIntoView()); await p.screenshot({path:'/tmp/lymph.png'});
+  await p.goto(u+'#log'); console.log('drink card', await p.isVisible('#drinkCard'));
+  console.log(errs); await b.close(); })();

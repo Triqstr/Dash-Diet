@@ -9,7 +9,7 @@ import pathlib, re, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
-NAME = "DASH-portion-helper"
+NAME = "My-Diet-Helper"
 
 html = (ROOT / "index.html").read_text(encoding="utf-8")
 css = (ROOT / "css/app.css").read_text(encoding="utf-8")

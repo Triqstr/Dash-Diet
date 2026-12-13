@@ -1,16 +1,16 @@
-DASH portion helper - how to use it on your Windows PC
+My Diet Helper - how to use it on your Windows PC
 =======================================================
 
 This version runs by itself in your web browser. It does not need Claude
 or an internet connection.
 
 1. Unzip
-   - Right-click DASH-portion-helper.zip and choose "Extract All...".
+   - Right-click My-Diet-Helper.zip and choose "Extract All...".
    - Pick a folder you will keep, such as Documents, and click Extract.
      (Do not run it from inside the zip: your settings would not be saved.)
 
 2. Open it
-   - Double-click DASH-portion-helper.html.
+   - Double-click My-Diet-Helper.html.
    - It opens in your browser (Edge or Chrome). That's it.
 
 3. Make it feel like an app (optional)
