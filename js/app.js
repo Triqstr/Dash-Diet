@@ -23,7 +23,7 @@
   const openNut = new Set(); // foods whose nutrient details are open on Build a meal
 
   // ---------- routing ----------
-  const VIEWS = ["meal", "log", "progress", "plan", "have", "facts", "shop", "recipes", "help"];
+  const VIEWS = ["meal", "log", "progress", "plan", "have", "facts", "shop", "recipes", "help", "features"];
   let shop = Array.isArray(st.shop) ? st.shop.filter(x => x && x.id && x.name) : [];
   let tickMode = "have";
   let log = Array.isArray(st.log) ? st.log : [];
