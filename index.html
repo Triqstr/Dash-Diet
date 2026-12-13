@@ -7,8 +7,8 @@
 <meta name="claude:search" content="A DASH diet meal helper. You enter your weight, height and goal to set daily calories, tick the foods you have for a meal, and it shows how much of each to eat, with meat by size like a deck of cards and vegetables in cups. It also keeps a kidney and diabetes friendly grocery list and suggests recipes from what you have. Looks like a dinner plate beside a portion list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;800&display=swap">
-<meta name="app-version" content="0.49">
-<link rel="stylesheet" href="css/app.css?v=0.49">
+<meta name="app-version" content="0.50">
+<link rel="stylesheet" href="css/app.css?v=0.50">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -366,6 +366,14 @@
         <button class="ghost" type="button" id="shopClear">Clear the whole list</button>
         <span class="hint" id="shopMsg" role="status"></span>
       </div>
+      <details class="noprint" id="spBox" style="margin-top:16px"><summary>Load store prices</summary>
+        <p class="hint">Load a store prices file (made for you, kind "my-diet-helper-prices"). It fills in the price and a note for each food, by food name. Nothing changes until you choose below.</p>
+        <div class="row"><label class="ghost filebtn">Choose a prices file<input type="file" id="spFile" accept=".json,application/json,text/plain"></label></div>
+        <textarea id="spText" rows="3" placeholder="Or paste the file's text here" aria-label="Store prices text" style="width:100%;margin-top:8px"></textarea>
+        <div class="row"><button type="button" class="ghost" id="spCheck">Check pasted text</button></div>
+        <div id="spPreview" role="status"></div>
+        <div class="row" id="spBtns" hidden><button type="button" class="solid" id="spBlanks">Fill only blanks</button><button type="button" class="ghost" id="spAll">Replace mine too</button></div>
+      </details>
     </div>
   </section>
 
@@ -380,6 +388,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.50 <small>Dec 13, 2026</small></h3><ul><li><b>Load store prices</b> at the bottom of the Shopping list: load a store prices file to fill in a price and a note for each food. You see how many would change first, then choose "Fill only blanks" or "Replace mine too".</li></ul>
       <h3>v0.49 <small>Dec 13, 2026</small></h3><ul><li><b>Preferred food</b> label now follows the conditions ticked in My plan: kidney disease, diabetes, lymphedema, or plain DASH when none is ticked. With several ticked, a food must suit all of them (the kidney list wins over the others).</li></ul>
       <h3>v0.48 <small>Dec 13, 2026</small></h3><ul><li><b>Starting weight</b> setting in My plan. The doctor report now says how much you lost this week and in total since your starting weight, and Progress shows "Lost since start".</li></ul>
       <h3>v0.47 <small>Dec 13, 2026</small></h3><ul><li><b>Donate</b> button (Ko-fi) at the bottom of every page and in Help.</li><li>New license from this version on: Creative Commons BY-ND 4.0 (free to use and share unchanged, with credit). Earlier versions stay under the GNU GPL v3.</li></ul>
@@ -483,6 +492,7 @@
           <li><b>Prices:</b> on the Shopping list, type the price next to each item. If "How much" starts with a number ("10 cans", "2.5 lb", "1/2 gallon"), the price is per can, pound or gallon and the app multiplies; otherwise it counts as 1. The total at the top counts only the items you tick off, so it shows what's in your cart. It stays on screen while you scroll. <b>Clear ticks</b> beside it unticks everything at once, keeping your items and prices. Prices are remembered by item name, so next time the price fills itself in.</li>
           <li><b>Aisle:</b> type the store aisle next to each item, like A12 or 104 (up to 5 letters and numbers). It's remembered for next time. Tick <b>Sort by aisle</b> at the top to put the list in aisle order; items without an aisle go at the end.</li>
           <li><b>Notes:</b> each item has a small note line under it for things like a brand, size or coupon. Notes are remembered by item name, sync, and print and copy with the list.</li>
+          <li><b>Load store prices:</b> at the bottom of the Shopping list, open <b>Load store prices</b> and choose a store prices file (or paste its text and press Check). It tells you how many prices and notes it has, and how many would replace ones you typed. <b>Fill only blanks</b> keeps your own; <b>Replace mine too</b> uses the file's. Items already on your list update too, and it all syncs to your other devices. Prices are per package, so check the note and set "How much" to the number of packages.</li>
           <li>A green <span class="tag pref">preferred food</span> label marks foods that suit the conditions you ticked in My plan. Kidney disease: foods lower in potassium and phosphorus (your kidney list). Diabetes: non-starchy vegetables, whole grains, whole fruit, lean protein, beans and nuts, not juice or sweets. Lymphedema: fresh, low-salt foods, lean protein and whole grains. Nothing ticked: the foods DASH asks you to eat more of. With more than one ticked, a food has to suit all of them, except that the kidney list wins over the others (so white rice and pasta stay preferred for kidneys). Hold your mouse on the label, or press it, to see why. It shows on the Grocery list, the Build a meal food buttons, and the foods on your plate. For breads and tortillas, pick ones with no "phosphate" in the ingredients.</li>
           <li><b>Find a food on the list:</b> type any part of its name in the box above the list, such as "brocoli" or "sweet pot". Capitals, plurals and small typos don't matter. Tap a match (or press Enter for the first one) and the list jumps to it and highlights it.</li>
           <li><b>Add a food that isn't on the list:</b> copy the label numbers. Fractions like 1/2 are fine. "Most per meal" sets your own limit for that food.</li>
@@ -549,10 +559,10 @@
   <p class="ver">Version <span id="appVer"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.49"></script>
-<script src="js/calc.js?v=0.49"></script>
-<script src="js/store.js?v=0.49"></script>
-<script src="js/sync.js?v=0.49"></script>
-<script src="js/app.js?v=0.49"></script>
+<script src="js/foods.js?v=0.50"></script>
+<script src="js/calc.js?v=0.50"></script>
+<script src="js/store.js?v=0.50"></script>
+<script src="js/sync.js?v=0.50"></script>
+<script src="js/app.js?v=0.50"></script>
 </body>
 </html>

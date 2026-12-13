@@ -1217,6 +1217,48 @@
   $("#shopPrint").addEventListener("click", () => { try { window.print(); } catch (err) {} });
   $("#shopUntick").addEventListener("click", () => { shop = shop.map(x => x.got ? Object.assign({}, x, { got: false }) : x); Store.set({ shop }); renderShop(); });
   $("#shopClearGot").addEventListener("click", () => { shop = shop.filter(x => !x.got); Store.set({ shop }); renderShop(); renderHave(); });
+  // ---------- load store prices (a file of kind "my-diet-helper-prices"; never part of the app itself) ----------
+  let spData = null;
+  function spParse(text) {
+    let d; try { d = JSON.parse(text); } catch (e) { return "That isn't a prices file (it couldn't be read)."; }
+    if (!d || d.kind !== "my-diet-helper-prices" || !Array.isArray(d.items)) return "That isn't a My Diet Helper prices file.";
+    const rows = d.items.filter(x => x && typeof x.name === "string" && x.name.trim()).map(x => {
+      const price = Number(x.price), per = String(x.per || "").trim().slice(0, 40), note = String(x.note || "").trim();
+      const store = String(d.store || "Store").split(",")[0].replace(/\s*(Supercenter|Neighborhood Market)?\s*#?\d*$/i, "").trim() || "Store";
+      return { k: priceKey(x.name), id: x.id, price: price > 0 && price < 10000 ? Math.round(price * 100) / 100 : 0,
+        note: note ? (store + (per ? ", per " + per : "") + ": " + note).slice(0, 500) : "" };
+    }).filter(r => r.price || r.note);
+    if (!rows.length) return "That file has no prices in it.";
+    return { rows, store: String(d.store || ""), checked: String(d.checked || "") };
+  }
+  function spShow(r) {
+    spData = typeof r === "string" ? null : r; $("#spBtns").hidden = !spData;
+    if (!spData) { $("#spPreview").innerHTML = '<p class="hint">' + esc(r) + "</p>"; return; }
+    const pr = spData.rows.filter(x => x.price), nt = spData.rows.filter(x => x.note);
+    const mineP = pr.filter(x => prices[x.k] > 0 && prices[x.k] !== x.price).length, mineN = nt.filter(x => snotes[x.k] && snotes[x.k] !== x.note).length;
+    $("#spPreview").innerHTML = "<p>" + esc(spData.store || "Store prices") + (spData.checked ? ", checked " + esc(spData.checked) : "") + ": <b>" + pr.length + " prices</b> and <b>" + nt.length + " notes</b>. " +
+      (mineP || mineN ? mineP + " of the prices and " + mineN + " of the notes would replace ones you already have." : "None of them would replace anything you typed.") + "</p>";
+  }
+  function spApply(replace) {
+    if (!spData) return; let np = 0, nn = 0;
+    spData.rows.forEach(r => {
+      if (r.price && (replace || !(prices[r.k] > 0))) { if (prices[r.k] !== r.price) np++; prices[r.k] = r.price; }
+      if (r.note && (replace || !snotes[r.k])) { if (snotes[r.k] !== r.note) nn++; snotes[r.k] = r.note; }
+    });
+    const byK = {}; spData.rows.forEach(r => { byK[r.k] = r; });
+    shop = shop.map(x => { const r = byK[priceKey(x.name)]; if (!r) return x; const y = Object.assign({}, x);
+      if (r.price && (replace || !(y.price > 0))) y.price = r.price;
+      if (r.note && (replace || !y.note)) y.note = r.note; return y; });
+    Store.set({ prices, snotes, shop }); renderShop();
+    $("#spPreview").innerHTML = '<p>Done: ' + np + " prices and " + nn + " notes filled in. Your shopping list uses them now, and new items pick them up when you add them.</p>";
+    $("#spBtns").hidden = true; spData = null; $("#spText").value = ""; $("#spFile").value = "";
+  }
+  $("#spFile").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 2e6) { spShow("That file is too big to be a prices file."); return; }
+    const rd = new FileReader(); rd.onload = () => spShow(spParse(String(rd.result))); rd.readAsText(f); });
+  $("#spCheck").addEventListener("click", () => spShow(spParse($("#spText").value)));
+  $("#spBlanks").addEventListener("click", () => spApply(false));
+  $("#spAll").addEventListener("click", () => spApply(true));
   let clearArmed = false;
   $("#shopClear").addEventListener("click", () => {
     if (!clearArmed) { clearArmed = true; $("#shopClear").textContent = "Tap again to clear everything"; setTimeout(() => { clearArmed = false; $("#shopClear").textContent = "Clear the whole list"; }, 4000); return; }
