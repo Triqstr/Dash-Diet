@@ -1,0 +1,18 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
+  const p = await b.newPage({ viewport: { width: 390, height: 900 } }); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(u+'#shop'); await p.click('#spBox summary'); await p.setInputFiles('#spFile', process.argv[3]); await p.waitForTimeout(300); await p.click('#spAdd');
+  const n0 = await p.$$eval('#shopList li', a=>a.length);
+  await p.goto(u+'#have'); await p.waitForTimeout(200); await p.click('[data-mode=shop]'); await p.waitForTimeout(200);
+  console.log('season ticked', await p.$$eval('#haveList input[data-h^=sx_]:checked',a=>a.map(x=>x.dataset.h).join(',')));
+  console.log('other group', await p.$$eval('#haveList .hgroup h3', a=>a.slice(-2).map(x=>x.textContent).join(' / ')));
+  await p.check('[data-h=sx_black_pepper]'); await p.waitForTimeout(100);
+  await p.uncheck('[data-h=sx_garlic]'); await p.waitForTimeout(100);
+  const names = await p.evaluate(()=>[...document.querySelectorAll('#shopList .sname')].map(x=>x.textContent));
+  console.log('shop count', n0, '->', names.length, 'pepper', names.some(n=>n.startsWith('Black pepper')), 'garlic', names.some(n=>n==='Garlic'));
+  await p.fill('#gq','cumin'); await p.waitForTimeout(100); console.log('search', await p.$eval('#gqHits',e=>e.innerText));
+  await p.click('[data-mode=have]'); await p.waitForTimeout(100); await p.check('[data-h=sx_paprika]'); await p.reload(); await p.waitForTimeout(200);
+  console.log('have paprika', await p.isChecked('[data-h=sx_paprika]'));
+  await p.goto(u+'#meal'); await p.waitForTimeout(200);
+  await p.goto(u+'#have'); await p.evaluate(()=>document.querySelector('#h-sx_garlic').scrollIntoView()); await p.screenshot({path:'/tmp/shots/season.png'});
+  console.log(errs); await b.close(); })();
