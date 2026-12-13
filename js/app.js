@@ -25,7 +25,9 @@
   // ---------- routing ----------
   const VIEWS = ["meal", "log", "progress", "plan", "have", "facts", "shop", "recipes", "help", "features"];
   let shop = Array.isArray(st.shop) ? st.shop.filter(x => x && x.id && x.name) : [];
-  let prices = st.prices && typeof st.prices === "object" ? Object.assign({}, st.prices) : {}; // remembered price per unit, by item name
+  let prices = st.prices && typeof st.prices === "object" ? Object.assign({}, st.prices) : {};
+  let aisles = st.aisles && typeof st.aisles === "object" ? Object.assign({}, st.aisles) : {}; // remembered aisle, by item name
+  let shopSort = st.shopSort === "aisle" ? "aisle" : ""; // remembered price per unit, by item name
   let tickMode = "have";
   let log = Array.isArray(st.log) ? st.log : [];
   // snacks: label facts for one label serving; logged on their own, not as a meal
@@ -1097,7 +1099,22 @@
   function shopOrder(x) { const f = byId[x.id]; return f ? GROUPS.findIndex(g => g.id === f.group) * 1000 + FOODS.indexOf(f) : 99999; }
   // prices: "How much" starts with how many (10 cans, 2.5 lb, 1/2 gallon; nothing = 1); cost = that × price per
   const priceKey = name => String(name).toLowerCase().trim();
-  function withPrice(x) { const p = prices[priceKey(x.name)]; return p > 0 && !(x.price > 0) ? Object.assign({}, x, { price: p }) : x; }
+  function withPrice(x) {
+    const k = priceKey(x.name), p = prices[k], a = aisles[k], y = Object.assign({}, x);
+    if (p > 0 && !(y.price > 0)) y.price = p;
+    if (a && !y.aisle) y.aisle = a;
+    return y;
+  }
+  // aisle order: letter, then number (A2 before A10); items without an aisle go last
+  function aisleKey(a) { const m = String(a || "").trim().toUpperCase().match(/^([A-Z]*)\s*-?\s*(\d*)/); return m && (m[1] || m[2]) ? [m[1], m[2] ? +m[2] : -1] : null; }
+  function byShopOrder(a, b) {
+    if (shopSort === "aisle") {
+      const x = aisleKey(a.aisle), y = aisleKey(b.aisle);
+      if (x && !y) return -1; if (y && !x) return 1;
+      if (x && y) { if (x[0] !== y[0]) return x[0] < y[0] ? -1 : 1; if (x[1] !== y[1]) return x[1] - y[1]; }
+    }
+    return shopOrder(a) - shopOrder(b);
+  }
   function howMany(qty) { const m = String(qty || "").trim().match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d*\.?\d+\s*[¼½¾⅓⅔]?|[¼½¾⅓⅔])/); const n = m ? parseAmt(m[1]) : NaN; return n > 0 ? n : 1; }
   const money = n => "$" + (Math.round(n * 100) / 100).toFixed(2);
   const costOf = x => x.price > 0 ? howMany(x.qty) * x.price : 0;
@@ -1114,9 +1131,12 @@
   function renderShop() {
     $("#shopBar").hidden = tickMode !== "shop";
     $("#shopCount").textContent = shop.length + (shop.length === 1 ? " item" : " items") + " on your list";
-    const list = shop.slice().sort((a, b) => shopOrder(a) - shopOrder(b));
+    const list = shop.slice().sort(byShopOrder);
+    $("#shopSortAisle").checked = shopSort === "aisle";
     $("#shopList").innerHTML = list.map(x => '<li class="' + (x.got ? "got" : "") + '"><label class="gotit"><input type="checkbox" data-got="' + esc(x.id) + '"' + (x.got ? " checked" : "") + ' aria-label="Got ' + esc(x.name) + '"></label>' +
       '<span class="sname">' + esc(x.name) + "</span>" +
+      '<input class="saisle" data-aisle="' + esc(x.id) + '" value="' + esc(x.aisle || "") + '" placeholder="Aisle" aria-label="Aisle for ' + esc(x.name) + '" maxlength="5" autocapitalize="characters">' +
+      '<span class="paisle">' + esc(x.aisle || "") + "</span>" +
       '<input class="sqty" data-qty="' + esc(x.id) + '" value="' + esc(x.qty || "") + '" placeholder="How much? e.g. 10 cans" aria-label="How much ' + esc(x.name) + '" maxlength="40">' +
       '<span class="pqty">' + esc(x.qty || "") + "</span>" +
       '<label class="sprice"><span class="sper">' + esc(perWord(x.qty)) + '</span> $<input data-price="' + esc(x.id) + '" type="text" inputmode="decimal" value="' + (x.price > 0 ? (Math.round(x.price * 100) / 100).toFixed(2) : "") + '" placeholder="0.00" aria-label="Price ' + esc(perWord(x.qty)) + " for " + esc(x.name) + '"></label>' +
@@ -1138,9 +1158,20 @@
     if (g) { shop = shop.map(x => x.id === g ? Object.assign({}, x, { got: e.target.checked }) : x); Store.set({ shop }); renderShop(); const again = document.querySelector('[data-got="' + g + '"]'); if (again) again.focus({ preventScroll: true }); }
     if (q) { shop = shop.map(x => x.id === q ? Object.assign({}, x, { qty: e.target.value.slice(0, 40) }) : x); Store.set({ shop }); renderShop(); }
     if (e.target.dataset.price) setPrice(e.target.dataset.price, e.target.value, true);
+    if (e.target.dataset.aisle) setAisle(e.target.dataset.aisle, e.target.value, shopSort === "aisle");
   });
+  function setAisle(id, raw, redraw) {
+    const v = String(raw).trim().toUpperCase().slice(0, 5);
+    shop = shop.map(x => { if (x.id !== id) return x; const y = Object.assign({}, x); if (v) y.aisle = v; else delete y.aisle; return y; });
+    const it = shop.find(x => x.id === id);
+    if (it) { if (v) aisles[priceKey(it.name)] = v; else delete aisles[priceKey(it.name)]; }
+    Store.set({ shop, aisles });
+    if (redraw) renderShop();
+  }
+  $("#shopSortAisle").addEventListener("change", e => { shopSort = e.target.checked ? "aisle" : ""; Store.set({ shopSort }); renderShop(); });
   $("#shopList").addEventListener("input", e => {
     if (e.target.dataset.price) { setPrice(e.target.dataset.price, e.target.value, false); return; }
+    if (e.target.dataset.aisle) { e.target.value = e.target.value.toUpperCase(); setAisle(e.target.dataset.aisle, e.target.value, false); const pa = e.target.nextElementSibling; if (pa) pa.textContent = e.target.value; return; }
     const q = e.target.dataset.qty; if (!q) return;
     shop = shop.map(x => x.id === q ? Object.assign({}, x, { qty: e.target.value.slice(0, 40) }) : x); Store.set({ shop });
     const p = e.target.nextElementSibling; if (p) p.textContent = e.target.value;
@@ -1152,8 +1183,8 @@
     shop = shop.concat(withPrice({ id: "x_" + Date.now().toString(36), name, qty: f.qty.value.trim().slice(0, 40), got: false }));
     Store.set({ shop }); f.reset(); f.item.focus(); renderShop();
   });
-  const shopText = () => { const l = shop.slice().sort((a, b) => shopOrder(a) - shopOrder(b)).filter(x => !x.got);
-    return l.map(x => "- " + x.name + (x.qty ? ": " + x.qty : "") + (x.price > 0 ? " (" + money(costOf(x)) + ")" : "")).join("\n"); };
+  const shopText = () => { const l = shop.slice().sort(byShopOrder).filter(x => !x.got);
+    return l.map(x => "- " + (x.aisle ? "[" + x.aisle + "] " : "") + x.name + (x.qty ? ": " + x.qty : "") + (x.price > 0 ? " (" + money(costOf(x)) + ")" : "")).join("\n"); };
   $("#shopCopy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText("Shopping list\n" + shopText()); $("#shopMsg").textContent = "Copied. Paste it into a text or note."; }
     catch (err) { $("#shopMsg").textContent = "Couldn't copy here. Select the list and copy it yourself."; }
@@ -1207,6 +1238,8 @@
     planDate = typeof s.planDate === "string" ? s.planDate : "";
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
     prices = s.prices && typeof s.prices === "object" ? Object.assign({}, s.prices) : {};
+    aisles = s.aisles && typeof s.aisles === "object" ? Object.assign({}, s.aisles) : {};
+    shopSort = s.shopSort === "aisle" ? "aisle" : "";
     favs = Array.isArray(s.favs) ? s.favs.filter(x => x && x.id && Array.isArray(x.meal)) : [];
     snacks = cleanSnacks(s.snacks);
     bg = Array.isArray(s.bg) ? s.bg.filter(x => x && x.date && x.v > 0) : [];
