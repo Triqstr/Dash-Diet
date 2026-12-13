@@ -7,8 +7,8 @@
 <meta name="claude:search" content="A DASH diet meal helper. You enter your weight, height and goal to set daily calories, tick the foods you have for a meal, and it shows how much of each to eat, with meat by size like a deck of cards and vegetables in cups. It also keeps a kidney and diabetes friendly grocery list and suggests recipes from what you have. Looks like a dinner plate beside a portion list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;800&display=swap">
-<meta name="app-version" content="0.46">
-<link rel="stylesheet" href="css/app.css?v=0.46">
+<meta name="app-version" content="0.47">
+<link rel="stylesheet" href="css/app.css?v=0.47">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -379,6 +379,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.47 <small>Dec 13, 2026</small></h3><ul><li><b>Donate</b> button (Ko-fi) at the bottom of every page and in Help.</li><li>New license from this version on: Creative Commons BY-ND 4.0 (free to use and share unchanged, with credit). Earlier versions stay under the GNU GPL v3.</li></ul>
       <h3>v0.46 <small>Dec 13, 2026</small></h3><ul><li>Copyright © 2026 Ward's Computing, shown at the bottom of every page, in Help, and on the printed shopping list and doctor report.</li></ul>
       <h3>v0.45 <small>Dec 13, 2026</small></h3><ul><li>Updates arrive faster: the web version checks for a newer version when you open it, and shows a <b>Tap to update</b> bar at the top. The version number is shown at the bottom of every page.</li></ul>
       <h3>v0.44 <small>Dec 13, 2026</small></h3><ul><li>Bigger notes area under each Shopping list item: it stretches across the row and grows as you type longer notes.</li></ul>
@@ -428,7 +429,8 @@
   <section class="view" id="v-help" hidden>
     <div class="band-head"><h2>Help and quick reference</h2>
       <p>Short how-tos for every part of the app. Tap a topic to open it. To see what's new in each version, open the <a href="#features">Features</a> tab.</p>
-      <p class="hint">My Diet Helper, copyright © 2026 Ward's Computing. Free software under the GNU General Public License v3.</p></div>
+      <p class="hint">My Diet Helper, copyright © 2026 Ward's Computing. Free to use and share unchanged under <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a>.</p>
+      <p>Find the app helpful? <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p></div>
     <div class="help">
       <details open><summary>Getting started</summary>
         <ol>
@@ -540,13 +542,13 @@
 
 <footer class="foot">
   <p>Rules from the NHLBI DASH eating plan, made stricter where the BC Renal Diabetes Kidney-Friendly Grocery List is stricter. Calorie numbers are estimates. This is not medical advice: check your numbers with your doctor or renal dietitian.</p>
-  <p class="ver">Version <span id="appVer"></span> · Copyright © 2026 Ward's Computing. Free software under the GNU GPL v3.</p>
+  <p class="ver">Version <span id="appVer"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.46"></script>
-<script src="js/calc.js?v=0.46"></script>
-<script src="js/store.js?v=0.46"></script>
-<script src="js/sync.js?v=0.46"></script>
-<script src="js/app.js?v=0.46"></script>
+<script src="js/foods.js?v=0.47"></script>
+<script src="js/calc.js?v=0.47"></script>
+<script src="js/store.js?v=0.47"></script>
+<script src="js/sync.js?v=0.47"></script>
+<script src="js/app.js?v=0.47"></script>
 </body>
 </html>

@@ -36,4 +36,6 @@ Good to know
      .html file in your browser.
    - Not medical advice. Check your numbers with your doctor or dietitian.
 
-My Diet Helper - Copyright (C) 2026 Ward's Computing. Free software under the GNU GPL v3.
+My Diet Helper - Copyright (C) 2026 Ward's Computing.
+Free to use and share unchanged under CC BY-ND 4.0 (https://creativecommons.org/licenses/by-nd/4.0/).
+Support the project: https://ko-fi.com/futureflow
