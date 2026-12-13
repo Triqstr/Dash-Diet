@@ -51,6 +51,10 @@
 
   // ---------- build a meal ----------
   function tag(f) {
+    const pref = profile.kidney && f.pref ? ' <span class="tag pref" title="Lower in potassium and phosphorus">preferred food</span>' : "";
+    return pref + tag0(f);
+  }
+  function tag0(f) {
     const salty = profile.lymph && f.na > 140 ? ' <span class="tag salty" title="Over 140 mg sodium a serving">salty</span>' : "";
     if (!profile.kidney) return salty;
     if (f.kidney === "avoid") return '<span class="tag avoid">not on list</span>' + salty;
@@ -228,7 +232,7 @@
       const cap = C.capOf(profile, f), capTxt = isFinite(cap) ? C.frac(cap * f.qty) + " " + (f.unit === "each" ? C.eachWord(f, cap * f.qty) : f.unit) : "";
       const lim = !r.d || !capTxt ? "" : r.serv > cap + 0.01 ? '<small class="limover">Over your limit of ' + esc(capTxt) + " a meal. Tap − to come back down.</small>" : r.serv >= cap - 0.01 ? '<small class="limat">' + (capHit === f.id ? "Can't add more. " : "") + "This is your limit of " + esc(capTxt) + " a meal.</small>" : "";
       if (!r.d) return '<li class="skip"><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + nm + '</span><b class="amt">none</b><small>' + esc(r.skip) + "</small>" + reset + "</div>" + stepper + '<span class="kc">0 cal</span>' + x + "</li>";
-      return '<li' + (r.adjusted ? ' class="mine"' : "") + '><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + nm + (r.adjusted ? " · your amount" : "") + '</span><b class="amt">' + esc(dd.big) + "</b>" +
+      return '<li' + (r.adjusted ? ' class="mine"' : "") + '><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + nm + (r.adjusted ? " · your amount" : "") + tag(f) + '</span><b class="amt">' + esc(dd.big) + "</b>" +
         (dd.small ? "<small>" + esc(dd.small) + "</small>" : "") + lim + sel + (f.note && profile.kidney ? '<small class="fnote">' + esc(f.note) + "</small>" : "") + nb + reset +
         "</div>" + stepper + '<span class="kc">' + fmt(r.kcal) + " cal</span>" + x + np + "</li>";
     }).join("") || '<li class="empty">Nothing picked yet. Tap the foods you have on the left.</li>';

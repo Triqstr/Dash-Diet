@@ -1,0 +1,11 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
+  const p = await b.newPage({ viewport: { width: 390, height: 900 } }); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(u+'#have'); await p.waitForTimeout(300);
+  console.log('grocery pref', (await p.$$('.hitem .tag.pref')).length);
+  await p.goto(u+'#meal'); await p.click('#clearMeal'); console.log('chips pref', (await p.$$('.chip .tag.pref')).length);
+  for (const id of ['white_bread','canned_pears','chicken']) await p.click(`.chip[data-id="${id}"]`);
+  console.log('plate', await p.$$eval('#portions .fname', l=>l.map(x=>x.innerText)));
+  await p.screenshot({path:'/tmp/pref.png'});
+  await p.goto(u+'#plan'); await p.uncheck('[name=kidney]'); await p.goto(u+'#have'); console.log('kidney off pref', (await p.$$('.hitem .tag.pref')).length);
+  console.log(errs); await b.close(); })();
