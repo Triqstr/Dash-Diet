@@ -1,5 +1,7 @@
 # My Diet Helper
 
+Copyright © 2026 Ward's Computing.
+
 A DASH diet portion helper (formerly "DASH Diet Portion Helper"), with optional kidney disease, diabetes and lymphedema settings.
 
 A small web app: enter your body stats once, pick the foods you have for a meal,
@@ -40,3 +42,7 @@ it, so the README download link serves the current version.
 ## Tests
 `node tests/reload-warnings.test.js "$PWD/index.html"` (needs Playwright) checks that
 the same meal shows the same warnings after a reload and after "I ate this".
+
+## License
+
+Copyright © 2026 Ward's Computing. My Diet Helper is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 (see [LICENSE](LICENSE)).

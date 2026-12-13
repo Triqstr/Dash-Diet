@@ -35,3 +35,5 @@ Good to know
    - On a Mac or Linux PC it works the same way: unzip, then open the
      .html file in your browser.
    - Not medical advice. Check your numbers with your doctor or dietitian.
+
+My Diet Helper - Copyright (C) 2026 Ward's Computing. Free software under the GNU GPL v3.
