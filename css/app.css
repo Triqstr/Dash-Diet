@@ -238,3 +238,6 @@ details ol{padding-left:20px;font-size:15px}
 .hrow{scroll-margin-top:calc(var(--tabsH,0px) + 48px)}
 .hrow.flash{animation:hflash 2.4s ease-out}
 @keyframes hflash{0%,40%{background:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent)}100%{background:transparent;box-shadow:none}}
+.planday{align-items:center;gap:8px;margin:0 0 10px;font-size:15px}
+.planday select,.planday input{width:auto;flex:0 0 auto;font:inherit;min-height:40px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:inherit}
+.wlabel{font-weight:700;font-size:14px;margin:10px 0 2px;text-transform:uppercase;letter-spacing:.04em;color:var(--on)}
