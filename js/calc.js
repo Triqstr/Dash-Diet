@@ -39,6 +39,7 @@
     q.heightIn = Math.min(11.9, Math.max(0, num(q.heightIn, 8)));
     q.weightLb = Math.min(900, Math.max(80, num(q.weightLb, 200)));
     q.goalLb = Math.min(q.weightLb, Math.max(80, num(q.goalLb, q.weightLb)));
+    q.startLb = num(q.startLb, 0); q.startLb = q.startLb >= 80 && q.startLb <= 900 ? q.startLb : 0; // 0 = use the first weigh-in
     q.pace = Math.min(2, Math.max(0, num(q.pace, 1)));
     q.meals = Math.min(4, Math.max(1, Math.round(num(q.meals, 3))));
     q.carbCap = Math.min(150, Math.max(30, num(q.carbCap, 60)));

@@ -479,16 +479,16 @@
       $("#wSummary").innerHTML = '<p class="hint">No weigh-ins yet. Your plan uses ' + fmt(profile.weightLb) + " lb from My plan. Save your first weigh-in to start the chart.</p>";
       $("#wChart").innerHTML = ""; $("#wList").innerHTML = ""; wPts = []; return;
     }
-    const first = w[0], last = w[w.length - 1];
-    const lost = first.lb - last.lb, toGo = Math.max(0, last.lb - goal);
+    const first = w[0], last = w[w.length - 1], startW = startWeight(w);
+    const lost = startW - last.lb, toGo = Math.max(0, last.lb - goal);
     const back = w.filter(x => x.date >= shift(last.date, -28) && x.date < last.date);
     let rate = null;
     if (back.length) { const a = back[0], days = (fromKey(last.date) - fromKey(a.date)) / 864e5; if (days >= 6) rate = (a.lb - last.lb) / days * 7; }
     const next = shift(last.date, 7);
     const stat = (l, v) => "<div><span>" + l + "</span><b>" + v + "</b></div>";
-    $("#wSummary").innerHTML = '<div class="wstats">' + stat("Now", r1(last.lb) + " lb") + stat("Lost so far", r1(lost) + " lb") + stat("To goal", r1(toGo) + " lb") +
+    $("#wSummary").innerHTML = '<div class="wstats">' + stat("Now", r1(last.lb) + " lb") + stat(lost >= 0 ? "Lost since start" : "Gained since start", r1(Math.abs(lost)) + " lb") + stat("To goal", r1(toGo) + " lb") +
       (rate != null ? stat("Per week lately", (rate >= 0 ? "−" : "+") + C.frac(Math.round(Math.abs(rate) * 4) / 4) + " lb") : "") + "</div>" +
-      '<p class="hint">Next weigh-in: ' + niceDate(next, { weekday: "long", month: "short", day: "numeric" }) + ". Your plan uses " + fmt(profile.weightLb) + " lb.</p>";
+      '<p class="hint">Starting weight ' + r1(startW) + " lb" + (profile.startLb ? " (from My plan)" : " (your first weigh-in)") + '. Next weigh-in: ' + niceDate(next, { weekday: "long", month: "short", day: "numeric" }) + ". Your plan uses " + fmt(profile.weightLb) + " lb.</p>";
     // chart: one line, goal as a dashed reference line
     const W = 640, H = 260, L = 48, R = 16, T = 16, B = 30;
     const t0 = fromKey(first.date).getTime(), t1 = Math.max(fromKey(last.date).getTime(), t0 + 7 * 864e5);
@@ -589,6 +589,14 @@
 
   // ---------- doctor report ----------
   let repText = "";
+  // starting weight: the one set in My plan, or else the first weigh-in
+  function startWeight(sorted) { return profile.startLb || (sorted.length ? sorted[0].lb : profile.weightLb); }
+  // weight change in a date range: from the last weigh-in before it (or the start) to the last one in it
+  function weekLoss(sorted, from, to) {
+    const inR = sorted.filter(x => x.date >= from && x.date <= to); if (!inR.length) return null;
+    const before = sorted.filter(x => x.date < from), base = before.length ? before[before.length - 1] : (profile.startLb ? { lb: profile.startLb, date: "" } : inR[0]);
+    return { base, last: inR[inR.length - 1], lost: base.lb - inR[inR.length - 1].lb };
+  }
   function renderReport() {
     if (!$("#repEnd").value) $("#repEnd").value = dayKey(new Date());
     const end = $("#repEnd").value, start = shift(end, -6), inRange = d => d >= start && d <= end;
@@ -626,8 +634,10 @@
     else {
       const last = wTo[wTo.length - 1], first = w[0];
       const lines = ["Latest: " + r1(last.lb) + " lb on " + niceDate(last.date) + ". Goal " + fmt(profile.goalLb) + " lb."];
-      if (wIn.length > 1) lines.push("This week: " + r1(wIn[0].lb) + " to " + r1(wIn[wIn.length - 1].lb) + " lb.");
-      if (first.date < last.date) { const wks = (fromKey(last.date) - fromKey(first.date)) / 6048e5; lines.push("Since " + niceDate(first.date, { month: "short", day: "numeric", year: "numeric" }) + ": " + (first.lb >= last.lb ? "down " : "up ") + r1(Math.abs(first.lb - last.lb)) + " lb" + (wks >= 1 ? ", about " + r1(Math.abs(first.lb - last.lb) / wks) + " lb a week" : "") + "."); }
+      const wl = weekLoss(w, start, end), sw = startWeight(w), tot = sw - last.lb;
+      const word = n => (n >= 0 ? "lost " : "gained ") + r1(Math.abs(n)) + " lb";
+      lines.push(wl ? "This week: " + word(wl.lost) + " (" + r1(wl.base.lb) + " to " + r1(wl.last.lb) + " lb)." : "This week: no weigh-in.");
+      lines.push("In total: " + word(tot) + " since starting at " + r1(sw) + " lb" + (profile.startLb ? "" : " on " + niceDate(first.date, { month: "short", day: "numeric", year: "numeric" })) + ".");
       h += lines.map(l => "<p>" + esc(l) + "</p>").join(""); lines.forEach(l => txt.push("- " + l));
     }
     // blood sugar
@@ -731,7 +741,7 @@
   const form = $("#profile");
   form.activity.innerHTML = Object.entries(C.ACTIVITY).map(([k, v]) => '<option value="' + k + '">' + esc(v.label) + "</option>").join("");
   function fillForm() {
-    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "meals", "carbCap", "sodiumCap", "potCap", "phCap", "proG", "meatOz", ...LIMITS].forEach(k => { form[k].value = profile[k]; });
+    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "startLb", "activity", "meals", "carbCap", "sodiumCap", "potCap", "phCap", "proG", "meatOz", ...LIMITS].forEach(k => { form[k].value = k === "startLb" && !profile[k] ? "" : profile[k]; });
     form.pace.value = String(profile.pace);
     form.kidney.checked = profile.kidney;
     form.lymph.checked = profile.lymph;
@@ -741,7 +751,7 @@
   }
   function readForm() {
     const p = {};
-    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "activity", "pace", "meals", "carbCap", "sodiumCap", "potCap", "phCap", "proG", "meatOz", ...LIMITS].forEach(k => { p[k] = form[k].value; });
+    ["sex", "age", "heightFt", "heightIn", "weightLb", "goalLb", "startLb", "activity", "pace", "meals", "carbCap", "sodiumCap", "potCap", "phCap", "proG", "meatOz", ...LIMITS].forEach(k => { p[k] = form[k].value; });
     p.kidney = form.kidney.checked;
     p.lymph = form.lymph.checked;
     p.diabetes = form.diabetes.checked;
