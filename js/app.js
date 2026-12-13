@@ -1254,7 +1254,14 @@
   // ---------- load store prices (a file of kind "my-diet-helper-prices"; never part of the app itself) ----------
   let spData = null;
   function spParse(text) {
-    let d; try { d = JSON.parse(text); } catch (e) { return "That isn't a prices file (it couldn't be read)."; }
+    let d; try { d = JSON.parse(text); } catch (e) { return "That file couldn't be read."; }
+    if (d && d.kind === "my-diet-helper-list" && Array.isArray(d.items)) {
+      const rows = d.items.filter(x => x && (typeof x.name === "string" && x.name.trim() || byId[x.id])).map(x => {
+        const f = x.id && byId[x.id], name = (f ? f.name : String(x.name).trim()).slice(0, 60);
+        return { id: f ? f.id : "", name, qty: String(x.qty || "").trim().slice(0, 40), note: String(x.note || "").trim().slice(0, 500) };
+      });
+      return rows.length ? { list: true, rows, title: String(d.title || "") } : "That list has no items in it.";
+    }
     if (!d || d.kind !== "my-diet-helper-prices" || !Array.isArray(d.items)) return "That isn't a My Diet Helper prices file.";
     const rows = d.items.filter(x => x && typeof x.name === "string" && x.name.trim()).map(x => {
       const price = Number(x.price), per = String(x.per || "").trim().slice(0, 40), note = String(x.note || "").trim();
@@ -1266,7 +1273,12 @@
     return { rows, store: String(d.store || ""), checked: String(d.checked || "") };
   }
   function spShow(r) {
-    spData = typeof r === "string" ? null : r; $("#spBtns").hidden = !spData;
+    spData = typeof r === "string" ? null : r; $("#spBtns").hidden = !spData || !!spData.list; $("#spAddRow").hidden = !spData || !spData.list;
+    if (spData && spData.list) {
+      const on = spData.rows.filter(x => shopHas(x)).length, n = spData.rows.length - on;
+      $("#spPreview").innerHTML = "<p>" + esc(spData.title || "A list of items") + ": <b>" + n + " to add</b>" + (on ? ", " + on + " already on your list (skipped)" : "") + ".</p>";
+      if (!n) $("#spAddRow").hidden = true; return;
+    }
     if (!spData) { $("#spPreview").innerHTML = '<p class="hint">' + esc(r) + "</p>"; return; }
     const pr = spData.rows.filter(x => x.price), nt = spData.rows.filter(x => x.note);
     const mineP = pr.filter(x => prices[x.k] > 0 && prices[x.k] !== x.price).length, mineN = nt.filter(x => snotes[x.k] && snotes[x.k] !== x.note).length;
@@ -1291,6 +1303,17 @@
     if (f.size > 2e6) { spShow("That file is too big to be a prices file."); return; }
     const rd = new FileReader(); rd.onload = () => spShow(spParse(String(rd.result))); rd.readAsText(f); });
   $("#spCheck").addEventListener("click", () => spShow(spParse($("#spText").value)));
+  function shopHas(r) { return shop.some(x => (r.id && x.id === r.id) || priceKey(x.name) === priceKey(r.name)); }
+  $("#spAdd").addEventListener("click", () => {
+    if (!spData || !spData.list) return; let n = 0;
+    spData.rows.forEach((r, i) => { if (shopHas(r)) return; n++;
+      const y = withPrice({ id: r.id || "x_" + Date.now().toString(36) + i, name: r.name, qty: r.qty, got: false });
+      if (r.note && !y.note) { y.note = r.note; snotes[priceKey(r.name)] = r.note; }
+      shop = shop.concat(y); });
+    Store.set({ shop, snotes }); renderShop(); renderHave();
+    $("#spPreview").innerHTML = "<p>Done: " + n + (n === 1 ? " item" : " items") + " added to your list.</p>";
+    $("#spAddRow").hidden = true; spData = null; $("#spText").value = ""; $("#spFile").value = "";
+  });
   $("#spBlanks").addEventListener("click", () => spApply(false));
   $("#spAll").addEventListener("click", () => spApply(true));
   let clearArmed = false;
