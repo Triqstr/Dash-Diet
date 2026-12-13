@@ -348,7 +348,7 @@
       <p>Add items from the Grocery list tab (choose "Tick what to buy"), or type any item below. Write how much in your own words, like "10 cans" or "2.5 lb", and the price per can or pound. The app multiplies them and adds up the total, and remembers each price for next time.</p></div>
     <div class="shop">
       <h2 class="printonly">Shopping list</h2>
-      <p id="shopTotal" class="shoptotal" aria-live="polite"></p>
+      <div class="shopbar" id="shopBarTop" hidden><button type="button" class="ghost" id="shopUntick">Clear ticks</button><span id="shopTotal" class="shoptotal" aria-live="polite"></span></div>
       <ol id="shopList" class="shoplist"></ol>
       <form id="shopAdd" class="row noprint" autocomplete="off">
         <input name="item" placeholder="Add any item, like paper towels" aria-label="Item to add" maxlength="60" style="flex:2 1 200px;width:auto">
@@ -376,6 +376,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.40 <small>Dec 13, 2026</small></h3><ul><li><b>Clear ticks</b> button on the Shopping list, fixed at the top beside the total. It unticks every item at once and keeps the items and prices.</li></ul>
       <h3>v0.39 <small>Dec 13, 2026</small></h3><ul><li>Prices on the Shopping list: type the price per item (or per lb, can and so on). The app works out each item's cost from "How much", adds up the items you tick off in a total at the top that stays on screen as you scroll, and remembers prices for next time. Prices sync, print and copy with the list.</li></ul>
       <h3>v0.38 <small>Dec 13, 2026</small></h3><ul><li><b>Preferred food</b> label (with Kidney disease ticked) on foods lower in potassium and phosphorus: white rice, white pasta, rice noodles, couscous, white bread, flour tortillas, cabbage, green beans, cauliflower, cucumber, bell peppers, onions, zucchini, yellow squash, apples, berries, grapes, pears, pineapple, and canned peaches and pears.</li><li>New foods: White bread, Flour tortilla, and Pears, canned, with carbs and the other nutrients from USDA values.</li><li>Carbs checked on every preferred food against USDA values. Pasta is now 21½ g carbs a ½ cup (was 20).</li></ul>
       <h3>v0.37 <small>Dec 13, 2026</small></h3><ul><li>More for Lymphedema: a daily water goal on My log (coffee, tea and alcohol don't count), an alcohol limit with alcohol in <b>Log a drink</b>, a <b>salty</b> tag on foods over 140 mg sodium a serving, and a full eating guide in My plan.</li></ul>
@@ -463,7 +464,7 @@
         <ul>
           <li><b>Tick what I have</b> marks food at home. Build a meal and Recipe ideas use these ticks.</li>
           <li><b>Tick what to buy</b> adds items to your <b>Shopping list</b>, where you can type any amount, like "10 cans".</li>
-          <li><b>Prices:</b> on the Shopping list, type the price next to each item. If "How much" starts with a number ("10 cans", "2.5 lb", "1/2 gallon"), the price is per can, pound or gallon and the app multiplies; otherwise it counts as 1. The total at the top counts only the items you tick off, so it shows what's in your cart. It stays on screen while you scroll. Prices are remembered by item name, so next time the price fills itself in.</li>
+          <li><b>Prices:</b> on the Shopping list, type the price next to each item. If "How much" starts with a number ("10 cans", "2.5 lb", "1/2 gallon"), the price is per can, pound or gallon and the app multiplies; otherwise it counts as 1. The total at the top counts only the items you tick off, so it shows what's in your cart. It stays on screen while you scroll. <b>Clear ticks</b> beside it unticks everything at once, keeping your items and prices. Prices are remembered by item name, so next time the price fills itself in.</li>
           <li>A green <span class="tag pref">preferred food</span> label (shown when Kidney disease is ticked) marks foods lower in potassium and phosphorus. It shows on the Grocery list, the Build a meal food buttons, and the foods on your plate. For breads and tortillas, pick ones with no "phosphate" in the ingredients.</li>
           <li><b>Find a food on the list:</b> type any part of its name in the box above the list, such as "brocoli" or "sweet pot". Capitals, plurals and small typos don't matter. Tap a match (or press Enter for the first one) and the list jumps to it and highlights it.</li>
           <li><b>Add a food that isn't on the list:</b> copy the label numbers. Fractions like 1/2 are fine. "Most per meal" sets your own limit for that food.</li>
