@@ -295,5 +295,14 @@ window.RECIPES = [
   const RINSE = { tuna: "always", canned_salmon: "always", beets: "always", water_chestnuts: "always",
     beans: "if", corn: "if", green_beans: "if", peas: "if", carrots: "if", mushrooms: "if", asparagus: "if", spinach: "if", pumpkin: "no" };
   window.FOODS.forEach(f => { if (RINSE[f.id]) f.rinse = RINSE[f.id]; });
+  // Salt-free seasonings and flavorings: grocery items only (not meal foods, no nutrition counted).
+  window.EXTRAS = [
+    ["garlic", "Garlic", "Fresh, or jarred minced. Not garlic salt."], ["garlic_powder", "Garlic powder", "Not garlic salt."], ["onion_powder", "Onion powder", "Not onion salt."],
+    ["black_pepper", "Black pepper", ""], ["cumin", "Cumin, ground", ""], ["chili_powder", "Chili powder", "Pick one with no salt in the ingredients."],
+    ["paprika", "Paprika", ""], ["oregano", "Oregano, dried", ""], ["basil", "Basil", "Fresh or dried."], ["thyme", "Thyme", ""], ["rosemary", "Rosemary", ""],
+    ["dill", "Dill", ""], ["ginger", "Ginger", "Fresh or ground."], ["cinnamon", "Cinnamon", ""], ["turmeric", "Turmeric", ""], ["red_pepper_flakes", "Red pepper flakes", ""],
+    ["cilantro", "Cilantro, fresh", ""], ["parsley", "Parsley, fresh", ""], ["limes", "Limes", ""], ["lemons", "Lemons", ""], ["vinegar", "Vinegar", "Cider, red wine or balsamic."],
+    ["salt_free_blend", "Salt-free seasoning blend", "Mrs. Dash or Great Value salt-free. Not salt substitutes like NoSalt or Nu-Salt: they're potassium."],
+  ].map(([id, name, note]) => ({ id: "sx_" + id, name, note, extra: true }));
   window.FOODS.forEach(f => { f.pref = {}; Object.keys(PREFS).forEach(c => { if (PREFS[c].includes(f.id)) f.pref[c] = true; }); Object.keys(NOTPREF).forEach(c => { if (NOTPREF[c].includes(f.id)) f.pref["no_" + c] = true; }); });
 })();

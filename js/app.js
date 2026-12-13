@@ -13,7 +13,7 @@
   let st = Store.get();
   let profile = C.normalize(st.profile);
   let meal = Array.isArray(st.meal) ? st.meal.filter(id => byId[id]) : SAMPLE.slice();
-  let have = new Set((st.have || []).filter(id => byId[id]));
+  let have = new Set((st.have || []).filter(id => byId[id] || String(id).startsWith("sx_")));
   let isSample = !Array.isArray(st.meal);
   let adj = st.adj && typeof st.adj === "object" ? Object.assign({}, st.adj) : {}; // the person's own amounts
   // amounts already on the plate when another food is added: kept as they are, so adding a food never shrinks the others
@@ -870,8 +870,8 @@
   }
   function findFoods(text) {
     const qs = words(text); if (!qs.length) return [];
-    return FOODS.map(f => {
-      const ws = words(f.name), gs = words((GROUPS.find(g => g.id === f.group) || {}).label || ""), flat = ws.join("");
+    return FOODS.concat(EXTRAS).map(f => {
+      const ws = words(f.name), gs = words(f.extra ? "seasonings spices herbs" : (GROUPS.find(g => g.id === f.group) || {}).label || ""), flat = ws.join("");
       let total = 0;
       for (const q of qs) {
         let best = 0; ws.forEach(w => { best = Math.max(best, wordScore(q, w)); });
@@ -931,19 +931,36 @@
   $("#sq").addEventListener("input", showShopHits);
   $("#sq").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const b = $("#sqHits [data-sgo]"); if (b) shopJump(b.dataset.sgo); } });
   $("#sqHits").addEventListener("click", e => { const b = e.target.closest("[data-sgo]"); if (b) shopJump(b.dataset.sgo); });
+  const EXTRAS = window.EXTRAS || [];
+  const onShop = it => shop.some(x => x.id === it.id || priceKey(x.name) === priceKey(it.name));
+  function extrasHtml() {
+    const row = (it, mine) => '<div class="hrow" id="h-' + esc(it.id) + '"><label class="hitem"><input type="checkbox" data-h="' + esc(it.id) + '"' + ((tickMode === "shop" ? onShop(it) : have.has(it.id)) ? " checked" : "") + "><span>" + esc(it.name) +
+      (it.note ? ' <small class="srv">' + esc(it.note) + "</small>" : "") + (mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label></div>";
+    let h = '<div class="hgroup"><h3><i style="background:#5f7d6b"></i>Seasoning (salt-free)</h3>' + EXTRAS.map(it => row(it)).join("") + "</div>";
+    const known = new Set(FOODS.concat(EXTRAS).map(f => priceKey(f.name))), other = shop.filter(x => !byId[x.id] && !known.has(priceKey(x.name)));
+    if (other.length && tickMode === "shop") h += '<div class="hgroup"><h3><i style="background:#8a8a8a"></i>Other items on your shopping list</h3>' + other.map(x => row({ id: x.id, name: x.name, note: x.note && x.note.length < 80 ? x.note : "" }, true)).join("") + "</div>";
+    return h;
+  }
   function renderHave() {
     $("#haveList").innerHTML = GROUPS.map(g => {
       const list = FOODS.filter(f => f.group === g.id);
       return '<div class="hgroup"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3>" +
         list.map(f => '<div class="hrow" id="h-' + f.id + '"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + ((tickMode === "shop" ? shop.some(x => x.id === f.id) : have.has(f.id)) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<label class="lim">Sodium <input type="text" inputmode="decimal" data-na="' + f.id + '" value="' + (f.naSet === true || f.na ? Math.round(f.na) : "") + '" placeholder="?" aria-label="Sodium for ' + esc(f.name) + '"> mg</label><label class="lim">Most per meal <input type="text" inputmode="text" data-lim="' + f.id + '" value="' + (f.maxMeal ? esc(C.frac(f.maxMeal * f.qty)) : "") + '" placeholder="none" aria-label="Most per meal for ' + esc(f.name) + '"> ' + esc(f.unit === "each" ? C.eachWord(f, 2) : UNIT_WORD[f.unit] || f.unit) + '</label><label class="lim">Potassium <input type="text" inputmode="decimal" data-k="' + f.id + '" value="' + (f.k != null ? Math.round(f.k) : "") + '" placeholder="?" aria-label="Potassium for ' + esc(f.name) + '"> mg</label><label class="lim">Protein <input type="text" inputmode="decimal" data-pro="' + f.id + '" value="' + (f.pro != null ? Math.round(f.pro * 10) / 10 : "") + '" placeholder="?" aria-label="Protein for ' + esc(f.name) + '"> g</label><label class="lim">Phosphorus <input type="text" inputmode="decimal" data-ph="' + f.id + '" value="' + (f.ph != null ? Math.round(f.ph) : "") + '" placeholder="?" aria-label="Phosphorus for ' + esc(f.name) + '"> mg per ' + esc(servingText(f)) + '</label><button type="button" class="reset" data-again="' + f.id + '">Add another form</button><button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
-    }).join("");
+    }).join("") + extrasHtml();
   }
   $("#haveList").addEventListener("change", e => {
     const id = e.target.dataset.h; if (!id) return;
+    const ex = !byId[id] && (EXTRAS.find(x => x.id === id) || shop.find(x => x.id === id));
     if (tickMode === "shop") {
+      if (ex) {
+        shop = e.target.checked ? (onShop(ex) ? shop : shop.concat(Object.assign(withPrice({ id: ex.id, name: ex.name, qty: "", got: false }), ex.note && !snotes[priceKey(ex.name)] ? { note: ex.note } : {})))
+          : shop.filter(x => x.id !== ex.id && priceKey(x.name) !== priceKey(ex.name));
+        Store.set({ shop }); renderShop(); renderHave(); return;
+      }
       shop = e.target.checked ? shop.concat(withPrice({ id, name: byId[id].name, qty: "", got: false })) : shop.filter(x => x.id !== id);
       Store.set({ shop }); renderShop(); return;
     }
+    if (!byId[id] && !EXTRAS.some(x => x.id === id)) return;
     e.target.checked ? have.add(id) : have.delete(id);
     Store.set({ have: [...have] }); renderRecipes(); renderChips();
   });
@@ -1352,7 +1369,7 @@
     showStatus();
     if (why !== "remote") { if (!Store.pending()) renderMeal(); return; }
     custom = Array.isArray(s.custom) ? s.custom.filter(f => f && f.id && f.group) : []; rebuildFoods();
-    st = s; profile = C.normalize(s.profile); have = new Set((s.have || []).filter(id => byId[id]));
+    st = s; profile = C.normalize(s.profile); have = new Set((s.have || []).filter(id => byId[id] || String(id).startsWith("sx_")));
     if (Array.isArray(s.meal)) { meal = s.meal.filter(id => byId[id]); isSample = false; }
     adj = s.adj && typeof s.adj === "object" ? Object.assign({}, s.adj) : {};
     keep = s.keep && typeof s.keep === "object" ? Object.assign({}, s.keep) : {};
