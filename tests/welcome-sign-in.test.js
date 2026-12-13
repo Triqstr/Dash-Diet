@@ -1,0 +1,15 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+const fs=require('fs'), path=require('path'); const root=process.argv[2];
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 900 } });
+  await ctx.route('https://triqstr.github.io/Dash-Diet/**', r => { let u=new URL(r.request().url()).pathname.replace('/Dash-Diet/',''); if(!u) u='index.html';
+    const f=path.join(root,u); const ct=u.endsWith('.js')?'text/javascript':u.endsWith('.css')?'text/css':'text/html';
+    r.fulfill({status: fs.existsSync(f)?200:404, contentType:ct, body: fs.existsSync(f)?fs.readFileSync(f):''}); });
+  let gis=0; await ctx.route('https://accounts.google.com/**', r => { gis++; r.fulfill({status:200, contentType:'text/javascript', body:'window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>{window.__asked=true;}})}}};'}); });
+  const p = await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto('https://triqstr.github.io/Dash-Diet/'); await p.waitForTimeout(500);
+  console.log('welcome visible', await p.isVisible('#welcome'), 'pill', await p.$eval('#syncPill',e=>e.innerText));
+  await p.screenshot({path:'/tmp/shots/welcome.png'});
+  await p.click('#welcomeSkip'); console.log('after skip', await p.isVisible('#welcome'), await p.evaluate(()=>location.hash));
+  await p.reload(); await p.waitForTimeout(300); console.log('after reload', await p.isVisible('#welcome'));
+  await p.click('#pillSignIn'); await p.waitForTimeout(500); console.log('sign-in asked', await p.evaluate(()=>window.__asked), gis);
+  console.log(errs); await b.close(); })();

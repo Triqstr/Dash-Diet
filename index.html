@@ -7,8 +7,8 @@
 <meta name="claude:search" content="A DASH diet meal helper. You enter your weight, height and goal to set daily calories, tick the foods you have for a meal, and it shows how much of each to eat, with meat by size like a deck of cards and vegetables in cups. It also keeps a kidney and diabetes friendly grocery list and suggests recipes from what you have. Looks like a dinner plate beside a portion list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;800&display=swap">
-<meta name="app-version" content="0.54">
-<link rel="stylesheet" href="css/app.css?v=0.54">
+<meta name="app-version" content="0.55">
+<link rel="stylesheet" href="css/app.css?v=0.55">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -34,6 +34,13 @@
 </header>
 
 <main>
+  <div class="welcome card" id="welcome" hidden role="region" aria-labelledby="welcomeH">
+    <h2 id="welcomeH">Welcome to My Diet Helper</h2>
+    <p>Everything you enter stays on this device. Nobody else can see it, not even the people who made the app.</p>
+    <p>To keep it safe and use it on your phone <b>and</b> your computer, sign in with Google. The app saves a copy to a private folder in <b>your own</b> Google Drive that only this app can open. It can't see your other Drive files.</p>
+    <div class="row"><button type="button" class="solid" id="welcomeGo">Sign in with Google to save and sync</button><button type="button" class="ghost" id="welcomeSkip">Skip for now</button></div>
+    <p class="hint">You can sign in any time with the button at the top of every page. Then start with <b>My plan</b> to enter your own numbers.</p>
+  </div>
   <!-- Build a meal -->
   <section class="view" id="v-meal">
     <div class="meal">
@@ -391,6 +398,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.55 <small>Dec 13, 2026</small></h3><ul><li>Easier <b>Google sign-in</b>: a welcome note the first time you open the online app, and a "Sign in with Google" button at the top of every page (it used to say "Sync is off").</li></ul>
       <h3>v0.54 <small>Dec 13, 2026</small></h3><ul><li><b>Seasoning</b> group at the bottom of the Grocery list: garlic, salt-free herbs and spices, lemons, limes, vinegar and salt-free blends. Tick them like any food. With "Tick what to buy" on, items you typed on the Shopping list show there too, under "Other items on your shopping list".</li></ul>
       <h3>v0.53 <small>Dec 13, 2026</small></h3><ul><li><b>Load a list of items</b>: the box at the bottom of the Shopping list (now "Load store prices or a list of items") also adds a whole list of items at once, with notes. Foods on the Grocery list get ticked there too. Items already on your list are skipped.</li></ul>
       <h3>v0.52 <small>Dec 13, 2026</small></h3><ul><li><b>Rinse reminder</b> for canned foods while salt is limited: a "rinse" or "rinse if canned" label on the Grocery list, Build a meal and Shopping list, and a "Rinse first" note under your meal.</li></ul>
@@ -531,7 +539,7 @@
           <li>Use the web version (triqstr.github.io/Dash-Diet) on both devices. The downloaded file can't sign in to Google.</li>
           <li>Go to <b>Progress</b> and tap <b>Sign in to Google and sync</b>. Allow access. Do this once on each device with the same Google account.</li>
           <li>Changes upload by themselves a few seconds later. If the other device doesn't show your latest entries, tap <b>Sync now</b> there.</li>
-          <li>The box at the top right shows sync at a glance: <b>⟳ Synced</b> means you're up to date; <b>Tap to sync</b> means it needs a tap; <b>Sync is off</b> takes you to turn it on.</li>
+          <li>The box at the top right shows sync at a glance: <b>⟳ Synced</b> means you're up to date; <b>Tap to sync</b> means it needs a tap; <b>Sign in with Google to save and sync</b> opens Google sign-in right away. Your data goes to a private app folder in your own Google Drive; nobody else can see it.</li>
           <li>If it says <b>Offline copy: not synced</b>, you're in the downloaded file, which keeps data on that computer only. Tap it to open the web version, and enter your data there instead.</li>
           <li>Google may ask you to sign in again about once a week. Nothing is lost.</li>
           <li>The app saves only to its own hidden folder in your Drive. It can't see your other files.</li>
@@ -570,10 +578,10 @@
   <p class="ver">Version <span id="appVer"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.54"></script>
-<script src="js/calc.js?v=0.54"></script>
-<script src="js/store.js?v=0.54"></script>
-<script src="js/sync.js?v=0.54"></script>
-<script src="js/app.js?v=0.54"></script>
+<script src="js/foods.js?v=0.55"></script>
+<script src="js/calc.js?v=0.55"></script>
+<script src="js/store.js?v=0.55"></script>
+<script src="js/sync.js?v=0.55"></script>
+<script src="js/app.js?v=0.55"></script>
 </body>
 </html>
