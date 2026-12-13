@@ -201,6 +201,7 @@
           <label>Height, inches<input name="heightIn" type="number" inputmode="decimal" min="0" max="11.9" step="0.5"></label>
           <label>Weight now, lb (updates from your weigh-ins)<input name="weightLb" type="number" inputmode="decimal" min="80" max="900"></label>
           <label>Goal weight, lb<input name="goalLb" type="number" inputmode="decimal" min="80" max="900"></label>
+          <label>Starting weight, lb (blank = first weigh-in)<input name="startLb" type="number" inputmode="decimal" min="0" max="900" step="0.1" placeholder="first weigh-in"></label>
         </div>
         <p class="hint" id="ageHint">These are example numbers, not yours. Enter your own age, sex, height, weight, goal and activity, then save.</p>
         <label>Activity<select name="activity"></select></label>
@@ -379,6 +380,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.48 <small>Dec 13, 2026</small></h3><ul><li><b>Starting weight</b> setting in My plan. The doctor report now says how much you lost this week and in total since your starting weight, and Progress shows "Lost since start".</li></ul>
       <h3>v0.47 <small>Dec 13, 2026</small></h3><ul><li><b>Donate</b> button (Ko-fi) at the bottom of every page and in Help.</li><li>New license from this version on: Creative Commons BY-ND 4.0 (free to use and share unchanged, with credit). Earlier versions stay under the GNU GPL v3.</li></ul>
       <h3>v0.46 <small>Dec 13, 2026</small></h3><ul><li>Copyright © 2026 Ward's Computing, shown at the bottom of every page, in Help, and on the printed shopping list and doctor report.</li></ul>
       <h3>v0.45 <small>Dec 13, 2026</small></h3><ul><li>Updates arrive faster: the web version checks for a newer version when you open it, and shows a <b>Tap to update</b> bar at the top. The version number is shown at the bottom of every page.</li></ul>
@@ -469,6 +471,7 @@
       <details><summary>Progress: weight, blood sugar and the doctor report</summary>
         <ul>
           <li><b>Weight:</b> weigh in once a week, same day and time. Your newest weight updates your calories and portions.</li>
+          <li><b>Starting weight:</b> if you weighed more before you started logging, enter that weight under <b>My plan</b>, Starting weight. "Lost since start" and the doctor report count from it. Leave it blank to count from your first weigh-in. The report also says how much you lost that week.</li>
           <li><b>Blood sugar</b> (diabetes only): enter the reading and when you took it. For after-meal readings, pick the meal so the app can show which meals came before high readings.</li>
           <li><b>Report for your doctor:</b> pick the week. <b>Print</b> works in the PC and web versions; <b>Copy as text</b> works everywhere, for email or a patient portal.</li>
         </ul></details>
