@@ -198,6 +198,14 @@
     }
     return on.every(c => pr[c]) ? "Preferred: " + on.map(c => PREF_WHY[c]).join("; ") : "";
   }
+  // Rinse reminder for canned foods when salt is limited (kidney, lymphedema, or sodium 2,300 mg a day or less).
+  // Returns "always", "if" (only if bought canned) or "".
+  function rinseOf(p, food) {
+    if (!p || !food || !(p.kidney || p.lymph || p.sodiumCap <= 2300)) return "";
+    if (food.rinse) return food.rinse === "no" ? "" : food.rinse; // "no": canned purée, nothing to rinse
+    const g = food.group; if (g === "fruit" || g === "sweet" || g === "drink") return "";
+    return /\bcann?ed\b|\bcans? of\b/i.test(String(food.name || "")) ? "always" : "";
+  }
   function capOf(p, food) { return (normalize(p).kidney || food.mine) && food.maxMeal ? food.maxMeal : Infinity; }
   // ---- other ways to show an amount (Build a meal "Show as") ---------------
   // weight in grams of one serving (food.qty of food.unit), if known
@@ -459,7 +467,7 @@
       .map(([label, v, lim, unit]) => ({ label, v, lim, unit, over: v > lim + 1e-6 }));
   }
 
-  const api = { logItem, sumItems, dayChecks, weekChecks, estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup, eachWord, measures, showAs, gramsPer, capOf, prefFor };
+  const api = { logItem, sumItems, dayChecks, weekChecks, estimate, step, adjustMeal, ACTIVITY, DEFAULT_PROFILE, TIERS, normalize, calories, dailyServings, perMeal, planMeal, describe, frac, roundCup, eachWord, measures, showAs, gramsPer, capOf, prefFor, rinseOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Calc = api;
 })(typeof window !== "undefined" ? window : globalThis);

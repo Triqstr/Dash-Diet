@@ -254,6 +254,7 @@ details ol{padding-left:20px;font-size:15px}
 .tag.salty{background:light-dark(#dfe7f5,#23304a);color:light-dark(#22406e,#b9cdf0)}
 .lrow.goal .lb span{background:light-dark(#4a7fc1,#7fa9e0)}
 .lrow.goal.met .lv{color:var(--on);font-weight:600}
+.tag.rinse{background:light-dark(#d9f0f3,#173a40);color:light-dark(#0e5560,#9fdbe4)}
 .tag.pref{background:light-dark(#d4edda,#1f3a2a);color:light-dark(#1d5a32,#9fd9b0)}
 .shoplist li{grid-template-columns:auto minmax(0,1.4fr) minmax(0,1fr) auto auto auto}
 .sprice{display:flex;align-items:center;gap:4px;font-size:14px;white-space:nowrap}
