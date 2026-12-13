@@ -10,7 +10,7 @@
   const FILE = "dash-state.json";
   const ON_KEY = "dashdiet.sync"; // this device's choice, not part of the synced data
   const API = "https://www.googleapis.com/drive/v3/files", UP = "https://www.googleapis.com/upload/drive/v3/files";
-  let token = null, tokenUntil = 0, client = null, fileId = null, busy = false, again = false, timer = null;
+  let token = null, tokenUntil = 0, client = null, fileId = null, busy = false, again = false, timer = null, busySince = 0, run = 0;
   let status = "", last = 0, dirty = false, uploading = false;
   const hasToken = () => !!token && Date.now() < tokenUntil - 60e3;
   const listeners = [];
@@ -32,16 +32,23 @@
     if (token && Date.now() < tokenUntil - 60e3) return token;
     await loadGis();
     return new Promise((ok, bad) => {
+      // some phones never report a closed or blocked sign-in window: give up after 2 minutes so a tap can try again
+      const giveUp = setTimeout(() => bad(new Error("Sign-in didn't finish. Tap to try again.")), 120e3);
+      const ok0 = ok, bad0 = bad; ok = v => { clearTimeout(giveUp); ok0(v); }; bad = e => { clearTimeout(giveUp); bad0(e); };
       client = google.accounts.oauth2.initTokenClient({
         client_id: CLIENT_ID, scope: SCOPE,
         callback: r => { if (r && r.access_token) { token = r.access_token; tokenUntil = Date.now() + (r.expires_in || 3600) * 1000; ok(token); } else bad(new Error(r && r.error || "Sign-in was cancelled.")); },
-        error_callback: e => bad(new Error(e && e.type === "popup_closed" ? "Sign-in window was closed." : "Sign-in didn't finish.")),
+        error_callback: e => bad(new Error(e && e.type === "popup_closed" ? "Sign-in window was closed. Tap to try again." : e && e.type === "popup_failed_to_open" ? "Tap to sync (the sign-in window was blocked)." : "Sign-in didn't finish. Tap to try again.")),
       });
       client.requestAccessToken({ prompt: quiet ? "" : "consent" });
     });
   }
   async function api(url, opt) {
-    const r = await fetch(url, Object.assign({}, opt, { headers: Object.assign({ Authorization: "Bearer " + token }, (opt && opt.headers) || {}) }));
+    const ctl = typeof AbortController === "function" ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), 45e3);
+    let r;
+    try { r = await fetch(url, Object.assign({}, opt, ctl ? { signal: ctl.signal } : {}, { headers: Object.assign({ Authorization: "Bearer " + token }, (opt && opt.headers) || {}) })); }
+    catch (e) { throw new Error(e && e.name === "AbortError" ? "Google Drive didn't answer. Tap to try again." : "Couldn't reach Google Drive. Check your internet and tap to try again."); }
+    finally { if (t) clearTimeout(t); }
     if (r.status === 401) { token = null; throw new Error("Google sign-in ran out. Tap Sync now."); }
     if (!r.ok) throw new Error("Google Drive said " + r.status + ".");
     return r;
@@ -62,26 +69,33 @@
     fileId = (await r.json()).id;
   }
   // pull the Drive copy, merge it with this device, push the result back
-  async function syncNow(quiet) {
+  async function syncNow(quiet, tap) {
     if (!canUse()) return;
-    if (busy) { again = true; return; }
-    busy = true; say("Syncing…");
+    // a tap while an old try is stuck (over 15 seconds) starts fresh instead of waiting forever
+    if (busy && !(quiet === false || (Date.now() - busySince > (tap ? 5e3 : 15e3) && !uploading))) { again = true; return; }
+    const me = ++run; busy = true; busySince = Date.now(); again = false; say("Syncing…");
     try {
       await getToken(quiet);
+      if (me !== run) return;
       const id = await findFile();
+      if (me !== run) return;
       if (id) {
         const j = await (await api(API + "/" + id + "?alt=media")).json();
         if (j && j.data) Store.mergeIn(j.data);
       }
+      if (me !== run) return;
       uploading = true; dirty = false;
       try { await upload(Store.get()); } finally { uploading = false; }
       setOn(true); last = Date.now();
+      if (me !== run) return;
       say("Synced at " + new Date(last).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + ".");
     } catch (e) {
-      say(e.message || "Sync didn't work this time.");
+      if (me === run) say(e.message || "Sync didn't work this time. Tap to try again.");
     } finally {
-      busy = false;
-      if (again) { again = false; syncNow(true); }
+      if (me === run) {
+        busy = false;
+        if (again) { again = false; syncNow(true); }
+      }
     }
   }
   // a change on this device: send it soon, or (when Google's 1-hour sign-in has run out) say plainly it isn't synced yet
@@ -95,7 +109,7 @@
   window.Sync = {
     canUse, isOn, online: ONLINE, status: () => status, onStatus: fn => listeners.push(fn),
     start: () => syncNow(false),
-    now: () => syncNow(true),
+    now: () => syncNow(true, true),
     stop() { setOn(false); token = null; fileId = null; clearTimeout(timer); say("Sync is off on this device. Your data stays here and in your Drive."); },
   };
   if (canUse()) {

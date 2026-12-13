@@ -717,7 +717,8 @@
     const pill = $("#syncPill");
     if (!S || !S.canUse()) pill.innerHTML = '<a href="' + (S ? S.online : "#") + '" target="_blank" rel="noopener" title="This copy keeps data on this computer only">Offline copy: not synced. Open online copy</a>';
     else if (!S.isOn()) pill.innerHTML = '<button type="button" id="pillSignIn" title="Saves to a private folder in your own Google Drive">Sign in with Google to save and sync</button>';
-    else { const st = S.status(), ok = /^Synced|^Syncing/.test(st); pill.innerHTML = '<button type="button" id="pillSync"' + (ok ? "" : ' class="warnpill"') + '>⟳ ' + esc(ok ? st.replace(/\.$/, "") : "Tap to sync") + "</button>"; }
+    else { const st = S.status(), ok = /^Synced|^Syncing/.test(st), failed = !ok && /try again|internet|blocked|said \d/i.test(st);
+      pill.innerHTML = '<button type="button" id="pillSync"' + (ok ? "" : ' class="warnpill"') + (failed ? ' title="' + esc(st) + '"' : "") + '>⟳ ' + esc(ok ? st.replace(/\.$/, "") : failed ? "Didn't sync. Tap to try again" : "Tap to sync") + "</button>"; }
     if (!S || !S.canUse()) {
       $("#syncInfo").innerHTML = location.protocol === "https:" ? "Sync isn't set up for this copy yet." : 'Automatic sync works in the online copy of the app: <a href="' + (S ? S.online : "#") + '" target="_blank" rel="noopener">' + (S ? S.online.replace("https://", "") : "") + "</a>. Open it on your PC and your phone, sign in to Google on both, and they stay in step. This downloaded copy can still merge with a backup file below.";
       $("#syncBtns").hidden = true; return;
