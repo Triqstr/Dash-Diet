@@ -959,7 +959,7 @@
     const t = $("#sq").value.trim();
     if (!t) { $("#sqHits").innerHTML = ""; return; }
     const hits = findShop(t);
-    $("#sqHits").innerHTML = hits.length ? hits.map((x, i) => '<button type="button" role="option" data-sgo="' + esc(x.id) + '"' + (i ? "" : ' class="best"') + ">" + esc(x.name) + (x.got ? " ✓" : "") + "</button>").join("")
+    $("#sqHits").innerHTML = hits.length ? hits.map((x, i) => '<button type="button" role="option" data-sgo="' + esc(x.id) + '"' + (i ? "" : ' class="best"') + ">" + esc(x.name) + (x.cart ? " 🛒" : "") + "</button>").join("")
       : '<p class="hint">Not on your shopping list.</p>';
   }
   $("#sq").addEventListener("input", showShopHits);
@@ -1218,13 +1218,13 @@
   const costText = x => { if (!(x.price > 0)) return ""; const n = howMany(x.qty); return (n !== 1 ? +n.toFixed(2) + " × " + money(x.price) + " = " : "") + money(costOf(x)); };
   function perWord(qty) { const w = String(qty || "").trim().replace(/^[\d\s.\/¼½¾⅓⅔]+/, "").split(/\s+/)[0]; return w ? "per " + w.replace(/s$/, "") : "each"; }
   function shopTotals() {
-    // only the items ticked off (in the cart) count toward the total
+    // only the items ticked in the $ column count toward the total
     const got = shop.filter(x => x.got), sum = got.reduce((s, x) => s + costOf(x), 0), unpriced = got.filter(x => !(x.price > 0)).length;
     const R = taxRates(), tx = R ? got.reduce((s, x) => s + costOf(x) * (isFood(x) ? R.food : R.general) / 100, 0) : 0;
     $("#shopBarTop").hidden = !shop.length;
-    $("#shopUntick").disabled = !got.length;
-    const note = "for " + got.length + (got.length === 1 ? " item" : " items") + " ticked off" + (unpriced ? ", " + unpriced + " without a price" : "");
-    $("#shopTotal").innerHTML = !shop.length ? "" : !got.length ? '<b>Total $0.00</b> <span class="hint">Tick items off as you shop to add them up.</span>'
+    $("#shopUntick").disabled = !shop.some(x => x.got || x.cart);
+    const note = "for " + got.length + (got.length === 1 ? " item" : " items") + " ticked in $" + (unpriced ? ", " + unpriced + " without a price" : "");
+    $("#shopTotal").innerHTML = !shop.length ? "" : !got.length ? '<b>Total $0.00</b> <span class="hint">Tick the $ box on items to add them up.</span>'
       : !R ? "<b>Total " + money(sum) + '</b> <span class="hint">' + note + "</span>"
       : '<span class="sub2">Subtotal ' + money(sum) + " · Tax " + money(tx) + "</span><b>Total " + money(sum + tx) + '</b> <span class="hint">' + note + "</span>";
   }
@@ -1233,7 +1233,7 @@
     $("#shopCount").textContent = shop.length + (shop.length === 1 ? " item" : " items") + " on your list";
     const list = shop.slice().sort(byShopOrder);
     $("#shopSortAisle").checked = shopSort === "aisle";
-    $("#shopList").innerHTML = list.map(x => '<li data-sid="' + esc(x.id) + '" class="' + (x.got ? "got" : "") + '"><label class="gotit"><input type="checkbox" data-got="' + esc(x.id) + '"' + (x.got ? " checked" : "") + ' aria-label="Got ' + esc(x.name) + '"></label>' +
+    $("#shopList").innerHTML = list.map(x => '<li data-sid="' + esc(x.id) + '" class="' + (x.cart ? "incart" : "") + '"><span class="gotit"><input type="checkbox" class="cartbox" data-cart="' + esc(x.id) + '"' + (x.cart ? " checked" : "") + ' aria-label="' + esc(x.name) + ' is in my cart" title="In my cart"><input type="checkbox" data-got="' + esc(x.id) + '"' + (x.got ? " checked" : "") + ' aria-label="Add ' + esc(x.name) + ' to the total" title="Count in the total"></span>' +
       '<span class="sname">' + esc(x.name) + (taxRates() ? '<label class="nonfood"><input type="checkbox" data-nonfood="' + esc(x.id) + '"' + (x.nonfood ? " checked" : "") + "> not food</label>" : "") + (r => r ? ' <span class="tag rinse" title="Drain and rinse before using to wash off salt">' + (r === "if" ? "rinse if canned" : "rinse") + "</span>" : "")(C.rinseOf(profile, byId[x.id] || { name: x.name })) + "</span>" +
       '<input class="saisle" data-aisle="' + esc(x.id) + '" value="' + esc(x.aisle || "") + '" placeholder="Aisle" aria-label="Aisle for ' + esc(x.name) + '" maxlength="5" autocapitalize="characters">' +
       '<span class="paisle">' + esc(x.aisle || "") + "</span>" +
@@ -1259,6 +1259,8 @@
   $("#shopList").addEventListener("change", e => {
     const g = e.target.dataset.got, q = e.target.dataset.qty;
     if (g) { shop = shop.map(x => x.id === g ? Object.assign({}, x, { got: e.target.checked }) : x); Store.set({ shop }); renderShop(); const again = document.querySelector('[data-got="' + g + '"]'); if (again) again.focus({ preventScroll: true }); }
+    const ct = e.target.dataset.cart; // in my cart: crosses the item off, and counts it in the total
+    if (ct) { shop = shop.map(x => x.id === ct ? Object.assign({}, x, { cart: e.target.checked }, e.target.checked ? { got: true } : {}) : x); Store.set({ shop }); renderShop(); const again = document.querySelector('[data-cart="' + ct + '"]'); if (again) again.focus({ preventScroll: true }); }
     if (q) { shop = shop.map(x => x.id === q ? Object.assign({}, x, { qty: e.target.value.slice(0, 40) }) : x); Store.set({ shop }); renderShop(); }
     if (e.target.dataset.price) setPrice(e.target.dataset.price, e.target.value, true);
     if (e.target.dataset.aisle) setAisle(e.target.dataset.aisle, e.target.value, shopSort === "aisle");
@@ -1315,15 +1317,15 @@
     shop = shop.concat(withPrice({ id: "x_" + Date.now().toString(36), name, qty: f.qty.value.trim().slice(0, 40), got: false }));
     Store.set({ shop }); f.reset(); f.item.focus(); renderShop();
   });
-  const shopText = () => { const l = shop.slice().sort(byShopOrder).filter(x => !x.got);
+  const shopText = () => { const l = shop.slice().sort(byShopOrder).filter(x => !x.cart);
     return l.map(x => "- " + (x.aisle ? "[" + x.aisle + "] " : "") + x.name + (x.qty ? ": " + x.qty : "") + (x.price > 0 ? " (" + money(costOf(x)) + ")" : "") + (x.note ? "\n    " + x.note : "")).join("\n"); };
   $("#shopCopy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText("Shopping list\n" + shopText()); $("#shopMsg").textContent = "Copied. Paste it into a text or note."; }
     catch (err) { $("#shopMsg").textContent = "Couldn't copy here. Select the list and copy it yourself."; }
   });
   $("#shopPrint").addEventListener("click", () => { try { window.print(); } catch (err) {} });
-  $("#shopUntick").addEventListener("click", () => { shop = shop.map(x => x.got ? Object.assign({}, x, { got: false }) : x); Store.set({ shop }); renderShop(); });
-  $("#shopClearGot").addEventListener("click", () => { shop = shop.filter(x => !x.got); Store.set({ shop }); renderShop(); renderHave(); });
+  $("#shopUntick").addEventListener("click", () => { shop = shop.map(x => x.got || x.cart ? Object.assign({}, x, { got: false, cart: false }) : x); Store.set({ shop }); renderShop(); });
+  $("#shopClearGot").addEventListener("click", () => { shop = shop.filter(x => !x.cart); Store.set({ shop }); renderShop(); renderHave(); });
   // ---------- load store prices (a file of kind "my-diet-helper-prices"; never part of the app itself) ----------
   let spData = null;
   function spParse(text) {
