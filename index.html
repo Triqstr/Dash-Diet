@@ -7,8 +7,8 @@
 <meta name="claude:search" content="A DASH diet meal helper. You enter your weight, height and goal to set daily calories, tick the foods you have for a meal, and it shows how much of each to eat, with meat by size like a deck of cards and vegetables in cups. It also keeps a kidney and diabetes friendly grocery list and suggests recipes from what you have. Looks like a dinner plate beside a portion list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;800&display=swap">
-<meta name="app-version" content="0.63">
-<link rel="stylesheet" href="css/app.css?v=0.63">
+<meta name="app-version" content="0.64">
+<link rel="stylesheet" href="css/app.css?v=0.64">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -371,7 +371,7 @@
     <div class="band-head noprint"><div class="shophead"><h2>Shopping list</h2>
       <div class="sfind" role="search"><input id="sq" type="search" autocomplete="off" placeholder="Search my list" aria-label="Search my shopping list"></div></div>
       <div id="sqHits" class="gqhits" role="listbox" aria-label="Matching items"></div>
-      <p>Add items from the Grocery list tab (choose "Tick what to buy"), or type any item below. Write how much in your own words, like "10 cans" or "2.5 lb", and the price per can or pound. The app multiplies them, totals the items you tick off at the top, and remembers each price for next time.</p></div>
+      <p>Add items from the Grocery list tab (choose "Tick what to buy"), or type any item below. Write how much in your own words, like "10 cans" or "2.5 lb", and the price per can or pound. The app multiplies them, totals the items you tick under $ at the top, and remembers each price for next time. Tick 🛒 when an item is in your cart to cross it off.</p></div>
     <div class="shop">
       <details class="noprint taxbox" id="taxBox"><summary>Sales tax: <span id="taxSum">none</span></summary>
         <div class="row taxrow">
@@ -383,7 +383,7 @@
         <p class="hint">Picking a state fills in its 2026 state rates, with the lower rate many states use for groceries. Add your city and county rate under Local rate (your receipt or your city's website shows it). Foods from the Grocery list and anything you add are taxed as food; tick "not food" on an item like paper towels. Check your receipt: rates change, and some items have special rules.</p>
       </details>
       <h2 class="printonly">Shopping list</h2>
-      <div class="shopbar" id="shopBarTop" hidden><span class="shopbar-l"><button type="button" class="ghost" id="shopUntick">Clear ticks</button><label class="check sortaisle"><input type="checkbox" id="shopSortAisle"> Sort by aisle</label></span><span id="shopTotal" class="shoptotal" aria-live="polite"></span></div>
+      <div class="shopbar" id="shopBarTop" hidden><span class="shopbar-l"><button type="button" class="ghost" id="shopUntick">Clear ticks</button><label class="check sortaisle"><input type="checkbox" id="shopSortAisle"> Sort by aisle</label></span><span id="shopTotal" class="shoptotal" aria-live="polite"></span><span class="colhead" aria-hidden="true"><span title="In my cart">🛒</span><span title="Count in the total">$</span></span></div>
       <ol id="shopList" class="shoplist"></ol>
       <p class="printonly printcopy">My Diet Helper · © 2026 Ward's Computing</p>
       <form id="shopAdd" class="row noprint" autocomplete="off">
@@ -394,7 +394,7 @@
       <div class="row noprint" style="margin-top:16px">
         <button class="ghost" type="button" id="shopPrint">Print</button>
         <button class="ghost" type="button" id="shopCopy">Copy list</button>
-        <button class="ghost" type="button" id="shopClearGot">Remove checked-off items</button>
+        <button class="ghost" type="button" id="shopClearGot">Remove items in my cart</button>
         <button class="ghost" type="button" id="shopClear">Clear the whole list</button>
         <span class="hint" id="shopMsg" role="status"></span>
       </div>
@@ -438,6 +438,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.64 <small>Dec 14, 2026</small></h3><ul><li>Two tick boxes on each Shopping list item: <b>🛒 In my cart</b> crosses the item off, and <b>$</b> counts it in the total without crossing it off. Ticking 🛒 also ticks $.</li></ul>
       <h3>v0.63 <small>Dec 14, 2026</small></h3><ul><li><b>Sales tax</b> on the Shopping list: pick your state and type your local rate. The bar at the top shows Subtotal, Tax and Total for the items you tick off. Groceries use the state's food rate; tick "not food" on items like paper towels.</li></ul>
       <h3>v0.62 <small>Dec 13, 2026</small></h3><ul><li>Clearer wording on My log and in Help: snacks count toward all your daily totals, just like meals.</li></ul>
       <h3>v0.61 <small>Dec 13, 2026</small></h3><ul><li><b>Disclaimer</b> tab, first in the row: this app is not medical advice, was made with help from Claude (an AI assistant), and your doctor's or dietitian's limits come first. New users also see it on the welcome note.</li></ul>
@@ -552,12 +553,13 @@
         <ul>
           <li><b>Tick what I have</b> marks food at home. Build a meal and Recipe ideas use these ticks.</li>
           <li><b>Tick what to buy</b> adds items to your <b>Shopping list</b>, where you can type any amount, like "10 cans".</li>
-          <li><b>Prices:</b> on the Shopping list, type the price next to each item. If "How much" starts with a number ("10 cans", "2.5 lb", "1/2 gallon"), the price is per can, pound or gallon and the app multiplies; otherwise it counts as 1. The total at the top counts only the items you tick off, so it shows what's in your cart. It stays on screen while you scroll. <b>Clear ticks</b> beside it unticks everything at once, keeping your items and prices. Prices are remembered by item name, so next time the price fills itself in.</li>
+          <li><b>Prices:</b> on the Shopping list, type the price next to each item. If "How much" starts with a number ("10 cans", "2.5 lb", "1/2 gallon"), the price is per can, pound or gallon and the app multiplies; otherwise it counts as 1. The total at the top counts only the items ticked in the $ column. It stays on screen while you scroll. <b>Clear ticks</b> beside it unticks everything at once, keeping your items and prices. Prices are remembered by item name, so next time the price fills itself in.</li>
           <li><b>Aisle:</b> type the store aisle next to each item, like A12 or 104 (up to 5 letters and numbers). It's remembered for next time. Tick <b>Sort by aisle</b> at the top to put the list in aisle order; items without an aisle go at the end.</li>
           <li><b>Notes:</b> each item has a small note line under it for things like a brand, size or coupon. Notes are remembered by item name, sync, and print and copy with the list.</li>
           <li><b>Rinse labels:</b> while your salt is limited (sodium 2,300 mg a day or less, or kidney disease or lymphedema ticked), canned foods like tuna, beans and canned vegetables show <span class="tag rinse">rinse</span> or <span class="tag rinse">rinse if canned</span>. Drain them in a strainer and rinse under cold water to wash off about a third of the salt. Build a meal also lists them in a "Rinse first" note. Foods you add with "canned" in the name get the label too. Canned fruit doesn't need rinsing for salt; just drain it.</li>
           <li><b>Load a list of items:</b> the same box also takes a list of items to buy (a file or its pasted text). It shows how many are new, then <b>Add them to my list</b> adds them with their notes. Foods from the Grocery list come in ticked there; anything already on your list is skipped.</li>
           <li><b>Seasoning:</b> the last group on the Grocery list has salt-free seasonings like garlic, herbs, spices, lemons and limes. They tick onto your shopping list like foods, but they aren't counted in meals. In "Tick what to buy", other items you typed on the Shopping list are listed below them.</li>
+          <li><b>Two tick boxes:</b> on the Shopping list, the left box (under 🛒) means it's <b>in my cart</b> and crosses the item off. The right box (under $) adds the item to the total without crossing it off, so you can plan what you'll spend before you go. Putting an item in the cart ticks $ too. <b>Clear ticks</b> clears both, and <b>Remove items in my cart</b> takes the crossed-off items off the list.</li>
           <li><b>Sales tax:</b> open <b>Sales tax</b> at the top of the Shopping list. Pick your state (it fills in the state's rates, including the lower grocery rate) and type your city and county rate under <b>Local rate</b>. The app adds them together: for example Tennessee is 4% on food plus your local rate. The top bar then shows Subtotal, Tax and Total for the items you tick off. Items you type yourself count as food unless you tick <b>not food</b>.</li>
           <li><b>Search my list:</b> the box beside the Shopping list title finds items on your list. Type part of a name, like "chick" or "brocoli", and tap a match (or press Enter) to jump to it.</li>
           <li><b>Load store prices:</b> at the bottom of the Shopping list, open <b>Load store prices</b> and choose a store prices file (or paste its text and press Check). It tells you how many prices and notes it has, and how many would replace ones you typed. <b>Fill only blanks</b> keeps your own; <b>Replace mine too</b> uses the file's. Items already on your list update too, and it all syncs to your other devices. Prices are per package, so check the note and set "How much" to the number of packages.</li>
@@ -627,10 +629,10 @@
   <p class="ver">Version <span id="appVer"></span> <button type="button" class="linkbtn" id="checkVer">Check for update</button><span id="verMsg" role="status"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.63"></script>
-<script src="js/calc.js?v=0.63"></script>
-<script src="js/store.js?v=0.63"></script>
-<script src="js/sync.js?v=0.63"></script>
-<script src="js/app.js?v=0.63"></script>
+<script src="js/foods.js?v=0.64"></script>
+<script src="js/calc.js?v=0.64"></script>
+<script src="js/store.js?v=0.64"></script>
+<script src="js/sync.js?v=0.64"></script>
+<script src="js/app.js?v=0.64"></script>
 </body>
 </html>

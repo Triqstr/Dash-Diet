@@ -87,7 +87,9 @@ main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px}
 .shoplist li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .shoplist li.empty{display:block;color:var(--mute)}
 .gotit input{width:24px;height:24px;min-height:0;accent-color:var(--on)}
-.shoplist li.got .sname{text-decoration:line-through;color:var(--mute)}
+.shoplist li.incart .sname{text-decoration:line-through;color:var(--mute)}
+.gotit{display:inline-flex;gap:10px;align-items:center;width:58px}
+.shopbar{flex-wrap:wrap}.colhead{order:9;flex:1 0 100%;display:flex;gap:10px;font-weight:700;font-size:18px;line-height:1}.colhead span{width:24px;text-align:center}
 .sname{font-size:17px}.pqty,.printonly{display:none}
 @media(max-width:600px){.shoplist li{grid-template-columns:auto minmax(0,1fr) auto}.sqty{grid-column:2/3}}
 @media print{body:not(.print-report) :is(.top,.foot,.noprint,.view:not(#v-shop),.x,.sqty){display:none!important}body:not(.print-report) #v-shop{display:block!important}body:not(.print-report) .printonly{display:block}body:not(.print-report) .pqty{display:block;font-weight:700}body{background:#fff;color:#000}.shoplist li{grid-template-columns:auto minmax(0,1fr) auto}
@@ -302,4 +304,4 @@ details ol{padding-left:20px;font-size:15px}
 .foot .ver{opacity:.7;font-size:13px;margin-top:4px}
 .donate{display:inline-block;background:#ff5e5b;color:#fff!important;font-weight:700;text-decoration:none;padding:4px 12px;border-radius:999px;white-space:nowrap}
 .help .donate{padding:8px 16px;font-size:16px}
-#shopList li.got .nonfood{text-decoration:none}
+#shopList li.incart .nonfood{text-decoration:none}
