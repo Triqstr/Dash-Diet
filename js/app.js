@@ -28,6 +28,24 @@
   let prices = st.prices && typeof st.prices === "object" ? Object.assign({}, st.prices) : {};
   let aisles = st.aisles && typeof st.aisles === "object" ? Object.assign({}, st.aisles) : {}; // remembered aisle, by item name
   let shopSort = st.shopSort === "aisle" ? "aisle" : "";
+  // sales tax: state picked + local rate typed (rates in %); see TAX_RATES
+  let tax = st.tax && typeof st.tax === "object" ? Object.assign({}, st.tax) : {};
+  // [name, general state rate %, state rate on groceries %] (Tax Foundation midyear 2026; grocery rates per state rules 2026).
+  // Virginia and Utah include their statewide local share.
+  const TAX_RATES = { AL: ["Alabama", 4, 2], AK: ["Alaska", 0, 0], AZ: ["Arizona", 5.6, 0], AR: ["Arkansas", 6.5, 0], CA: ["California", 7.25, 0], CO: ["Colorado", 2.9, 0],
+    CT: ["Connecticut", 6.35, 0], DE: ["Delaware", 0, 0], DC: ["District of Columbia", 6, 0], FL: ["Florida", 6, 0], GA: ["Georgia", 4, 0], HI: ["Hawaii", 4, 4], ID: ["Idaho", 6, 6],
+    IL: ["Illinois", 6.25, 0], IN: ["Indiana", 7, 0], IA: ["Iowa", 6, 0], KS: ["Kansas", 6.5, 0], KY: ["Kentucky", 6, 0], LA: ["Louisiana", 5, 0], ME: ["Maine", 5.5, 0],
+    MD: ["Maryland", 6, 0], MA: ["Massachusetts", 6.25, 0], MI: ["Michigan", 6, 0], MN: ["Minnesota", 6.875, 0], MS: ["Mississippi", 7, 5], MO: ["Missouri", 4.225, 1.225],
+    MT: ["Montana", 0, 0], NE: ["Nebraska", 5.5, 0], NV: ["Nevada", 6.85, 0], NH: ["New Hampshire", 0, 0], NJ: ["New Jersey", 6.625, 0], NM: ["New Mexico", 4.875, 0],
+    NY: ["New York", 4, 0], NC: ["North Carolina", 4.75, 0], ND: ["North Dakota", 5, 0], OH: ["Ohio", 5.75, 0], OK: ["Oklahoma", 4.5, 0], OR: ["Oregon", 0, 0],
+    PA: ["Pennsylvania", 6, 0], RI: ["Rhode Island", 7, 0], SC: ["South Carolina", 6, 0], SD: ["South Dakota", 4.2, 4.2], TN: ["Tennessee", 7, 4], TX: ["Texas", 6.25, 0],
+    UT: ["Utah", 6.1, 3], VT: ["Vermont", 6, 0], VA: ["Virginia", 5.3, 1], WA: ["Washington", 6.5, 0], WV: ["West Virginia", 6, 0], WI: ["Wisconsin", 5, 0], WY: ["Wyoming", 4, 0] };
+  function taxRates() {
+    const r = TAX_RATES[tax.st]; if (!r) return null;
+    const local = +tax.local > 0 && +tax.local < 15 ? +tax.local : 0, lf = tax.localFood != null ? !!tax.localFood : r[2] > 0;
+    return { name: r[0], general: r[1] + local, food: r[2] + (lf ? local : 0), stGeneral: r[1], stFood: r[2], local, lf };
+  }
+  const isFood = x => !x.nonfood;
   let snotes = st.snotes && typeof st.snotes === "object" ? Object.assign({}, st.snotes) : {}; // remembered item notes, by item name // remembered price per unit, by item name
   let tickMode = "have";
   let log = Array.isArray(st.log) ? st.log : [];
@@ -1202,10 +1220,13 @@
   function shopTotals() {
     // only the items ticked off (in the cart) count toward the total
     const got = shop.filter(x => x.got), sum = got.reduce((s, x) => s + costOf(x), 0), unpriced = got.filter(x => !(x.price > 0)).length;
+    const R = taxRates(), tx = R ? got.reduce((s, x) => s + costOf(x) * (isFood(x) ? R.food : R.general) / 100, 0) : 0;
     $("#shopBarTop").hidden = !shop.length;
     $("#shopUntick").disabled = !got.length;
+    const note = "for " + got.length + (got.length === 1 ? " item" : " items") + " ticked off" + (unpriced ? ", " + unpriced + " without a price" : "");
     $("#shopTotal").innerHTML = !shop.length ? "" : !got.length ? '<b>Total $0.00</b> <span class="hint">Tick items off as you shop to add them up.</span>'
-      : "<b>Total " + money(sum) + "</b> <span class=\"hint\">for " + got.length + (got.length === 1 ? " item" : " items") + " ticked off" + (unpriced ? ", " + unpriced + " without a price" : "") + "</span>";
+      : !R ? "<b>Total " + money(sum) + '</b> <span class="hint">' + note + "</span>"
+      : '<span class="sub2">Subtotal ' + money(sum) + " · Tax " + money(tx) + "</span><b>Total " + money(sum + tx) + '</b> <span class="hint">' + note + "</span>";
   }
   function renderShop() {
     $("#shopBar").hidden = tickMode !== "shop";
@@ -1213,7 +1234,7 @@
     const list = shop.slice().sort(byShopOrder);
     $("#shopSortAisle").checked = shopSort === "aisle";
     $("#shopList").innerHTML = list.map(x => '<li data-sid="' + esc(x.id) + '" class="' + (x.got ? "got" : "") + '"><label class="gotit"><input type="checkbox" data-got="' + esc(x.id) + '"' + (x.got ? " checked" : "") + ' aria-label="Got ' + esc(x.name) + '"></label>' +
-      '<span class="sname">' + esc(x.name) + (r => r ? ' <span class="tag rinse" title="Drain and rinse before using to wash off salt">' + (r === "if" ? "rinse if canned" : "rinse") + "</span>" : "")(C.rinseOf(profile, byId[x.id] || { name: x.name })) + "</span>" +
+      '<span class="sname">' + esc(x.name) + (taxRates() ? '<label class="nonfood"><input type="checkbox" data-nonfood="' + esc(x.id) + '"' + (x.nonfood ? " checked" : "") + "> not food</label>" : "") + (r => r ? ' <span class="tag rinse" title="Drain and rinse before using to wash off salt">' + (r === "if" ? "rinse if canned" : "rinse") + "</span>" : "")(C.rinseOf(profile, byId[x.id] || { name: x.name })) + "</span>" +
       '<input class="saisle" data-aisle="' + esc(x.id) + '" value="' + esc(x.aisle || "") + '" placeholder="Aisle" aria-label="Aisle for ' + esc(x.name) + '" maxlength="5" autocapitalize="characters">' +
       '<span class="paisle">' + esc(x.aisle || "") + "</span>" +
       '<input class="sqty" data-qty="' + esc(x.id) + '" value="' + esc(x.qty || "") + '" placeholder="How much? e.g. 10 cans" aria-label="How much ' + esc(x.name) + '" maxlength="40">' +
@@ -1259,6 +1280,25 @@
     if (it) { if (v.trim()) snotes[priceKey(it.name)] = v; else delete snotes[priceKey(it.name)]; }
     Store.set({ shop, snotes });
   }
+  // sales tax controls
+  function renderTax() {
+    const sel = $("#taxState");
+    if (!sel.options.length) sel.innerHTML = '<option value="">No sales tax</option>' + Object.entries(TAX_RATES).sort((a, b) => a[1][0] < b[1][0] ? -1 : 1).map(([k, r]) => '<option value="' + k + '">' + esc(r[0]) + "</option>").join("");
+    sel.value = TAX_RATES[tax.st] ? tax.st : "";
+    if (document.activeElement !== $("#taxLocal")) $("#taxLocal").value = tax.local > 0 ? tax.local : "";
+    const R = taxRates(); $("#taxLocal").disabled = $("#taxLocalFood").disabled = !R; $("#taxLocalFood").checked = !!(R && R.lf);
+    const pct = n => (Math.round(n * 1000) / 1000) + "%";
+    $("#taxSum").textContent = R ? R.name + ", food " + pct(R.food) + ", other items " + pct(R.general) : "none";
+    $("#taxRates").textContent = !R ? "" : R.name + ": state " + pct(R.stFood) + " on food and " + pct(R.stGeneral) + " on other items" + (R.local ? ", plus your local " + pct(R.local) + (R.lf ? " on both" : " on other items") : "") +
+      ". You pay " + pct(R.food) + " on food and " + pct(R.general) + " on other items.";
+  }
+  const saveTax = () => { Store.set({ tax }); renderTax(); renderShop(); };
+  $("#taxState").addEventListener("change", e => { tax = { st: e.target.value, local: tax.local }; delete tax.localFood; saveTax(); });
+  $("#taxLocal").addEventListener("change", e => { const n = parseFloat(String(e.target.value).replace(/[%\s]/g, "")); tax = Object.assign({}, tax, { local: n > 0 && n < 15 ? n : 0 }); saveTax(); });
+  $("#taxLocalFood").addEventListener("change", e => { tax = Object.assign({}, tax, { localFood: e.target.checked }); saveTax(); });
+  $("#shopList").addEventListener("change", e => { const id = e.target.dataset && e.target.dataset.nonfood; if (!id) return;
+    shop = shop.map(x => x.id === id ? Object.assign({}, x, { nonfood: e.target.checked }) : x); Store.set({ shop }); shopTotals(); });
+  renderTax();
   $("#shopSortAisle").addEventListener("change", e => { shopSort = e.target.checked ? "aisle" : ""; Store.set({ shopSort }); renderShop(); });
   $("#shopList").addEventListener("input", e => {
     if (e.target.dataset.price) { setPrice(e.target.dataset.price, e.target.value, false); return; }
@@ -1398,6 +1438,7 @@
     aisles = s.aisles && typeof s.aisles === "object" ? Object.assign({}, s.aisles) : {};
     shopSort = s.shopSort === "aisle" ? "aisle" : "";
     snotes = s.snotes && typeof s.snotes === "object" ? Object.assign({}, s.snotes) : {};
+    tax = s.tax && typeof s.tax === "object" ? Object.assign({}, s.tax) : {}; renderTax();
     favs = Array.isArray(s.favs) ? s.favs.filter(x => x && x.id && Array.isArray(x.meal)) : [];
     snacks = cleanSnacks(s.snacks);
     bg = Array.isArray(s.bg) ? s.bg.filter(x => x && x.date && x.v > 0) : [];

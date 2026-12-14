@@ -266,7 +266,9 @@ details ol{padding-left:20px;font-size:15px}
 .scost{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap;text-align:right;min-width:4.5em}
 .shopbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;padding:8px 0;position:sticky;top:var(--tabsH,0px);z-index:6;background:var(--bg);border-bottom:2px solid var(--line)}.shopbar[hidden]{display:none}
 .shopbar .ghost{min-height:40px;padding:6px 12px;white-space:nowrap;flex:0 0 auto}
-.shoptotal{font-size:18px;text-align:right}
+.shoptotal{font-size:18px;text-align:right}.shoptotal .sub2{display:block;font-size:14px;font-weight:400}
+.taxbox{margin:0 0 10px}.taxbox summary{cursor:pointer;font-weight:700}.taxrow{gap:12px 18px;align-items:center;flex-wrap:wrap;margin-top:8px}.taxrow input[type=text]{width:5em}
+.nonfood{font-size:13px;font-weight:400;margin-left:8px;white-space:nowrap;color:var(--mute)}.nonfood input{width:16px;height:16px;vertical-align:-3px}
 @media(max-width:600px){.shoplist li{grid-template-columns:auto minmax(0,1fr) auto auto}.shoplist li .sname{grid-column:2/4}.shoplist li .x{grid-column:4;grid-row:1}.sqty{grid-column:2/5}.sprice{grid-column:2/3}.scost{grid-column:3/5}}
 @media print{body:not(.print-report) .sprice input{border:0;padding:0;width:auto;min-height:0}body:not(.print-report) .shoplist li{grid-template-columns:auto minmax(0,1fr) auto auto auto}}
 @media(min-width:900px){
@@ -300,3 +302,4 @@ details ol{padding-left:20px;font-size:15px}
 .foot .ver{opacity:.7;font-size:13px;margin-top:4px}
 .donate{display:inline-block;background:#ff5e5b;color:#fff!important;font-weight:700;text-decoration:none;padding:4px 12px;border-radius:999px;white-space:nowrap}
 .help .donate{padding:8px 16px;font-size:16px}
+#shopList li.got .nonfood{text-decoration:none}
