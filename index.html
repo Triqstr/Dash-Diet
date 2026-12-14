@@ -89,7 +89,7 @@
   <!-- My log -->
   <section class="view" id="v-log" hidden>
     <div class="band-head"><h2>What you've eaten</h2>
-      <p>Meals you save with "I ate this" and snacks you log below are added up here by day, and by week for sweets and nuts. Snacks don't use up one of your meals. Change the limits in My plan.</p>
+      <p>Meals you save with "I ate this" and snacks you log below are added up here by day, and by week for sweets and nuts. Snacks count toward every daily total (calories, carbs, sodium, potassium, phosphorus, protein, fat and fluids), just like meals. They just don't use up one of your meal slots. Change the limits in My plan.</p>
       <div class="row"><button class="ghost" type="button" id="dayPrev" aria-label="Previous day">‹ Day before</button>
         <input type="date" id="logDate" aria-label="Day to show" style="width:auto">
         <button class="ghost" type="button" id="dayNext" aria-label="Next day">Day after ›</button>
@@ -429,6 +429,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.62 <small>Dec 13, 2026</small></h3><ul><li>Clearer wording on My log and in Help: snacks count toward all your daily totals, just like meals.</li></ul>
       <h3>v0.61 <small>Dec 13, 2026</small></h3><ul><li><b>Disclaimer</b> tab, first in the row: this app is not medical advice, was made with help from Claude (an AI assistant), and your doctor's or dietitian's limits come first. New users also see it on the welcome note.</li></ul>
       <h3>v0.60 <small>Dec 13, 2026</small></h3><ul><li><b>Check for update</b> button next to the version number at the bottom of every page. It tells you if you have the newest version, or loads the new one.</li></ul>
       <h3>v0.59 <small>Dec 13, 2026</small></h3><ul><li>Sync no longer gets stuck when a Google sign-in window is closed or blocked, or Drive doesn't answer: tap the sync button again and it starts fresh. If a sync fails, the button says <b>Didn't sync. Tap to try again</b>.</li></ul>
@@ -525,7 +526,7 @@
       <details><summary>My log: meals, snacks and drinks</summary>
         <ul>
           <li>Each day shows what you logged and bars for each limit. A bar turns red when you go over.</li>
-          <li><b>Log a snack:</b> pick a snack, type how much (like 1/2 or 8) and press <b>Log this snack</b>. Choose <b>+ New snack…</b> to add one from its Nutrition Facts label. Tick "Counts as a sweet" for treats.</li>
+          <li><b>Log a snack:</b> pick a snack, type how much (like 1/2 or 8) and press <b>Log this snack</b>. Choose <b>+ New snack…</b> to add one from its Nutrition Facts label. Tick "Counts as a sweet" for treats. A logged snack adds its calories, carbs, sodium, potassium, phosphorus, protein, fat and fluids to that day's totals, and Build a meal counts it when it checks the day.</li>
           <li><b>Log a drink</b> (with kidney disease or lymphedema ticked): water, soup or ice, in cups, oz or mL. With lymphedema, pick Alcohol to log drinks of beer, wine or liquor. Coffee, tea, milk, juice and ice cream count by themselves.</li>
           <li>Use the day buttons or the date box to look at other days. The week section counts sweets and nuts.</li>
           <li><b>Delete</b> removes a logged meal or snack.</li>
