@@ -1,0 +1,14 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+const fs=require('fs'), path=require('path'); const root=process.argv[2];
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 900 } });
+  await ctx.route('https://triqstr.github.io/Dash-Diet/**', r => { let u=new URL(r.request().url()).pathname.replace('/Dash-Diet/',''); if(!u) u='index.html';
+    const f=path.join(root,u); r.fulfill({status:200, contentType: u.endsWith('.js')?'text/javascript':u.endsWith('.css')?'text/css':'text/html', body: fs.existsSync(f)?fs.readFileSync(f):''}); });
+  await ctx.route('https://accounts.google.com/**', r=>r.abort());
+  const p = await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto('https://triqstr.github.io/Dash-Diet/'); await p.waitForTimeout(300);
+  console.log('welcome has disclaimer', await p.isVisible('#welcome .disclaimer h3'));
+  await p.screenshot({path:'/tmp/shots/disc-welcome.png', fullPage:true});
+  await p.goto('https://triqstr.github.io/Dash-Diet/#disclaimer'); await p.waitForTimeout(200);
+  console.log('tab', await p.$eval('.tabs a', a=>a.textContent), await p.isVisible('#v-disclaimer'), await p.$eval('#v-disclaimer h3', e=>e.textContent));
+  await p.screenshot({path:'/tmp/shots/disc-tab.png'});
+  console.log(errs); await b.close(); })();

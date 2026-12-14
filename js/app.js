@@ -23,7 +23,7 @@
   const openNut = new Set(); // foods whose nutrient details are open on Build a meal
 
   // ---------- routing ----------
-  const VIEWS = ["meal", "log", "progress", "plan", "have", "facts", "shop", "recipes", "help", "features"];
+  const VIEWS = ["disclaimer", "meal", "log", "progress", "plan", "have", "facts", "shop", "recipes", "help", "features"];
   let shop = Array.isArray(st.shop) ? st.shop.filter(x => x && x.id && x.name) : [];
   let prices = st.prices && typeof st.prices === "object" ? Object.assign({}, st.prices) : {};
   let aisles = st.aisles && typeof st.aisles === "object" ? Object.assign({}, st.aisles) : {}; // remembered aisle, by item name
