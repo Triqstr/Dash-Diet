@@ -1,0 +1,10 @@
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(u+'#log'); await p.waitForTimeout(200);
+  const get = () => p.$eval('#dayTotals', e => e.innerText.replace(/\s+/g,' ').slice(0,400));
+  console.log('before:', await get());
+  await p.selectOption('#snackPick','sn_icecream'); await p.fill('#snackAmt','1'); await p.click('#snackLog'); await p.waitForTimeout(200);
+  console.log('after 1 cup ice cream:', await get());
+  await p.goto(u+'#meal'); await p.waitForTimeout(300); console.log('meal day warn:', await p.$eval('#mealWarn', e=>e.innerText.slice(0,200)));
+  console.log(errs); await b.close(); })();
