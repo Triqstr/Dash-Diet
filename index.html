@@ -373,6 +373,15 @@
       <div id="sqHits" class="gqhits" role="listbox" aria-label="Matching items"></div>
       <p>Add items from the Grocery list tab (choose "Tick what to buy"), or type any item below. Write how much in your own words, like "10 cans" or "2.5 lb", and the price per can or pound. The app multiplies them, totals the items you tick off at the top, and remembers each price for next time.</p></div>
     <div class="shop">
+      <details class="noprint taxbox" id="taxBox"><summary>Sales tax: <span id="taxSum">none</span></summary>
+        <div class="row taxrow">
+          <label>State <select id="taxState" aria-label="State you shop in"></select></label>
+          <label>Local rate <input id="taxLocal" type="text" inputmode="decimal" placeholder="0" aria-label="Local (city and county) sales tax rate" maxlength="6"> %</label>
+          <label class="check"><input type="checkbox" id="taxLocalFood"> Local tax applies to food</label>
+        </div>
+        <p class="hint" id="taxRates"></p>
+        <p class="hint">Picking a state fills in its 2026 state rates, with the lower rate many states use for groceries. Add your city and county rate under Local rate (your receipt or your city's website shows it). Foods from the Grocery list and anything you add are taxed as food; tick "not food" on an item like paper towels. Check your receipt: rates change, and some items have special rules.</p>
+      </details>
       <h2 class="printonly">Shopping list</h2>
       <div class="shopbar" id="shopBarTop" hidden><span class="shopbar-l"><button type="button" class="ghost" id="shopUntick">Clear ticks</button><label class="check sortaisle"><input type="checkbox" id="shopSortAisle"> Sort by aisle</label></span><span id="shopTotal" class="shoptotal" aria-live="polite"></span></div>
       <ol id="shopList" class="shoplist"></ol>
@@ -429,6 +438,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.63 <small>Dec 14, 2026</small></h3><ul><li><b>Sales tax</b> on the Shopping list: pick your state and type your local rate. The bar at the top shows Subtotal, Tax and Total for the items you tick off. Groceries use the state's food rate; tick "not food" on items like paper towels.</li></ul>
       <h3>v0.62 <small>Dec 13, 2026</small></h3><ul><li>Clearer wording on My log and in Help: snacks count toward all your daily totals, just like meals.</li></ul>
       <h3>v0.61 <small>Dec 13, 2026</small></h3><ul><li><b>Disclaimer</b> tab, first in the row: this app is not medical advice, was made with help from Claude (an AI assistant), and your doctor's or dietitian's limits come first. New users also see it on the welcome note.</li></ul>
       <h3>v0.60 <small>Dec 13, 2026</small></h3><ul><li><b>Check for update</b> button next to the version number at the bottom of every page. It tells you if you have the newest version, or loads the new one.</li></ul>
@@ -548,6 +558,7 @@
           <li><b>Rinse labels:</b> while your salt is limited (sodium 2,300 mg a day or less, or kidney disease or lymphedema ticked), canned foods like tuna, beans and canned vegetables show <span class="tag rinse">rinse</span> or <span class="tag rinse">rinse if canned</span>. Drain them in a strainer and rinse under cold water to wash off about a third of the salt. Build a meal also lists them in a "Rinse first" note. Foods you add with "canned" in the name get the label too. Canned fruit doesn't need rinsing for salt; just drain it.</li>
           <li><b>Load a list of items:</b> the same box also takes a list of items to buy (a file or its pasted text). It shows how many are new, then <b>Add them to my list</b> adds them with their notes. Foods from the Grocery list come in ticked there; anything already on your list is skipped.</li>
           <li><b>Seasoning:</b> the last group on the Grocery list has salt-free seasonings like garlic, herbs, spices, lemons and limes. They tick onto your shopping list like foods, but they aren't counted in meals. In "Tick what to buy", other items you typed on the Shopping list are listed below them.</li>
+          <li><b>Sales tax:</b> open <b>Sales tax</b> at the top of the Shopping list. Pick your state (it fills in the state's rates, including the lower grocery rate) and type your city and county rate under <b>Local rate</b>. The app adds them together: for example Tennessee is 4% on food plus your local rate. The top bar then shows Subtotal, Tax and Total for the items you tick off. Items you type yourself count as food unless you tick <b>not food</b>.</li>
           <li><b>Search my list:</b> the box beside the Shopping list title finds items on your list. Type part of a name, like "chick" or "brocoli", and tap a match (or press Enter) to jump to it.</li>
           <li><b>Load store prices:</b> at the bottom of the Shopping list, open <b>Load store prices</b> and choose a store prices file (or paste its text and press Check). It tells you how many prices and notes it has, and how many would replace ones you typed. <b>Fill only blanks</b> keeps your own; <b>Replace mine too</b> uses the file's. Items already on your list update too, and it all syncs to your other devices. Prices are per package, so check the note and set "How much" to the number of packages.</li>
           <li>A green <span class="tag pref">preferred food</span> label marks foods that suit the conditions you ticked in My plan. Kidney disease: foods lower in potassium and phosphorus (your kidney list). Diabetes: non-starchy vegetables, whole grains, whole fruit, lean protein, beans and nuts, not juice or sweets. Lymphedema: fresh, low-salt foods, lean protein and whole grains. Nothing ticked: the foods DASH asks you to eat more of. With more than one ticked, a food has to suit all of them, except that the kidney list wins over the others (so white rice and pasta stay preferred for kidneys). Hold your mouse on the label, or press it, to see why. It shows on the Grocery list, the Build a meal food buttons, and the foods on your plate. For breads and tortillas, pick ones with no "phosphate" in the ingredients.</li>
