@@ -240,7 +240,9 @@
     $("#plateSum").innerHTML = meal.length
       ? '<b>' + fmt(k) + "</b> calories " + where + "<br><span>Good range " + fmt(lo) + " to " + fmt(hi) + " a meal</span><br><span>" + Math.round(res.tot.carb) + (pm.carbCap ? " of " + pm.carbCap : "") + " g carbs · " + fmt(res.tot.pro) + (pm.protein ? " of " + fmt(pm.protein) : "") + " g protein · " + (pm.potassium ? fmt(res.tot.k) + " of " + fmt(pm.potassium) + " mg potassium · " + fmt(res.tot.ph) + " of " + fmt(pm.phosphorus) + " mg phosphorus · " : "") + fmt(res.tot.na) + " mg sodium</span>" + (noK.length ? '<br><span class="nok">' + noK.map(x => esc(x.name) + ": " + esc(andList(x.miss)) + (x.miss.length > 1 ? " aren't" : " isn't") + " entered yet, so " + (x.miss.length > 1 ? "they count" : "it counts") + " as 0.").join(" ") + ' Add ' + (noK.length > 1 || noK[0].miss.length > 1 ? "them" : "it") + ' under the food on the <a href="#have">Grocery list</a>.</span>' : "")
       : "<span>Good range " + fmt(lo) + " to " + fmt(hi) + " calories a meal</span>";
-    $("#portions").innerHTML = res.rows.map(r => {
+    // newest food first: the list shows foods in the reverse of the order you added them (the math is unchanged)
+    const shown = res.rows.slice().sort((a, b) => meal.indexOf(b.food.id) - meal.indexOf(a.food.id));
+    $("#portions").innerHTML = shown.map(r => {
       const f = r.food;
       const nm = esc(f.name);
       const stepper = '<div class="step"><button type="button" data-dn="' + f.id + '" aria-label="Less ' + nm + '"' + (r.d ? "" : " disabled") + '>−</button><button type="button" data-up="' + f.id + '" aria-label="More ' + nm + '">+</button></div>';
