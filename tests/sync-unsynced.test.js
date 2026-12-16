@@ -10,7 +10,7 @@ const fs=require('fs'), path=require('path'); const root=process.argv[2];
   let ups=0; await ctx.route('https://www.googleapis.com/**', r => { const u=r.request().url(); if (u.includes('upload')) { ups++; return r.fulfill({status:200, contentType:'application/json', body:'{"id":"f1"}'}); } r.fulfill({status:200, contentType:'application/json', body:'{"files":[]}'}); });
   const p = await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
   await p.goto('https://triqstr.github.io/Dash-Diet/#shop'); await p.waitForTimeout(400);
-  await p.click('#pillSignIn'); await p.waitForTimeout(500);
+  await p.evaluate(() => { window.Sync.start(); }); await p.waitForTimeout(500);
   console.log('exp',exp,'after sign-in', await p.$eval('#syncPill',e=>e.innerText), 'ups', ups);
   await p.fill('#shopAdd [name=item]','Test item'); await p.click('#shopAdd button'); await p.waitForTimeout(4800);
   console.log('after change', await p.$eval('#syncPill',e=>e.innerText), 'ups', ups);

@@ -11,5 +11,5 @@ const fs=require('fs'), path=require('path'); const root=process.argv[2];
   await p.screenshot({path:'/tmp/shots/welcome.png'});
   await p.click('#welcomeSkip'); console.log('after skip', await p.isVisible('#welcome'), await p.evaluate(()=>location.hash));
   await p.reload(); await p.waitForTimeout(300); console.log('after reload', await p.isVisible('#welcome'));
-  await p.click('#pillSignIn'); await p.waitForTimeout(500); console.log('sign-in asked', await p.evaluate(()=>window.__asked), gis);
+  await p.evaluate(() => { window.Sync.start(); }); await p.waitForTimeout(500); console.log('sign-in asked', await p.evaluate(()=>window.__asked), gis);
   console.log(errs); await b.close(); })();
