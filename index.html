@@ -7,8 +7,8 @@
 <meta name="claude:search" content="A DASH diet meal helper. You enter your weight, height and goal to set daily calories, tick the foods you have for a meal, and it shows how much of each to eat, with meat by size like a deck of cards and vegetables in cups. It also keeps a kidney and diabetes friendly grocery list and suggests recipes from what you have. Looks like a dinner plate beside a portion list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;800&display=swap">
-<meta name="app-version" content="0.64">
-<link rel="stylesheet" href="css/app.css?v=0.64">
+<meta name="app-version" content="0.65">
+<link rel="stylesheet" href="css/app.css?v=0.65">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -438,6 +438,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.65 <small>Dec 16, 2026</small></h3><ul><li>Build a meal: a food you add now goes to the <b>top</b> of the list, so you see it right away.</li></ul>
       <h3>v0.64 <small>Dec 14, 2026</small></h3><ul><li>Two tick boxes on each Shopping list item: <b>🛒 In my cart</b> crosses the item off, and <b>$</b> counts it in the total without crossing it off. Ticking 🛒 also ticks $.</li></ul>
       <h3>v0.63 <small>Dec 14, 2026</small></h3><ul><li><b>Sales tax</b> on the Shopping list: pick your state and type your local rate. The bar at the top shows Subtotal, Tax and Total for the items you tick off. Groceries use the state's food rate; tick "not food" on items like paper towels.</li></ul>
       <h3>v0.62 <small>Dec 13, 2026</small></h3><ul><li>Clearer wording on My log and in Help: snacks count toward all your daily totals, just like meals.</li></ul>
@@ -520,6 +521,7 @@
           <li>Tap the foods you have for this meal. The right side shows how much of each to eat: meat by size (deck of cards), vegetables in cups.</li>
           <li>Use <b>−</b> and <b>+</b> to change any amount. <b>Back to suggested</b> undoes it.</li>
           <li>Foods with a per-meal limit (yours from "Most per meal", or the kidney list's, like tomatoes) stop at that limit: <b>+</b> won't go past it, and the food says "This is your limit". To change a limit on a food you added, edit its <b>Most per meal</b> box on the Grocery list.</li>
+          <li>The food you added last is always at the <b>top</b> of the list.</li>
           <li><b>Show as</b> under a food changes how its amount is shown: cups, tablespoons, teaspoons, fluid ounces, ounces or grams by weight (for a kitchen scale), or cups cut up for whole fruit. The amount itself stays the same, and the app remembers your choice for that food. To switch fresh to canned, remove the food and pick the canned one, since each form has its own salt and potassium.</li>
           <li>Adding a food never shrinks what's already on your plate: the new food gets the room that's left. To split everything evenly again, tap <b>Share the amounts evenly again</b> under the meal.</li>
           <li>Tap <b>Nutrients</b> under a food to see what it adds and how much of the meal's limit it uses. This shows what's causing a warning.</li>
@@ -629,10 +631,10 @@
   <p class="ver">Version <span id="appVer"></span> <button type="button" class="linkbtn" id="checkVer">Check for update</button><span id="verMsg" role="status"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.64"></script>
-<script src="js/calc.js?v=0.64"></script>
-<script src="js/store.js?v=0.64"></script>
-<script src="js/sync.js?v=0.64"></script>
-<script src="js/app.js?v=0.64"></script>
+<script src="js/foods.js?v=0.65"></script>
+<script src="js/calc.js?v=0.65"></script>
+<script src="js/store.js?v=0.65"></script>
+<script src="js/sync.js?v=0.65"></script>
+<script src="js/app.js?v=0.65"></script>
 </body>
 </html>
