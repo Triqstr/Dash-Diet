@@ -78,7 +78,7 @@ and [terms of use](https://triqstr.github.io/Dash-Diet/terms.html).
 
 - Plain HTML, CSS and JavaScript, no build step: `index.html`, `css/app.css`,
   `js/foods.js` (food list), `js/calc.js` (portion math), `js/store.js` (saving),
-  `js/sync.js` (Google Drive), `js/app.js` (screens).
+  `js/sync.js` (Google Drive), `js/foldersync.js` (Syncthing folder), `js/app.js` (screens).
 - Branches: `master` holds released versions, `develop` is the integration branch,
   and each change gets a `feature/<name>` branch merged into `develop`.
 - Release: `python3 tools/set_version.py X.YY`, then `python3 tools/build_standalone.py`,

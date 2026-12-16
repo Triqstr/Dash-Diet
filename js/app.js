@@ -734,8 +734,10 @@
   function showSync() {
     const S = window.Sync;
     // always-visible sync status in the header, so you can tell if this copy syncs
-    const pill = $("#syncPill");
-    if (!S || !S.canUse()) pill.innerHTML = '<a href="' + (S ? S.online : "#") + '" target="_blank" rel="noopener" title="This copy keeps data on this computer only">Offline copy: not synced. Open online copy</a>';
+    const pill = $("#syncPill"), F = window.FolderSync;
+    if (F && F.isOn()) { const st = F.status(), ok = /^Synced|^Folder sync is on/.test(st); pill.innerHTML = '<button type="button" id="pillFolder"' + (ok ? "" : ' class="warnpill"') + ' title="' + esc(st) + '">📁 ' + esc(ok ? st.replace(/ with your folder/, "").replace(/\.$/, "") : "Tap to sync folder") + "</button>"; }
+    else if ((!S || !S.canUse() || !S.isOn()) && F && F.canUse()) pill.innerHTML = '<a href="#progress" id="pillSetup" title="Sync with a Syncthing folder or Google Drive">Not synced: set up sync</a>';
+    else if (!S || !S.canUse()) pill.innerHTML = '<a href="' + (S ? S.online : "#") + '" target="_blank" rel="noopener" title="This copy keeps data on this computer only">Offline copy: not synced. Open online copy</a>';
     else if (!S.isOn()) pill.innerHTML = '<button type="button" id="pillSignIn" title="Saves to a private folder in your own Google Drive">Sign in with Google to save and sync</button>';
     else { const st = S.status(), ok = /^Synced|^Syncing/.test(st), failed = !ok && /try again|internet|blocked|said \d/i.test(st);
       pill.innerHTML = '<button type="button" id="pillSync"' + (ok ? "" : ' class="warnpill"') + (failed ? ' title="' + esc(st) + '"' : "") + '>⟳ ' + esc(ok ? st.replace(/\.$/, "") : failed ? "Didn't sync. Tap to try again" : "Tap to sync") + "</button>"; }
@@ -754,6 +756,27 @@
     if (e.target.closest("#pillSync")) window.Sync.now();
     if (e.target.closest("#pillSignIn")) window.Sync.start();
   });
+  $("#syncPill").addEventListener("click", e => {
+    if (e.target.closest("#pillFolder") && window.FolderSync) window.FolderSync.now();
+    if (e.target.closest("#pillSetup")) setTimeout(() => { const b = $("#backupCard"); if (b) b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50);
+  });
+  // ---------- folder sync (Syncthing) ----------
+  function showFolder() {
+    const F = window.FolderSync;
+    if (!F || !F.canUse()) {
+      $("#fsInfo").innerHTML = "This browser can't open a folder for the app. Folder sync works in <b>Chrome</b> or <b>Edge</b> on a computer and <b>Chrome</b> on Android. In Firefox, you can still use <b>Save a backup file</b> and <b>Merge</b> below with a file in your Syncthing folder.";
+      $("#fsBtns").hidden = true; return;
+    }
+    $("#fsBtns").hidden = false;
+    $("#fsChoose").textContent = F.isOn() ? "Choose a different folder" : "Choose sync folder";
+    $("#fsNow").hidden = $("#fsOff").hidden = !F.isOn();
+    $("#fsMsg").textContent = (F.isOn() ? "Syncing with " + (F.kind() === "dir" ? "folder" : "file") + " \u201c" + F.where() + "\u201d. " : "") + F.status();
+    showSync();
+  }
+  $("#fsChoose").addEventListener("click", () => window.FolderSync && window.FolderSync.choose());
+  $("#fsNow").addEventListener("click", () => window.FolderSync && window.FolderSync.now());
+  $("#fsOff").addEventListener("click", async () => { if (window.FolderSync) { await window.FolderSync.stop(); showFolder(); } });
+  if (window.FolderSync) window.FolderSync.onStatus(showFolder);
   // first visit to the online copy: say where data lives and offer Google sign-in (remembered on this device only)
   const WELCOME_KEY = "dashdiet.welcomed";
   const seenWelcome = () => { try { return !!localStorage.getItem(WELCOME_KEY); } catch (e) { return true; } };
@@ -764,6 +787,7 @@
     if (S && S.canUse() && !S.isOn() && !used && !seenWelcome()) $("#welcome").hidden = false;
   })();
   $("#welcomeGo").addEventListener("click", () => { doneWelcome(); if (window.Sync) window.Sync.start(); });
+  $("#welcomeFolder").addEventListener("click", () => { doneWelcome(); if (window.FolderSync && window.FolderSync.canUse()) window.FolderSync.choose(); else { location.hash = "#progress"; setTimeout(() => { const b = $("#backupCard"); if (b) b.scrollIntoView(); }, 50); } });
   $("#welcomeSkip").addEventListener("click", () => { doneWelcome(); location.hash = "#plan"; });
   $("#syncGo").addEventListener("click", () => { const S = window.Sync; if (!S) return; S.isOn() ? S.now() : S.start(); });
   $("#syncOff").addEventListener("click", () => { window.Sync && window.Sync.stop(); showSync(); });
@@ -1482,7 +1506,7 @@
   checkUpdate();
   setInterval(checkUpdate, 10 * 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderReport(); renderFavs(); showSync(); renderShop(); }
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderReport(); renderFavs(); showSync(); showFolder(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }
