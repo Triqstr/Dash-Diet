@@ -7,8 +7,8 @@
 <meta name="claude:search" content="A DASH diet meal helper. You enter your weight, height and goal to set daily calories, tick the foods you have for a meal, and it shows how much of each to eat, with meat by size like a deck of cards and vegetables in cups. It also keeps a kidney and diabetes friendly grocery list and suggests recipes from what you have. Looks like a dinner plate beside a portion list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;800&display=swap">
-<meta name="app-version" content="0.65">
-<link rel="stylesheet" href="css/app.css?v=0.65">
+<meta name="app-version" content="0.66">
+<link rel="stylesheet" href="css/app.css?v=0.66">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -39,7 +39,8 @@
     <h2 id="welcomeH">Welcome to My Diet Helper</h2>
     <p>Everything you enter stays on this device. Nobody else can see it, not even the people who made the app.</p>
     <p>To keep it safe and use it on your phone <b>and</b> your computer, sign in with Google. The app saves a copy to a private folder in <b>your own</b> Google Drive that only this app can open. It can't see your other Drive files.</p>
-    <div class="row"><button type="button" class="solid" id="welcomeGo">Sign in with Google to save and sync</button><button type="button" class="ghost" id="welcomeSkip">Skip for now</button></div>
+    <p>If you use <b>Syncthing</b> (or Nextcloud or Dropbox) on your devices, you can sync through a folder instead, with no Google account. That's the most reliable way.</p>
+    <div class="row"><button type="button" class="solid" id="welcomeFolder">Sync with a folder (Syncthing)</button><button type="button" class="ghost" id="welcomeGo">Sign in with Google to save and sync</button><button type="button" class="ghost" id="welcomeSkip">Skip for now</button></div>
     <p class="hint">You can sign in any time with the button at the top of every page. Then start with <b>My plan</b> to enter your own numbers.</p>
     <div class="disclaimer">
       <h3>Please read: this app is not medical advice</h3>
@@ -191,8 +192,14 @@
       </div>
       <div class="card" id="backupCard">
         <h3>Sync and back up</h3>
+        <div class="syncbox" id="folderBox">
+          <h4>Sync with a folder (Syncthing) <span class="tag pref">recommended</span></h4>
+          <p id="fsInfo">Pick a folder that Syncthing (or Nextcloud, Dropbox and so on) keeps in step between your devices. The app saves one file there, <code>my-diet-helper-sync.json</code>, and merges it with each device's copy. Nothing goes to Google.</p>
+          <div class="row" id="fsBtns"><button class="solid" type="button" id="fsChoose">Choose sync folder</button><button class="ghost" type="button" id="fsNow" hidden>Sync now</button><button class="ghost" type="button" id="fsOff" hidden>Stop folder sync on this device</button></div>
+          <p class="hint" id="fsMsg" role="status"></p>
+        </div>
         <div class="syncbox">
-          <h4>Sync your PC and phone through Google Drive</h4>
+          <h4>Or sync through Google Drive</h4>
           <p id="syncInfo"></p>
           <div class="row" id="syncBtns"><button class="solid" type="button" id="syncGo">Sign in to Google and sync</button><button class="ghost" type="button" id="syncOff" hidden>Turn off sync on this device</button></div>
           <p class="hint" id="syncMsg" role="status"></p>
@@ -438,6 +445,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.66 <small>Dec 16, 2026</small></h3><ul><li><b>Sync with a folder (Syncthing)</b>, now the recommended way to sync: pick a folder that Syncthing keeps in step between your PC and phone, and the app keeps a sync file there, merging it automatically. Works in Chrome and Edge on a computer and Chrome on Android. Google sync is still there as an option.</li></ul>
       <h3>v0.65 <small>Dec 16, 2026</small></h3><ul><li>Build a meal: a food you add now goes to the <b>top</b> of the list, so you see it right away.</li></ul>
       <h3>v0.64 <small>Dec 14, 2026</small></h3><ul><li>Two tick boxes on each Shopping list item: <b>🛒 In my cart</b> crosses the item off, and <b>$</b> counts it in the total without crossing it off. Ticking 🛒 also ticks $.</li></ul>
       <h3>v0.63 <small>Dec 14, 2026</small></h3><ul><li><b>Sales tax</b> on the Shopping list: pick your state and type your local rate. The bar at the top shows Subtotal, Tax and Total for the items you tick off. Groceries use the state's food rate; tick "not food" on items like paper towels.</li></ul>
@@ -587,6 +595,16 @@
           <li>Tap the menu (⋮) and choose <b>Install</b> or <b>Add to Home screen</b>. It then opens like an app.</li>
           <li>To share data with your PC, turn on Google Drive sync (below) on both.</li>
         </ol></details>
+      <details><summary>Sync your PC and phone with Syncthing (recommended)</summary>
+        <ol>
+          <li>Set up a Syncthing folder that's shared between your PC and your phone (on Android, the Syncthing app, for example "Syncthing-Fork"). A folder just for this app is best, like <code>Documents/MyDietHelper</code>.</li>
+          <li>On the PC, open the app in <b>Chrome</b> or <b>Edge</b>, go to <b>Progress → Sync and back up</b>, tap <b>Choose sync folder</b> and pick that folder. Allow the app to edit files there. It writes <code>my-diet-helper-sync.json</code>.</li>
+          <li>Wait for Syncthing to copy the file to the phone. Then on the phone, open the app in <b>Chrome</b> and do the same with the phone's copy of the folder. If your phone only lets you pick a file, pick <code>my-diet-helper-sync.json</code>.</li>
+          <li>From then on, each device merges the file whenever you change something, open the app, or Syncthing brings a change. The 📁 button at the top shows when it last synced; tap it to sync right away.</li>
+          <li>After a restart, the browser may ask once to let the app use the folder again: tap the orange <b>Tap to sync folder</b> button at the top and allow it.</li>
+          <li>If both devices change at the same moment, Syncthing keeps a "sync-conflict" copy; the app merges it in and tidies it up. Nothing you entered is lost.</li>
+          <li>Firefox can't open folders for web pages. There, use <b>Save a backup file</b> into your Syncthing folder and <b>Merge</b> it on the other device.</li>
+        </ol></details>
       <details><summary>Sync your PC and phone with Google Drive</summary>
         <ol>
           <li>Use the web version (triqstr.github.io/Dash-Diet) on both devices. The downloaded file can't sign in to Google.</li>
@@ -631,10 +649,11 @@
   <p class="ver">Version <span id="appVer"></span> <button type="button" class="linkbtn" id="checkVer">Check for update</button><span id="verMsg" role="status"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.65"></script>
-<script src="js/calc.js?v=0.65"></script>
-<script src="js/store.js?v=0.65"></script>
-<script src="js/sync.js?v=0.65"></script>
-<script src="js/app.js?v=0.65"></script>
+<script src="js/foods.js?v=0.66"></script>
+<script src="js/calc.js?v=0.66"></script>
+<script src="js/store.js?v=0.66"></script>
+<script src="js/sync.js?v=0.66"></script>
+<script src="js/foldersync.js?v=0.66"></script>
+<script src="js/app.js?v=0.66"></script>
 </body>
 </html>
