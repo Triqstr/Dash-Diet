@@ -764,7 +764,7 @@
   function showFolder() {
     const F = window.FolderSync;
     if (!F || !F.canUse()) {
-      $("#fsInfo").innerHTML = "This browser can't open a folder for the app. Folder sync works in <b>Chrome</b> or <b>Edge</b> on a computer and <b>Chrome</b> on Android. In Firefox, you can still use <b>Save a backup file</b> and <b>Merge</b> below with a file in your Syncthing folder.";
+      $("#fsInfo").innerHTML = "This browser can't open a folder for the app. Folder sync works in <b>Chrome</b> or <b>Edge</b> on a computer and <b>Chrome</b> on Android. In <b>Brave</b>, turn on folder access first: type <code>brave://flags</code> in the address bar, search for <b>File System Access API</b>, set it to Enabled and relaunch. In Firefox, you can still use <b>Save a backup file</b> and <b>Merge</b> below with a file in your Syncthing folder.";
       $("#fsBtns").hidden = true; return;
     }
     $("#fsBtns").hidden = false;

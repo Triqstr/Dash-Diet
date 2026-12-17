@@ -16,9 +16,23 @@ starches in cups, fruit by the piece. It can also follow **kidney disease**,
 ## Use it
 
 **Online (phone or computer):** open **https://triqstr.github.io/Dash-Diet/**.
-On a phone, use your browser's menu and choose **Install** or **Add to Home screen**
-so it opens like an app. When a new version is out, an orange **Tap to update** bar
-appears at the bottom.
+When a new version is out, an orange **Tap to update** bar appears at the bottom,
+and **Check for update** at the bottom of every page checks any time.
+
+### Install on Android
+
+1. Open **https://triqstr.github.io/Dash-Diet/** in **Chrome**.
+2. Tap the menu (⋮), then **Add to Home screen**, then **Install**.
+3. The app gets a home-screen icon and opens full screen like any other app.
+
+### Install on a computer (Windows, Mac or Linux)
+
+1. Open **https://triqstr.github.io/Dash-Diet/** in **Chrome**, **Edge** or **Brave**.
+2. Click the install icon at the right end of the address bar, or use the menu:
+   Chrome: **Cast, save and share → Install page as app**; Edge: **Apps → Install this
+   site as an app**; Brave: **Install My Diet Helper**.
+3. It gets its own window and a launcher icon (on Linux, in your applications menu).
+   Updates arrive by themselves.
 
 **Offline on a PC:** **[Download My-Diet-Helper.zip](https://github.com/Triqstr/Dash-Diet/raw/master/downloads/My-Diet-Helper.zip)**,
 unzip it and double-click `My-Diet-Helper.html`. Steps are in `HOW-TO-OPEN.txt` inside the zip.
@@ -47,11 +61,31 @@ health conditions. The starting numbers are only examples.
   what you've ticked off stays at the top, and prices, aisles and notes are remembered.
 - **Food facts, Recipe ideas, Help** and a **Features** tab listing what each
   version added.
-- **Sync:** the online copy can sync between your PC and phone through a private
-  folder in your own Google Drive.
+- **Sync:** keep your PC and phone in step through a **Syncthing** folder
+  (recommended), or through a private folder in your own Google Drive.
 
 Rules come from the NHLBI DASH eating plan, made stricter where the BC Renal
 Diabetes Kidney-Friendly Grocery List is stricter, plus common lymphedema guidance.
+
+## Sync your PC and phone with Syncthing
+
+1. In [Syncthing](https://syncthing.net/), share a folder between your PC and phone
+   (on Android, a Syncthing app such as Syncthing-Fork), for example `Documents/MyDietHelper`.
+2. On the PC, open the app in **Chrome**, **Edge** or **Brave**, go to
+   **Progress → Sync and back up**, tap **Choose sync folder**, pick that folder and allow editing.
+   The app writes `my-diet-helper-sync.json` there.
+3. Once Syncthing has copied it to the phone, open the app in **Chrome** on the phone and
+   do the same (if it only lets you pick a file, pick `my-diet-helper-sync.json`).
+4. From then on each device merges the file by itself. The 📁 button at the top shows the
+   last sync; tap it to sync right away. Syncthing "sync-conflict" copies are merged in and removed.
+
+**Brave:** folder access is off by default. Type `brave://flags` in the address bar,
+search for **File System Access API**, set it to **Enabled** and press **Relaunch**.
+
+**Firefox** can't open folders for web pages. Use **Save a backup file** into your
+Syncthing folder and **Merge** it on the other device, or use Chrome.
+
+Prefer Google? **Progress → Sync and back up → Or sync through Google Drive** works too.
 
 ## Support
 
