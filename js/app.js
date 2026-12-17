@@ -383,9 +383,7 @@
     const meals = log.filter(m => m.date === logDay).sort((a, b) => a.time < b.time ? -1 : 1);
     $("#logMeals").innerHTML = meals.map(m => {
       const t = C.sumItems(m.items);
-      const [hh, mm] = m.time.split(":").map(Number);
-      const tm = ((hh + 11) % 12 + 1) + ":" + pad(mm) + (hh < 12 ? " AM" : " PM");
-      return '<li><div class="lmh"><b>' + esc(tm) + (m.snack ? '<span class="snacktag">snack</span>' : m.drink ? '<span class="snacktag">drink</span>' : m.fav ? '<span class="snacktag">' + esc(m.fav) + "</span>" : "") + "</b><span>" + fmt(t.kcal) + ' cal</span><button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
+      return '<li><div class="lmh"><b><input type="time" class="ltime" data-ltime="' + esc(m.id) + '" value="' + esc(m.time) + '" aria-label="Time you ate this" title="Change the time you ate this"><input type="date" class="ldate" data-ldate="' + esc(m.id) + '" value="' + esc(m.date) + '" max="' + dayKey(new Date()) + '" aria-label="Day you ate this" title="Change the day you ate this">' + (m.snack ? '<span class="snacktag">snack</span>' : m.drink ? '<span class="snacktag">drink</span>' : m.fav ? '<span class="snacktag">' + esc(m.fav) + "</span>" : "") + "</b><span>" + fmt(t.kcal) + ' cal</span><button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
         m.items.map(i => "<li>" + esc(i.big || "") + " · " + esc(i.name) + "</li>").join("") + "</ul></li>";
     }).join("") || '<li class="empty">Nothing logged for this day. On Build a meal, press "I ate this" after you eat.</li>';
     const day = C.sumItems(meals.flatMap(m => m.items));
@@ -482,6 +480,13 @@
     renderLog(); renderMeal();
   });
 
+  $("#logMeals").addEventListener("change", e => {
+    const ti = e.target.closest("[data-ltime]"), di = e.target.closest("[data-ldate]");
+    if (ti && /^\d\d:\d\d/.test(ti.value)) log = log.map(m => m.id === ti.dataset.ltime ? Object.assign({}, m, { time: ti.value.slice(0, 5) }) : m);
+    else if (di && /^\d{4}-\d\d-\d\d$/.test(di.value) && di.value <= dayKey(new Date())) { log = log.map(m => m.id === di.dataset.ldate ? Object.assign({}, m, { date: di.value }) : m); logDay = di.value; }
+    else { renderLog(); return; }
+    saveLog(); renderLog(); renderMeal();
+  });
   $("#logMeals").addEventListener("click", e => { const b = e.target.closest("[data-unlog]"); if (!b) return; log = log.filter(m => m.id !== b.dataset.unlog); saveLog(); renderLog(); renderMeal(); });
   $("#weekTotals").addEventListener("click", e => { const b = e.target.closest("[data-day]"); if (b) { logDay = b.dataset.day; renderLog(); } });
   $("#logDate").addEventListener("change", e => { if (e.target.value) { logDay = e.target.value; renderLog(); } });
