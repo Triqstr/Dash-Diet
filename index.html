@@ -7,15 +7,20 @@
 <meta name="claude:search" content="A DASH diet meal helper. You enter your weight, height and goal to set daily calories, tick the foods you have for a meal, and it shows how much of each to eat, with meat by size like a deck of cards and vegetables in cups. It also keeps a kidney and diabetes friendly grocery list and suggests recipes from what you have. Looks like a dinner plate beside a portion list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;800&display=swap">
-<meta name="app-version" content="0.67">
-<link rel="stylesheet" href="css/app.css?v=0.67">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2e7d32">
+<meta name="app-version" content="0.68">
+<link rel="stylesheet" href="css/app.css?v=0.68">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div id="updateBar" class="updatebar" hidden role="status"></div>
 <header class="top">
   <div class="brand">
-    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff"/><circle cx="20" cy="20" r="13" fill="none" stroke="#cfe3d3" stroke-width="2"/><path d="M20 7a13 13 0 0 1 13 13H20z" fill="#c8553d"/><path d="M33 20a13 13 0 0 1-13 13V20z" fill="#3f8f4a"/><path d="M20 33A13 13 0 0 1 7 20h13z" fill="#d9a441"/></svg>
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#2e7d32"/><circle cx="50" cy="50" r="40" fill="#fff"/><circle cx="50" cy="50" r="36.5" fill="none" stroke="#e3eee5" stroke-width="1.5"/><path d="M50 50V18a32 32 0 0 1 32 32z" fill="#4caf50"/><path d="M50 50h32a32 32 0 0 1-32 32z" fill="#e57373"/><path d="M50 50v32a32 32 0 0 1-32-32z" fill="#ffb74d"/><path d="M50 50H18a32 32 0 0 1 32-32z" fill="#64b5f6"/><path d="M50 16v68M16 50h68" stroke="#fff" stroke-width="3.5"/></svg>
     <div><h1>My Diet Helper</h1><p class="sub" id="topline">How much of each food to eat, measured with your hands and a cup.</p></div>
     <div class="syncpill" id="syncPill"></div>
   </div>
@@ -445,6 +450,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.68 <small>Dec 17, 2026</small></h3><ul><li>New round <b>app icon</b>: a plate split into four colored portions on a green circle. It shows in the browser tab, the header, and on your home screen or desktop when you install the app. If you already installed it, remove the app and install it again to get the new icon.</li></ul>
       <h3>v0.67 <small>Dec 17, 2026</small></h3><ul><li>Help and the GitHub page now explain how to install the app on a computer and on Android, and how to turn on folder access in <b>Brave</b> for Syncthing sync.</li></ul>
       <h3>v0.66 <small>Dec 16, 2026</small></h3><ul><li><b>Sync with a folder (Syncthing)</b>, now the recommended way to sync: pick a folder that Syncthing keeps in step between your PC and phone, and the app keeps a sync file there, merging it automatically. Works in Chrome and Edge on a computer and Chrome on Android. Google sync is still there as an option.</li></ul>
       <h3>v0.65 <small>Dec 16, 2026</small></h3><ul><li>Build a meal: a food you add now goes to the <b>top</b> of the list, so you see it right away.</li></ul>
@@ -658,11 +664,11 @@
   <p class="ver">Version <span id="appVer"></span> <button type="button" class="linkbtn" id="checkVer">Check for update</button><span id="verMsg" role="status"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.67"></script>
-<script src="js/calc.js?v=0.67"></script>
-<script src="js/store.js?v=0.67"></script>
-<script src="js/sync.js?v=0.67"></script>
-<script src="js/foldersync.js?v=0.67"></script>
-<script src="js/app.js?v=0.67"></script>
+<script src="js/foods.js?v=0.68"></script>
+<script src="js/calc.js?v=0.68"></script>
+<script src="js/store.js?v=0.68"></script>
+<script src="js/sync.js?v=0.68"></script>
+<script src="js/foldersync.js?v=0.68"></script>
+<script src="js/app.js?v=0.68"></script>
 </body>
 </html>
