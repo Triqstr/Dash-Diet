@@ -20,6 +20,10 @@ def inline(m):
     return "<script>\n" + src + "\n</script>"
 
 html = re.sub(r'<script src="(js/[^"?]+)(?:\?v=[^"]*)?"></script>', inline, html)
+import base64
+ico = base64.b64encode((ROOT / "icons/icon.svg").read_bytes()).decode()
+html = html.replace('href="icons/icon.svg"', 'href="data:image/svg+xml;base64,' + ico + '"')
+html = re.sub(r'<link rel="(?:icon|apple-touch-icon|manifest)" href="(?:icons/[^"]+\.png|manifest\.webmanifest)"[^>]*>\n', "", html)
 assert 'src="js/' not in html and 'href="css/' not in html
 
 DIST.mkdir(exist_ok=True)
