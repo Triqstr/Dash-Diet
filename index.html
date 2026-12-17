@@ -7,8 +7,8 @@
 <meta name="claude:search" content="A DASH diet meal helper. You enter your weight, height and goal to set daily calories, tick the foods you have for a meal, and it shows how much of each to eat, with meat by size like a deck of cards and vegetables in cups. It also keeps a kidney and diabetes friendly grocery list and suggests recipes from what you have. Looks like a dinner plate beside a portion list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;800&display=swap">
-<meta name="app-version" content="0.66">
-<link rel="stylesheet" href="css/app.css?v=0.66">
+<meta name="app-version" content="0.67">
+<link rel="stylesheet" href="css/app.css?v=0.67">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -445,6 +445,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.67 <small>Dec 17, 2026</small></h3><ul><li>Help and the GitHub page now explain how to install the app on a computer and on Android, and how to turn on folder access in <b>Brave</b> for Syncthing sync.</li></ul>
       <h3>v0.66 <small>Dec 16, 2026</small></h3><ul><li><b>Sync with a folder (Syncthing)</b>, now the recommended way to sync: pick a folder that Syncthing keeps in step between your PC and phone, and the app keeps a sync file there, merging it automatically. Works in Chrome and Edge on a computer and Chrome on Android. Google sync is still there as an option.</li></ul>
       <h3>v0.65 <small>Dec 16, 2026</small></h3><ul><li>Build a meal: a food you add now goes to the <b>top</b> of the list, so you see it right away.</li></ul>
       <h3>v0.64 <small>Dec 14, 2026</small></h3><ul><li>Two tick boxes on each Shopping list item: <b>🛒 In my cart</b> crosses the item off, and <b>$</b> counts it in the total without crossing it off. Ticking 🛒 also ticks $.</li></ul>
@@ -589,11 +590,18 @@
         <ul>
           <li>Recipes are sorted by how many ingredients you have. <b>Portion this meal</b> fills in Build a meal with your amounts.</li>
         </ul></details>
-      <details><summary>Use it on your phone</summary>
+      <details><summary>Install it on your phone (Android)</summary>
         <ol>
-          <li>On the phone, open <b>triqstr.github.io/Dash-Diet</b> in Chrome.</li>
-          <li>Tap the menu (⋮) and choose <b>Install</b> or <b>Add to Home screen</b>. It then opens like an app.</li>
-          <li>To share data with your PC, turn on Google Drive sync (below) on both.</li>
+          <li>On the phone, open <b>triqstr.github.io/Dash-Diet</b> in <b>Chrome</b>.</li>
+          <li>Tap the menu (⋮) and choose <b>Add to Home screen</b>, then <b>Install</b>. An app icon appears on your home screen, and the app opens full screen like any other app.</li>
+          <li>To share data with your PC, set up Syncthing folder sync (below) on both, or Google Drive sync.</li>
+        </ol></details>
+      <details><summary>Install it on your computer (Windows, Mac or Linux)</summary>
+        <ol>
+          <li>Open <b>triqstr.github.io/Dash-Diet</b> in <b>Chrome</b>, <b>Edge</b> or <b>Brave</b>.</li>
+          <li>Click the install icon at the right end of the address bar (a small screen with a down arrow). Or open the menu (⋮) and choose <b>Cast, save and share → Install page as app</b> (Chrome), <b>Apps → Install this site as an app</b> (Edge), or <b>Install My Diet Helper</b> (Brave).</li>
+          <li>It gets its own window and a launcher icon (on Linux, in your applications menu). Updates come in by themselves.</li>
+          <li>No internet? Download the offline copy from the GitHub page (My-Diet-Helper.zip), unzip it and open <code>My-Diet-Helper.html</code>. It can sync through a Syncthing folder too, in Chrome, Edge or Brave.</li>
         </ol></details>
       <details><summary>Sync your PC and phone with Syncthing (recommended)</summary>
         <ol>
@@ -603,6 +611,7 @@
           <li>From then on, each device merges the file whenever you change something, open the app, or Syncthing brings a change. The 📁 button at the top shows when it last synced; tap it to sync right away.</li>
           <li>After a restart, the browser may ask once to let the app use the folder again: tap the orange <b>Tap to sync folder</b> button at the top and allow it.</li>
           <li>If both devices change at the same moment, Syncthing keeps a "sync-conflict" copy; the app merges it in and tidies it up. Nothing you entered is lost.</li>
+          <li><b>Brave:</b> Brave turns folder access off by default, so <b>Choose sync folder</b> won't appear. To turn it on, type <code>brave://flags</code> in the address bar, search for <b>File System Access API</b>, set it to <b>Enabled</b> and press <b>Relaunch</b>. Then come back to Progress → Sync and back up.</li>
           <li>Firefox can't open folders for web pages. There, use <b>Save a backup file</b> into your Syncthing folder and <b>Merge</b> it on the other device.</li>
         </ol></details>
       <details><summary>Sync your PC and phone with Google Drive</summary>
@@ -649,11 +658,11 @@
   <p class="ver">Version <span id="appVer"></span> <button type="button" class="linkbtn" id="checkVer">Check for update</button><span id="verMsg" role="status"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.66"></script>
-<script src="js/calc.js?v=0.66"></script>
-<script src="js/store.js?v=0.66"></script>
-<script src="js/sync.js?v=0.66"></script>
-<script src="js/foldersync.js?v=0.66"></script>
-<script src="js/app.js?v=0.66"></script>
+<script src="js/foods.js?v=0.67"></script>
+<script src="js/calc.js?v=0.67"></script>
+<script src="js/store.js?v=0.67"></script>
+<script src="js/sync.js?v=0.67"></script>
+<script src="js/foldersync.js?v=0.67"></script>
+<script src="js/app.js?v=0.67"></script>
 </body>
 </html>

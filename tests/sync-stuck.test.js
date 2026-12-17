@@ -16,14 +16,14 @@ async function dev(b, hangFirst) {
 (async () => { const b = await chromium.launch();
   const A = await dev(b, true); await A.goto('https://triqstr.github.io/Dash-Diet/#meal'); await A.waitForTimeout(400);
   await A.evaluate(()=>{const w=document.querySelector('#welcomeSkip'); if(w&&w.offsetParent) w.click();});
-  await A.click('#pillSignIn'); await A.waitForTimeout(700); console.log('A first (hung)', await A.$eval('#syncPill',e=>e.innerText));
-  await A.waitForTimeout(5500); await A.click('#syncPill button'); await A.waitForTimeout(800); console.log('A after tap', await A.$eval('#syncPill',e=>e.innerText));
+  await A.evaluate(() => { window.Sync.start(); }); await A.waitForTimeout(700); console.log('A first (hung)', await A.$eval('#syncPill',e=>e.innerText));
+  await A.waitForTimeout(5500); await A.evaluate(() => { window.Sync.start(); }); await A.waitForTimeout(800); console.log('A after tap', await A.$eval('#syncPill',e=>e.innerText));
   await A.goto('https://triqstr.github.io/Dash-Diet/#meal'); await A.waitForTimeout(300);
   for (const id of ['chicken','rice','green_beans']) { const c=await A.$('#chips [data-id='+id+']'); if (c) await c.click(); }
   await A.waitForTimeout(300); const mealA = await A.evaluate(()=>JSON.stringify(Store.get().meal));
-  await A.click('#syncPill button'); await A.waitForTimeout(1500); console.log('A meal', mealA, await A.$eval('#syncPill',e=>e.innerText));
+  await A.evaluate(() => { window.Sync.start(); }); await A.waitForTimeout(1500); console.log('A meal', mealA, await A.$eval('#syncPill',e=>e.innerText));
   const B = await dev(b, false); await B.goto('https://triqstr.github.io/Dash-Diet/#meal'); await B.waitForTimeout(400);
   await B.evaluate(()=>{const w=document.querySelector('#welcomeSkip'); if(w&&w.offsetParent) w.click();});
-  await B.click('#pillSignIn'); await B.waitForTimeout(1500);
+  await B.evaluate(() => { window.Sync.start(); }); await B.waitForTimeout(1500);
   console.log('B meal', await B.evaluate(()=>JSON.stringify(Store.get().meal)), await B.$eval('#portions',e=>e.innerText.split('\n').filter(Boolean).slice(0,3).join(' | ')));
   await b.close(); })();
