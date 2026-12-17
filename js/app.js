@@ -480,13 +480,25 @@
     renderLog(); renderMeal();
   });
 
+  // Save time/date edits quietly while the box is in use (Chrome fires "change" after each part,
+  // so redrawing then would throw the cursor out); redraw once the box loses focus.
+  let logEdit = null; // set once a time/date box has saved a change; cleared when the list redraws
   $("#logMeals").addEventListener("change", e => {
     const ti = e.target.closest("[data-ltime]"), di = e.target.closest("[data-ldate]");
     if (ti && /^\d\d:\d\d/.test(ti.value)) log = log.map(m => m.id === ti.dataset.ltime ? Object.assign({}, m, { time: ti.value.slice(0, 5) }) : m);
-    else if (di && /^\d{4}-\d\d-\d\d$/.test(di.value) && di.value <= dayKey(new Date())) { log = log.map(m => m.id === di.dataset.ldate ? Object.assign({}, m, { date: di.value }) : m); logDay = di.value; }
-    else { renderLog(); return; }
-    saveLog(); renderLog(); renderMeal();
+    else if (di && /^\d{4}-\d\d-\d\d$/.test(di.value) && di.value <= dayKey(new Date())) log = log.map(m => m.id === di.dataset.ldate ? Object.assign({}, m, { date: di.value }) : m);
+    else return;
+    saveLog(); logEdit = logEdit || {};
+    if (di) logEdit.day = di.value;
   });
+  function finishLogEdit() {
+    if (!logEdit) return;
+    if (logEdit.day) logDay = logEdit.day;
+    logEdit = null; renderLog(); renderMeal();
+  }
+  // Redraw once focus has left every time/date box, so moving from time to date with Tab keeps working.
+  $("#logMeals").addEventListener("focusout", e => { if (e.target.closest("[data-ltime],[data-ldate]")) setTimeout(() => { const a = document.activeElement; if (!(a && $("#logMeals").contains(a) && a.closest("[data-ltime],[data-ldate]"))) finishLogEdit(); }, 0); });
+  $("#logMeals").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.closest("[data-ltime],[data-ldate]")) { e.preventDefault(); e.target.blur(); } });
   $("#logMeals").addEventListener("click", e => { const b = e.target.closest("[data-unlog]"); if (!b) return; log = log.filter(m => m.id !== b.dataset.unlog); saveLog(); renderLog(); renderMeal(); });
   $("#weekTotals").addEventListener("click", e => { const b = e.target.closest("[data-day]"); if (b) { logDay = b.dataset.day; renderLog(); } });
   $("#logDate").addEventListener("change", e => { if (e.target.value) { logDay = e.target.value; renderLog(); } });
