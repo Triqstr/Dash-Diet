@@ -95,7 +95,7 @@
   <!-- My log -->
   <section class="view" id="v-log" hidden>
     <div class="band-head"><h2>What you've eaten</h2>
-      <p>Meals you save with "I ate this" and snacks you log below are added up here by day, and by week for sweets and nuts. Snacks count toward every daily total (calories, carbs, sodium, potassium, phosphorus, protein, fat and fluids), just like meals. They just don't use up one of your meal slots. Change the limits in My plan.</p>
+      <p>Meals you save with "I ate this" and snacks you log below are added up here by day, and by week for sweets and nuts. Snacks count toward every daily total (calories, carbs, sodium, potassium, phosphorus, protein, fat and fluids), just like meals. They just don't use up one of your meal slots. Forgot to log right away? Tap the time (or the date) on a logged meal to change when you ate it. Change the limits in My plan.</p>
       <div class="row"><button class="ghost" type="button" id="dayPrev" aria-label="Previous day">‹ Day before</button>
         <input type="date" id="logDate" aria-label="Day to show" style="width:auto">
         <button class="ghost" type="button" id="dayNext" aria-label="Next day">Day after ›</button>
@@ -450,6 +450,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.69 <small>Dec 17, 2026</small></h3><ul><li>My log: tap the <b>time</b> or <b>date</b> on a logged meal, snack or drink to change when you ate it, for when you forget to log right away.</li></ul>
       <h3>v0.68 <small>Dec 17, 2026</small></h3><ul><li>New round <b>app icon</b>: a plate split into four colored portions on a green circle. It shows in the browser tab, the header, and on your home screen or desktop when you install the app. If you already installed it, remove the app and install it again to get the new icon.</li></ul>
       <h3>v0.67 <small>Dec 17, 2026</small></h3><ul><li>Help and the GitHub page now explain how to install the app on a computer and on Android, and how to turn on folder access in <b>Brave</b> for Syncthing sync.</li></ul>
       <h3>v0.66 <small>Dec 16, 2026</small></h3><ul><li><b>Sync with a folder (Syncthing)</b>, now the recommended way to sync: pick a folder that Syncthing keeps in step between your PC and phone, and the app keeps a sync file there, merging it automatically. Works in Chrome and Edge on a computer and Chrome on Android. Google sync is still there as an option.</li></ul>
@@ -540,7 +541,7 @@
           <li><b>Show as</b> under a food changes how its amount is shown: cups, tablespoons, teaspoons, fluid ounces, ounces or grams by weight (for a kitchen scale), or cups cut up for whole fruit. The amount itself stays the same, and the app remembers your choice for that food. To switch fresh to canned, remove the food and pick the canned one, since each form has its own salt and potassium.</li>
           <li>Adding a food never shrinks what's already on your plate: the new food gets the room that's left. To split everything evenly again, tap <b>Share the amounts evenly again</b> under the meal.</li>
           <li>Tap <b>Nutrients</b> under a food to see what it adds and how much of the meal's limit it uses. This shows what's causing a warning.</li>
-          <li>When you've eaten, press <b>I ate this</b> to save the meal to your log.</li>
+          <li>When you've eaten, press <b>I ate this</b> to save the meal to your log. If you log it later, open <b>My log</b> and tap the meal's time or date to change when you ate it.</li>
           <li><b>Planning for another day:</b> set <b>Planning this meal for</b> to Tomorrow (or pick a date). The daily limits then count only what's logged for that day, so today's meals don't block tomorrow's breakfast. <b>I ate this</b> saves the meal to that day.</li>
           <li>Warnings come in two kinds. <b>This meal</b> compares the meal with your share for one meal (your daily limit split across your meals). <b>For the day</b> adds what's already logged for that day. If only a day warning shows, the meal itself is within its share.</li>
           <li><b>Only my groceries</b> shows just the foods you ticked on the Grocery list.</li>
