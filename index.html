@@ -12,8 +12,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2e7d32">
-<meta name="app-version" content="0.71">
-<link rel="stylesheet" href="css/app.css?v=0.71">
+<meta name="app-version" content="0.72">
+<link rel="stylesheet" href="css/app.css?v=0.72">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -359,6 +359,13 @@
         <p class="hint">Weight here is also saved as a weigh-in on the Progress tab. A quick gain is often water: many doctors want a call for about 2 to 3 lb in a day or 5 lb in a week. Ask yours what numbers to watch, and what blood pressure goal fits you.</p>
       </div>
     </div>
+    <div class="card patcard" id="patCard">
+      <div class="pathead"><h3>Patterns</h3><label class="sl">Show<select id="patRange"><option value="14">Last 14 days</option><option value="30" selected>Last 30 days</option><option value="60">Last 60 days</option><option value="90">Last 90 days</option></select></label></div>
+      <p class="sub">Your weight, swelling, sodium from food and missed doses, lined up by day. Point at or tap a day to see all four. Look for things that move together, like swelling or weight going up a day or two after salty days or missed water pills.</p>
+      <div class="wchart patchart"><svg id="patChart" role="img" aria-label="Weight, swelling, sodium and missed doses by day"></svg><div class="wtip pattip" id="patTip" hidden></div></div>
+      <p class="hint">Sodium bars in red are over your daily limit. A gap means nothing was saved that day. Missed doses count medicines you take on a schedule, from the day you added them.</p>
+      <details><summary>Show as a table</summary><div class="scroll"><table><thead><tr><th>Day</th><th class="n">Weight, lb</th><th>Swelling</th><th class="n">Sodium, mg</th><th class="n">Missed doses</th></tr></thead><tbody id="patTable"></tbody></table></div></details>
+    </div>
   </section>
   <section class="view" id="v-have" hidden>
     <div class="band-head"><h2>What's in your kitchen?</h2>
@@ -496,6 +503,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.72 <small>Dec 18, 2026</small></h3><ul><li><b>Patterns</b> chart on the Medicines tab: weight, swelling, sodium from food and missed doses lined up by day, for the last 14 to 90 days. Point at or tap a day to see all four, or open it as a table.</li></ul>
       <h3>v0.71 <small>Dec 18, 2026</small></h3><ul><li>New <b>Medicines</b> tab: list your medicines and tick each dose as you take it.</li><li><b>Daily check</b> for weight, swelling, blood pressure and pulse, with a 14-day list.</li><li>A potassium supplement is marked, and is not added to your food potassium limit.</li><li>The doctor report now includes blood pressure, swelling and medicine doses taken. It all syncs like the rest of your data.</li></ul>
       <h3>v0.70 <small>Dec 17, 2026</small></h3><ul><li>Fixed the time and date boxes on My log: they are now easy to read in dark mode, and you can type a new time without the box closing on you. Press Enter or click away when you are done.</li></ul>
       <h3>v0.69 <small>Dec 17, 2026</small></h3><ul><li>My log: tap the <b>time</b> or <b>date</b> on a logged meal, snack or drink to change when you ate it, for when you forget to log right away.</li></ul>
@@ -621,6 +629,7 @@
           <li>Each day, tick each dose as you take it. Change the <b>Day</b> to tick a day you missed. <b>Change</b> next to a medicine edits or removes it.</li>
           <li>Tick <b>This is a potassium supplement</b> for a pill like potassium chloride. Its potassium is <b>not</b> added to your food potassium limit, because the limit is for food and your doctor sets the pill dose. If your doctor says to count it, log it as a snack with its potassium in mg.</li>
           <li><b>Daily check:</b> save your weight, swelling, blood pressure and pulse for the day. The weight also goes to Progress. Leave out anything you didn't check. <b>Change</b> in the 14-day list opens an earlier day.</li>
+          <li><b>Patterns</b> at the bottom of the tab lines up weight, swelling, sodium from food and missed doses by day. Pick 14 to 90 days. Point at or tap a day to see all four numbers. Red sodium bars are over your limit. Today's missed doses count what isn't ticked yet.</li>
           <li>This is a reminder only. Never stop or change a medicine without asking your doctor.</li>
         </ul></details>
       <details><summary>Grocery list and shopping list</summary>
@@ -721,11 +730,11 @@
   <p class="ver">Version <span id="appVer"></span> <button type="button" class="linkbtn" id="checkVer">Check for update</button><span id="verMsg" role="status"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.71"></script>
-<script src="js/calc.js?v=0.71"></script>
-<script src="js/store.js?v=0.71"></script>
-<script src="js/sync.js?v=0.71"></script>
-<script src="js/foldersync.js?v=0.71"></script>
-<script src="js/app.js?v=0.71"></script>
+<script src="js/foods.js?v=0.72"></script>
+<script src="js/calc.js?v=0.72"></script>
+<script src="js/store.js?v=0.72"></script>
+<script src="js/sync.js?v=0.72"></script>
+<script src="js/foldersync.js?v=0.72"></script>
+<script src="js/app.js?v=0.72"></script>
 </body>
 </html>
