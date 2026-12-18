@@ -486,7 +486,7 @@
         <label>Ingredients from the food list<input id="recQ" type="search" placeholder="Type a food, like chicken or green beans" aria-describedby="recIngHint"></label>
         <div id="recHits" class="gqhits" role="listbox" aria-label="Matching foods"></div>
         <ul id="recIng" class="recing"></ul>
-        <p class="hint" id="recIngHint">Tap a food to add it. The app works out how much of each of these to eat, the same as Build a meal. A food that isn't on the list? Add it on the Grocery list with <b>Add a food that isn't on the list</b>, then come back.</p>
+        <p class="hint" id="recIngHint">Tap a food to add it. The app works out how much of each of these to eat, the same as Build a meal. A food that isn't on the list? Type it, then pick what kind of food it is, and it's added to your Grocery list too.</p>
         <label>Other ingredients (not portioned)<input name="other" type="text" maxlength="200" placeholder="for example 1 tbsp vinegar, 1/4 cup water"></label>
         <label>Season with<input name="extras" type="text" maxlength="150" placeholder="for example garlic, lemon, black pepper"></label>
         <label>How to make it, one step per line<textarea name="steps" rows="5" maxlength="2000" placeholder="Bake the chicken at 400°F for 25 minutes.&#10;Cook the rice.&#10;Serve together."></textarea></label>
@@ -518,7 +518,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
-      <h3>v0.75 <small>Dec 18, 2026</small></h3><ul><li>Fixed: <b>Save recipe</b> now always saves. A food still typed in the ingredients box is added for you, and a recipe with no foods from the food list is saved too (it just can't be portioned). A "Saved" note shows above the recipes.</li></ul>
+      <h3>v0.76 <small>Dec 18, 2026</small></h3><ul><li>Fixed: <b>Save recipe</b> now always saves. A food still typed in the ingredients box is added for you, and a "Saved" note shows above the recipes.</li><li>An ingredient that isn't on the food list can be added right from the recipe: type it, pick what kind of food it is (vegetable, grain and so on), and it's added to your <b>Grocery list</b> with typical numbers for that kind of food. Enter its label facts there later for better portions.</li></ul>
       <h3>v0.74 <small>Dec 18, 2026</small></h3><ul><li><b>Your own recipes</b> on Recipe ideas: add a name, pick the ingredients from the food list, add other ingredients, seasonings and steps. The app portions your recipe like any other, and you can change or delete it. Your recipes sync with the rest of your data.</li></ul>
       <h3>v0.73 <small>Dec 18, 2026</small></h3><ul><li><b>Week by week</b> on Progress: how much you lost or gained each week (Monday to Sunday), your weight at the end of it, and the total since you started.</li></ul>
       <h3>v0.72 <small>Dec 18, 2026</small></h3><ul><li><b>Patterns</b> chart on the Medicines tab: weight, swelling, sodium from food and missed doses lined up by day, for the last 14 to 90 days. Point at or tap a day to see all four, or open it as a table.</li></ul>
@@ -646,7 +646,7 @@
         <ul>
           <li>Recipes are sorted by how many of the ingredients you have ticked on the Grocery list. <b>Portion this meal</b> fills in Build a meal with that recipe's foods.</li>
           <li>To add your own, open <b>Add my own recipe</b> at the top. Give it a name, then type each food in the ingredients box and tap it to add it. The app portions these foods for you.</li>
-          <li>For things that aren't on the food list, like vinegar or broth, use <b>Other ingredients</b>. Or add the food on the Grocery list first with <b>Add a food that isn't on the list</b>, and it will show up in the ingredients box.</li>
+          <li>A food that isn't on the food list: type it, then pick what kind of food it is. It's added to your Grocery list with typical numbers for that kind of food, and to the recipe. You can enter its label facts on the Grocery list later. Small extras like vinegar or broth can go under <b>Other ingredients</b> instead.</li>
           <li>Add your seasonings and the steps, one per line, then <b>Save recipe</b>. <b>Change</b> on your recipe's card edits or deletes it.</li>
         </ul></details>
       <details><summary>Medicines and daily check</summary>

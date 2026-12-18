@@ -1675,10 +1675,30 @@
   function renderRecIng() {
     $("#recIng").innerHTML = recFoods.map(id => "<li>" + esc(byId[id] ? byId[id].name : id) + '<button type="button" data-recrm="' + esc(id) + '" aria-label="Remove ' + esc(byId[id] ? byId[id].name : id) + '">×</button></li>').join("") || '<li class="hint" style="background:none;padding:0">No ingredients yet.</li>';
   }
+  // a food typed in a recipe that isn't on the food list: add it to the Grocery list with typical numbers for its group
+  function typicalFood(name, group) {
+    const g = BASE.filter(f => f.group === group && !f.mine);
+    const units = {}; g.forEach(f => { units[f.unit] = (units[f.unit] || 0) + 1; });
+    const unit = Object.keys(units).sort((a, b) => units[b] - units[a])[0] || "cup", same = g.filter(f => f.unit === unit);
+    const med = k => { const v = same.map(f => f[k]).filter(x => typeof x === "number").sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : 0; };
+    const f = { id: "my_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name.slice(0, 60), group, unit, qty: med("qty") || 1, mine: true, fromRecipe: true, kidney: "ok",
+      measure: (same.find(x => x.measure) || {}).measure || unit, note: "Added from a recipe, with typical numbers for " + GROUPS.find(x => x.id === group).label.toLowerCase() + ". Enter the label facts on the Grocery list for better portions." };
+    ["kcal", "carb", "na", "k", "ph", "pro", "fat", "sat"].forEach(k => { f[k] = med(k); });
+    return f;
+  }
+  function addRecipeFood(name, group) {
+    const f = typicalFood(name, group);
+    custom = custom.concat(f); rebuildFoods(); Store.set({ custom });
+    recFoods.push(f.id); $("#recQ").value = ""; recHits(); renderRecIng(); renderHave(); renderFacts();
+    $("#recMsg").textContent = f.name + " added to your Grocery list under " + GROUPS.find(x => x.id === group).label + ".";
+    return f;
+  }
+  const newFoodButtons = t => '<p class="hint">Not on the food list. Add <b>' + esc(t) + '</b> to your Grocery list as:</p><div class="gqhits">' + GROUPS.map(g => '<button type="button" data-recnew="' + g.id + '">' + esc(g.label) + "</button>").join("") + "</div>";
   function recHits() {
     const t = $("#recQ").value.trim();
     const hits = t ? findFoods(t).filter(f => byId[f.id] && !recFoods.includes(f.id)) : [];
-    $("#recHits").innerHTML = !t ? "" : hits.length ? hits.slice(0, 12).map((f, i) => '<button type="button" role="option" data-recadd="' + f.id + '"' + (i ? "" : ' class="best"') + ">+ " + esc(f.name) + "</button>").join("") : '<p class="hint">Not on the food list. Add it on the Grocery list first, or type it under Other ingredients.</p>';
+    $("#recHits").innerHTML = !t ? "" : hits.length ? hits.slice(0, 12).map((f, i) => '<button type="button" role="option" data-recadd="' + f.id + '"' + (i ? "" : ' class="best"') + ">+ " + esc(f.name) + "</button>").join("") +
+      (hits.some(f => f.name.toLowerCase() === t.toLowerCase()) ? "" : '<details class="recnewd"><summary>None of these? Add "' + esc(t) + '" as a new food</summary>' + newFoodButtons(t) + "</details>") : newFoodButtons(t);
   }
   function fillRecForm() {
     const f = $("#recForm"), r = myRecipes.find(x => x.id === recSel);
@@ -1690,7 +1710,7 @@
   }
   $("#recQ").addEventListener("input", recHits);
   $("#recQ").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const b = $("#recHits [data-recadd]"); if (b) b.click(); } });
-  $("#recHits").addEventListener("click", e => { const b = e.target.closest("[data-recadd]"); if (!b) return; recFoods.push(b.dataset.recadd); $("#recQ").value = ""; recHits(); renderRecIng(); $("#recQ").focus(); });
+  $("#recHits").addEventListener("click", e => { const nb = e.target.closest("[data-recnew]"); if (nb) { const t = $("#recQ").value.trim(); if (t) addRecipeFood(t[0].toUpperCase() + t.slice(1), nb.dataset.recnew); $("#recQ").focus(); return; } const b = e.target.closest("[data-recadd]"); if (!b) return; recFoods.push(b.dataset.recadd); $("#recQ").value = ""; recHits(); renderRecIng(); $("#recQ").focus(); });
   $("#recIng").addEventListener("click", e => { const b = e.target.closest("[data-recrm]"); if (!b) return; recFoods = recFoods.filter(id => id !== b.dataset.recrm); renderRecIng(); });
   $("#recCancel").addEventListener("click", () => { recSel = null; fillRecForm(); $("#recEdit").open = false; });
   $("#recForm").addEventListener("submit", e => {
@@ -1699,7 +1719,7 @@
     if (!name) { $("#recMsg").textContent = "Please give the recipe a name."; return; }
     // text still in the ingredient box: add the best match, or keep it as an other ingredient
     const left = $("#recQ").value.trim();
-    if (left) { const hit = findFoods(left).find(x => byId[x.id] && !recFoods.includes(x.id)); if (hit) recFoods.push(hit.id); else f.other.value = (f.other.value.trim() ? f.other.value.trim() + ", " : "") + left; }
+    if (left) { const hit = findFoods(left).find(x => byId[x.id] && !recFoods.includes(x.id)); if (hit) recFoods.push(hit.id); else { recHits(); $("#recMsg").textContent = "\"" + left + "\" isn't on the food list yet. Pick what kind of food it is above, and it's added to your Grocery list."; $("#recQ").focus(); return; } }
     const r = { id: recSel || "rc_" + Date.now().toString(36), name, foods: recFoods.slice(), other: f.other.value.trim().slice(0, 200), extras: f.extras.value.trim().slice(0, 150), steps: f.steps.value.split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 30) };
     myRecipes = recSel ? myRecipes.map(x => x.id === r.id ? r : x) : [r].concat(myRecipes);
     Store.set({ myRecipes }); recSel = null; fillRecForm(); $("#recEdit").open = false;
