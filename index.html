@@ -12,8 +12,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2e7d32">
-<meta name="app-version" content="0.76">
-<link rel="stylesheet" href="css/app.css?v=0.76">
+<meta name="app-version" content="0.77">
+<link rel="stylesheet" href="css/app.css?v=0.77">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -75,6 +75,7 @@
           <p class="hint" id="sampleNote">Showing a sample meal. Tap foods to add or remove them.</p>
         </div>
         <div id="favs" class="favs"></div>
+        <div id="mealHist" class="favs"></div>
         <div id="chips"></div>
       </div>
       <div class="result" aria-live="polite">
@@ -518,6 +519,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.77 <small>Dec 18, 2026</small></h3><ul><li><b>Meal history</b> on Build a meal: a meal that stays on the plate for an hour is saved there. Tap <b>Use again</b> to put it back, or <b>I ate this</b> to log it at the time it was on the plate. Each meal is cleared from the history after 2 days.</li></ul>
       <h3>v0.76 <small>Dec 18, 2026</small></h3><ul><li>Fixed: <b>Save recipe</b> now always saves. A food still typed in the ingredients box is added for you, and a "Saved" note shows above the recipes.</li><li>An ingredient that isn't on the food list can be added right from the recipe: type it, pick what kind of food it is (vegetable, grain and so on), and it's added to your <b>Grocery list</b> with typical numbers for that kind of food. Enter its label facts there later for better portions.</li></ul>
       <h3>v0.74 <small>Dec 18, 2026</small></h3><ul><li><b>Your own recipes</b> on Recipe ideas: add a name, pick the ingredients from the food list, add other ingredients, seasonings and steps. The app portions your recipe like any other, and you can change or delete it. Your recipes sync with the rest of your data.</li></ul>
       <h3>v0.73 <small>Dec 18, 2026</small></h3><ul><li><b>Week by week</b> on Progress: how much you lost or gained each week (Monday to Sunday), your weight at the end of it, and the total since you started.</li></ul>
@@ -625,6 +627,7 @@
           <li>Build a meal, then press <b>Save as favorite</b> and give it a name.</li>
           <li>Favorites show above the food list. <b>Use</b> loads the meal; <b>I ate this</b> logs it in one tap.</li>
           <li>The <b>×</b> removes a favorite.</li>
+          <li><b>Meal history:</b> a meal that stays on Build a meal for an hour (with no changes) is saved under <b>Meal history</b>. Tap <b>Use again</b> to put it back on the plate, or <b>I ate this</b> to log it at the time it was on the plate, handy if you forgot to log. Each meal is cleared after 2 days.</li>
         </ul></details>
       <details><summary>My log: meals, snacks and drinks</summary>
         <ul>
@@ -756,11 +759,11 @@
   <p class="ver">Version <span id="appVer"></span> <button type="button" class="linkbtn" id="checkVer">Check for update</button><span id="verMsg" role="status"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.76"></script>
-<script src="js/calc.js?v=0.76"></script>
-<script src="js/store.js?v=0.76"></script>
-<script src="js/sync.js?v=0.76"></script>
-<script src="js/foldersync.js?v=0.76"></script>
-<script src="js/app.js?v=0.76"></script>
+<script src="js/foods.js?v=0.77"></script>
+<script src="js/calc.js?v=0.77"></script>
+<script src="js/store.js?v=0.77"></script>
+<script src="js/sync.js?v=0.77"></script>
+<script src="js/foldersync.js?v=0.77"></script>
+<script src="js/app.js?v=0.77"></script>
 </body>
 </html>
