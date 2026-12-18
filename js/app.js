@@ -349,7 +349,7 @@
   function fromKey(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); }
   function shift(k, n) { const d = fromKey(k); d.setDate(d.getDate() + n); return dayKey(d); }
   function saveLog() {
-    setTimeout(renderReport, 0);
+    setTimeout(() => { renderReport(); renderPatterns(); }, 0);
     const cut = shift(dayKey(new Date()), -90); // keep about three months
     log = log.filter(m => m.date >= cut);
     if (loggedId && !log.some(m => m.id === loggedId)) loggedId = null;
@@ -603,7 +603,7 @@
     }).join("") || '<li class="empty">No medicines yet. Add each one below, with its dose and how many times a day you take it.</li>';
     $("#medList").innerHTML = meds.map(m => "<li><span><b>" + esc(m.name) + "</b>" + (m.dose ? ", " + esc(m.dose) : "") + ", " + (m.times ? ["", "once a day", "twice a day", "3 times a day", "4 times a day"][m.times] : "only when needed") + '</span><button type="button" class="reset" data-medit="' + esc(m.id) + '">Change</button></li>').join("");
     $("#medKNote").hidden = !meds.some(m => m.kpill);
-    renderChecks();
+    renderChecks(); renderPatterns();
   }
   function fillMedForm() {
     const f = $("#medForm"), m = meds.find(x => x.id === medSel);
@@ -694,6 +694,87 @@
     if (bp.length) lines.push("Blood pressure average this week " + Math.round(bp.reduce((s, x) => s + x.sys, 0) / bp.length) + "/" + Math.round(bp.reduce((s, x) => s + x.dia, 0) / bp.length) + " (" + bp.length + " reading" + (bp.length > 1 ? "s" : "") + ").");
     $("#ckSummary").innerHTML = lines.map(l => '<p class="sub">' + esc(l) + "</p>").join("");
   }
+
+  // ---------- patterns chart: weight, swelling, sodium and missed doses on one shared day axis ----------
+  let patDays = 30;
+  function patData() {
+    const today = dayKey(new Date()), days = [...Array(patDays)].map((_, i) => shift(today, i - patDays + 1));
+    const sched = meds.filter(m => m.times > 0);
+    const made = m => { const t = parseInt(String(m.id).replace(/^md_/, ""), 36); return t > 1e12 ? dayKey(new Date(t)) : ""; };
+    return days.map(d => {
+      const w = weights.find(x => x.date === d), c = checks.find(x => x.date === d);
+      const items = log.filter(m => m.date === d).flatMap(m => m.items);
+      const on = sched.filter(m => made(m) <= d);
+      const need = on.reduce((s, m) => s + m.times, 0);
+      const got = medTaken.filter(x => x.date === d && on.some(m => m.id === x.med && x.n < m.times)).length;
+      return { d, w: w ? w.lb : null, sw: c && c.swell != null ? c.swell : null, na: items.length ? C.sumItems(items).na : null, miss: need ? need - got : null, need };
+    });
+  }
+  function renderPatterns() {
+    const svg = $("#patChart"); if (!svg) return;
+    const data = patData(), W = Math.round(Math.max(300, Math.min(900, svg.clientWidth || svg.parentNode.clientWidth || 640))), L = 58, R = 14, PH = 64, GAP = 34, n = data.length, bw = (W - L - R) / n;
+    const xc = i => L + bw * i + bw / 2;
+    const panels = [
+      { key: "w", title: "Weight, lb", kind: "line", color: "var(--pat-w)" },
+      { key: "sw", title: "Swelling", kind: "bar", color: "var(--pat-sw)", max: 3, ticks: [[0, "None"], [3, "Bad"]] },
+      { key: "na", title: "Sodium, mg · limit " + fmt(profile.sodiumCap) + " (dashed)", kind: "bar", color: "var(--pat-na)", limit: profile.sodiumCap },
+      { key: "miss", title: "Missed doses", kind: "bar", color: "var(--pat-miss)" },
+    ];
+    let y0 = 8, h = "";
+    panels.forEach(p => {
+      const vals = data.map(x => x[p.key]).filter(v => v != null);
+      const top = y0 + 22, bot = top + PH;
+      h += '<text class="pt" x="4" y="' + (y0 + 14) + '">' + p.title + "</text>";
+      h += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + bot + '" y2="' + bot + '"/>';
+      if (!vals.length) { h += '<text class="ax" x="' + (L + 8) + '" y="' + (top + PH / 2 + 5) + '">' + (p.key === "miss" ? (meds.some(m => m.times > 0) ? "No doses due yet" : "No medicines added yet") : "Nothing saved yet") + "</text>"; }
+      else if (p.kind === "line") {
+        let lo = Math.min(...vals), hi = Math.max(...vals); if (hi - lo < 4) { const m = (hi + lo) / 2; lo = m - 2; hi = m + 2; }
+        const y = v => bot - 4 - (v - lo) / (hi - lo) * (PH - 8);
+        h += '<text class="ax" x="' + (L - 6) + '" y="' + (y(hi) + 5) + '" text-anchor="end">' + fmt(hi) + '</text><text class="ax" x="' + (L - 6) + '" y="' + (y(lo) + 5) + '" text-anchor="end">' + fmt(lo) + "</text>";
+        const pts = data.map((x, i) => x.w != null ? [xc(i), y(x.w)] : null).filter(Boolean);
+        h += '<polyline fill="none" stroke="' + p.color + '" stroke-width="2" stroke-linejoin="round" points="' + pts.map(q => q.map(v => v.toFixed(1)).join(",")).join(" ") + '"/>';
+        h += pts.map(q => '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="4" fill="' + p.color + '" stroke="var(--card)" stroke-width="2"/>').join("");
+      } else {
+        const hi = Math.max(p.max || 0, ...vals, p.limit && p.key === "na" ? p.limit : 0, 1);
+        const y = v => bot - v / hi * PH;
+        if (p.ticks) p.ticks.forEach(([v, t]) => { h += '<text class="ax" x="' + (L - 6) + '" y="' + (y(v) + (v ? 10 : 0)) + '" text-anchor="end">' + t + "</text>"; });
+        else h += '<text class="ax" x="' + (L - 6) + '" y="' + (y(hi) + 10) + '" text-anchor="end">' + fmt(hi) + '</text><text class="ax" x="' + (L - 6) + '" y="' + bot + '" text-anchor="end">0</text>';
+        data.forEach((x, i) => {
+          const v = x[p.key]; if (v == null) return;
+          const over = p.limit && v > p.limit, hh = Math.max(v ? 3 : 0, bot - y(v)), bx = L + bw * i + 1, ww = Math.max(1, bw - 2);
+          if (!v) { h += '<rect x="' + bx.toFixed(1) + '" y="' + (bot - 2) + '" width="' + ww.toFixed(1) + '" height="2" fill="var(--mute)" opacity=".5"/>'; return; }
+          h += '<rect x="' + bx.toFixed(1) + '" y="' + (bot - hh).toFixed(1) + '" width="' + ww.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="' + Math.min(4, ww / 2).toFixed(1) + '" fill="' + (over ? "var(--pat-over)" : p.color) + '"/>';
+        });
+        if (p.limit) h += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(p.limit).toFixed(1) + '" y2="' + y(p.limit).toFixed(1) + '" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>';
+      }
+      y0 = bot + GAP - 22 + 12;
+    });
+    // day labels: first, middle, last, plus Mondays when there is room
+    const lab = data.map((x, i) => (i === 0 || i === n - 1 || (fromKey(x.d).getDay() === 1 && bw * 7 >= 60 && i > 2 && i < n - 3)) ? '<text class="ax" x="' + xc(i).toFixed(1) + '" y="' + (y0 + 6) + '" text-anchor="middle">' + niceDate(x.d) + "</text>" : "").join("");
+    const H = y0 + 14;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.innerHTML = h + lab + '<line id="patHi" x1="0" x2="0" y1="8" y2="' + (y0 - 10) + '" stroke="var(--mute)" stroke-width="1" visibility="hidden"/><rect x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/>';
+    svg._pat = { data, L, bw, W, H };
+    // table view for screen readers and anyone who prefers numbers
+    $("#patTable").innerHTML = data.slice().reverse().filter(x => x.w != null || x.sw != null || x.na != null || x.miss).map(x => "<tr><td>" + niceDate(x.d, { weekday: "short", month: "short", day: "numeric" }) + '</td><td class="n">' + (x.w != null ? r1(x.w) : "") + "</td><td>" + (x.sw != null ? SWELL[x.sw] : "") + '</td><td class="n' + (x.na > profile.sodiumCap ? " over" : "") + '">' + (x.na != null ? fmt(x.na) : "") + '</td><td class="n' + (x.miss ? " over" : "") + '">' + (x.miss != null ? x.miss + " of " + x.need : "") + "</td></tr>").join("") || '<tr><td colspan="5">Nothing saved yet.</td></tr>';
+  }
+  function patTip(e) {
+    const svg = $("#patChart"), P = svg._pat; if (!P) return;
+    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * P.W / r.width, i = Math.min(P.data.length - 1, Math.floor((x - P.L) / P.bw));
+    const tip = $("#patTip"), hi = $("#patHi");
+    if (i < 0 || i >= P.data.length) { tip.hidden = true; hi.setAttribute("visibility", "hidden"); return; }
+    const d = P.data[i], cx = P.L + P.bw * i + P.bw / 2;
+    hi.setAttribute("x1", cx); hi.setAttribute("x2", cx); hi.setAttribute("visibility", "visible");
+    tip.innerHTML = "<b>" + niceDate(d.d, { weekday: "short", month: "short", day: "numeric" }) + "</b><br>Weight " + (d.w != null ? r1(d.w) + " lb" : "–") + "<br>Swelling " + (d.sw != null ? SWELL[d.sw].toLowerCase() : "–") + "<br>Sodium " + (d.na != null ? fmt(d.na) + " mg" + (d.na > profile.sodiumCap ? " (over)" : "") : "not logged") + "<br>Missed doses " + (d.miss != null ? d.miss + " of " + d.need : "–");
+    tip.hidden = false;
+    const left = cx * r.width / P.W; tip.style.left = Math.min(Math.max(left, 80), r.width - 80) + "px"; tip.style.top = "8px";
+  }
+  $("#patChart").addEventListener("pointermove", patTip);
+  $("#patChart").addEventListener("pointerdown", patTip);
+  $("#patChart").addEventListener("pointerleave", () => { $("#patTip").hidden = true; const h = $("#patHi"); if (h) h.setAttribute("visibility", "hidden"); });
+  $("#patRange").addEventListener("change", e => { patDays = +e.target.value || 30; renderPatterns(); });
+  let patW = 0; window.addEventListener("resize", () => { const w = $("#patChart").clientWidth; if (w && Math.abs(w - patW) > 20) { patW = w; renderPatterns(); } });
+  window.addEventListener("hashchange", () => { if (location.hash === "#meds") setTimeout(renderPatterns, 0); });
 
   // ---------- blood sugar ----------
   const bgForm = $("#bgForm");
