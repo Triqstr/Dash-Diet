@@ -13,7 +13,7 @@
   try { const raw = localStorage.getItem(KEY); if (raw) state = Object.assign(state, JSON.parse(raw)); } catch (e) { /* no storage */ }
 
   // lists that two copies (PC and phone) can merge item by item; the key names each item
-  const LISTS = { log: x => x.id, bg: x => x.id, weights: x => "w:" + x.date, snacks: x => x.id, custom: x => x.id, favs: x => x.id, shop: x => x.id, meds: x => x.id, medTaken: x => x.id, checks: x => "c:" + x.date };
+  const LISTS = { log: x => x.id, bg: x => x.id, weights: x => "w:" + x.date, snacks: x => x.id, custom: x => x.id, favs: x => x.id, shop: x => x.id, meds: x => x.id, medTaken: x => x.id, myRecipes: x => x.id, checks: x => "c:" + x.date };
   const keysOf = (k, a) => new Set((Array.isArray(a) ? a : []).filter(Boolean).map(LISTS[k]));
   // remember what was deleted, so a merge doesn't bring it back
   function noteGone(old, patch) {

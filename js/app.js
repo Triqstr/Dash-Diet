@@ -1668,25 +1668,70 @@
   });
 
   // ---------- recipes ----------
+  // ---------- my own recipes ----------
+  let myRecipes = Array.isArray(st.myRecipes) ? st.myRecipes.filter(r => r && r.id && r.name) : [];
+  let recSel = null, recFoods = [];
+  const allRecipes = () => myRecipes.map(r => Object.assign({}, r, { foods: (r.foods || []).filter(id => byId[id]), mine: true })).filter(r => r.foods.length).concat(RECIPES);
+  function renderRecIng() {
+    $("#recIng").innerHTML = recFoods.map(id => "<li>" + esc(byId[id] ? byId[id].name : id) + '<button type="button" data-recrm="' + esc(id) + '" aria-label="Remove ' + esc(byId[id] ? byId[id].name : id) + '">×</button></li>').join("") || '<li class="hint" style="background:none;padding:0">No ingredients yet.</li>';
+  }
+  function recHits() {
+    const t = $("#recQ").value.trim();
+    const hits = t ? findFoods(t).filter(f => byId[f.id] && !recFoods.includes(f.id)) : [];
+    $("#recHits").innerHTML = !t ? "" : hits.length ? hits.slice(0, 12).map((f, i) => '<button type="button" role="option" data-recadd="' + f.id + '"' + (i ? "" : ' class="best"') + ">+ " + esc(f.name) + "</button>").join("") : '<p class="hint">Not on the food list. Add it on the Grocery list first, or type it under Other ingredients.</p>';
+  }
+  function fillRecForm() {
+    const f = $("#recForm"), r = myRecipes.find(x => x.id === recSel);
+    f.reset(); $("#recQ").value = ""; $("#recHits").innerHTML = "";
+    recFoods = r ? (r.foods || []).filter(id => byId[id]) : [];
+    if (r) { f.name.value = r.name; f.other.value = r.other || ""; f.extras.value = r.extras || ""; f.steps.value = (r.steps || []).join("\n"); }
+    $("#recDel").hidden = !r; $("#recEditSum").textContent = r ? "Change " + r.name : "Add my own recipe";
+    renderRecIng();
+  }
+  $("#recQ").addEventListener("input", recHits);
+  $("#recQ").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const b = $("#recHits [data-recadd]"); if (b) b.click(); } });
+  $("#recHits").addEventListener("click", e => { const b = e.target.closest("[data-recadd]"); if (!b) return; recFoods.push(b.dataset.recadd); $("#recQ").value = ""; recHits(); renderRecIng(); $("#recQ").focus(); });
+  $("#recIng").addEventListener("click", e => { const b = e.target.closest("[data-recrm]"); if (!b) return; recFoods = recFoods.filter(id => id !== b.dataset.recrm); renderRecIng(); });
+  $("#recCancel").addEventListener("click", () => { recSel = null; fillRecForm(); $("#recEdit").open = false; });
+  $("#recForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target, name = f.name.value.trim().slice(0, 80);
+    if (!name) { $("#recMsg").textContent = "Please give the recipe a name."; return; }
+    if (!recFoods.length) { $("#recMsg").textContent = "Add at least one ingredient from the food list, so the app can portion it."; $("#recQ").focus(); return; }
+    const r = { id: recSel || "rc_" + Date.now().toString(36), name, foods: recFoods.slice(), other: f.other.value.trim().slice(0, 200), extras: f.extras.value.trim().slice(0, 150), steps: f.steps.value.split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 30) };
+    myRecipes = recSel ? myRecipes.map(x => x.id === r.id ? r : x) : [r].concat(myRecipes);
+    Store.set({ myRecipes }); recSel = null; fillRecForm(); $("#recEdit").open = false;
+    $("#recMsg").textContent = ""; renderRecipes();
+    const card = document.querySelector('[data-r="' + r.id + '"]'); if (card) card.closest(".rcard").scrollIntoView({ block: "center" });
+  });
+  $("#recDel").addEventListener("click", () => {
+    const r = myRecipes.find(x => x.id === recSel); if (!r) return;
+    myRecipes = myRecipes.filter(x => x.id !== r.id); Store.set({ myRecipes });
+    recSel = null; fillRecForm(); $("#recEdit").open = false; renderRecipes();
+  });
+  renderRecIng();
   function renderRecipes() {
-    const list = RECIPES.map(r => ({ r, got: r.foods.filter(id => have.has(id)).length })).sort((a, b) => (b.got / b.r.foods.length) - (a.got / a.r.foods.length) || a.r.foods.length - b.r.foods.length);
+    const list = allRecipes().map(r => ({ r, got: r.foods.filter(id => have.has(id)).length })).sort((a, b) => (b.got / b.r.foods.length) - (a.got / a.r.foods.length) || a.r.foods.length - b.r.foods.length);
     $("#recipeList").innerHTML = list.map(({ r, got }) => {
       const missing = r.foods.filter(id => !have.has(id));
       const plan = C.planMeal(profile, r.foods.map(id => byId[id]));
       const amt = Object.fromEntries(plan.rows.map(x => [x.food.id, x.d ? x.d.big : "skip"]));
       return '<article class="rcard"><div class="rbar">' + r.foods.map(id => '<i style="background:' + COLOR[byId[id].group] + '"></i>').join("") + "</div>" +
-        "<h3>" + esc(r.name) + '</h3><p class="got">' + (have.size ? "You have " + got + " of " + r.foods.length : r.foods.length + " ingredients") + "</p>" +
+        (r.mine ? '<span class="tag mine">my recipe</span>' : "") + "<h3>" + esc(r.name) + '</h3><p class="got">' + (have.size ? "You have " + got + " of " + r.foods.length : r.foods.length + " ingredients") + "</p>" +
         '<ul class="ing">' + r.foods.map(id => "<li" + (have.size && !have.has(id) ? ' class="miss"' : "") + "><b>" + esc(amt[id]) + "</b>" + (["piece", "item"].includes(byId[id].unit) ? "" : " " + esc(byId[id].name.toLowerCase())) + "</li>").join("") + "</ul>" +
         '<p class="hint">Amounts are your portion for one meal, about ' + fmt(plan.tot.kcal) + " calories.</p>" +
-        '<p class="extras">Season with ' + esc(r.extras) + ".</p>" +
-        "<details><summary>How to make it</summary><ol>" + r.steps.map(s => "<li>" + esc(s) + "</li>").join("") + "</ol></details>" +
+        (r.other ? '<p class="extras">Also: ' + esc(r.other) + ".</p>" : "") +
+        (r.extras ? '<p class="extras">Season with ' + esc(r.extras) + ".</p>" : "") +
+        ((r.steps || []).length ? "<details><summary>How to make it</summary><ol>" + r.steps.map(s => "<li>" + esc(s) + "</li>").join("") + "</ol></details>" : "") +
         (have.size && missing.length ? '<p class="hint">Need: ' + esc(missing.map(id => byId[id].name).join(", ")) + "</p>" : "") +
-        '<button type="button" class="solid" data-r="' + r.id + '">Portion this meal</button></article>';
+        '<div class="row"><button type="button" class="solid" data-r="' + esc(r.id) + '">Portion this meal</button>' + (r.mine ? '<button type="button" class="ghost" data-redit="' + esc(r.id) + '">Change</button>' : "") + "</div></article>";
     }).join("");
   }
   $("#recipeList").addEventListener("click", e => {
+    const ed = e.target.closest("[data-redit]");
+    if (ed) { recSel = ed.dataset.redit; fillRecForm(); $("#recEdit").open = true; $("#recEdit").scrollIntoView({ block: "start" }); return; }
     const b = e.target.closest("[data-r]"); if (!b) return;
-    const r = RECIPES.find(x => x.id === b.dataset.r);
+    const r = allRecipes().find(x => x.id === b.dataset.r); if (!r) return;
     isSample = false; meal = r.foods.slice(); adj = {}; keep = {}; loggedId = null; $("#ateMsg").textContent = ""; Store.set({ meal, adj, keep, loggedId });
     renderChips(); renderMeal(); location.hash = "meal"; window.scrollTo(0, 0);
   });
@@ -1697,6 +1742,7 @@
     showStatus();
     if (why !== "remote") { if (!Store.pending()) renderMeal(); return; }
     custom = Array.isArray(s.custom) ? s.custom.filter(f => f && f.id && f.group) : []; rebuildFoods();
+    myRecipes = Array.isArray(s.myRecipes) ? s.myRecipes.filter(r => r && r.id && r.name) : [];
     st = s; profile = C.normalize(s.profile); have = new Set((s.have || []).filter(id => byId[id] || String(id).startsWith("sx_")));
     if (Array.isArray(s.meal)) { meal = s.meal.filter(id => byId[id]); isSample = false; }
     adj = s.adj && typeof s.adj === "object" ? Object.assign({}, s.adj) : {};
