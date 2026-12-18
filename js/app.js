@@ -517,7 +517,7 @@
     const goal = profile.goalLb;
     if (!w.length) {
       $("#wSummary").innerHTML = '<p class="hint">No weigh-ins yet. Your plan uses ' + fmt(profile.weightLb) + " lb from My plan. Save your first weigh-in to start the chart.</p>";
-      $("#wChart").innerHTML = ""; $("#wList").innerHTML = ""; wPts = []; return;
+      $("#wChart").innerHTML = ""; $("#wList").innerHTML = ""; $("#wWeeks").innerHTML = '<tr><td colspan="4">No weigh-ins yet.</td></tr>'; wPts = []; return;
     }
     const first = w[0], last = w[w.length - 1], startW = startWeight(w);
     const lost = startW - last.lb, toGo = Math.max(0, last.lb - goal);
@@ -545,6 +545,15 @@
     g += '<circle id="wHi" r="7" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/>';
     const svg = $("#wChart"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.innerHTML = g;
     svg.setAttribute("aria-label", "Weight from " + fmt(first.lb) + " lb on " + niceDate(first.date) + " to " + fmt(last.lb) + " lb on " + niceDate(last.date) + ". Goal " + fmt(goal) + " lb.");
+    // week by week, Monday to Sunday, newest first
+    const monOf = k => shift(k, -((fromKey(k).getDay() + 6) % 7)), weeks = [];
+    for (let m = monOf(first.date), cur = monOf(dayKey(new Date())); m <= cur; m = shift(m, 7)) weeks.push(m);
+    const ch = n => (n > 0.05 ? "lost " : n < -0.05 ? "gained " : "") + (Math.abs(n) < 0.05 ? "no change" : r1(Math.abs(n)) + " lb");
+    $("#wWeeks").innerHTML = weeks.reverse().slice(0, 104).map(m => {
+      const sun = shift(m, 6), wl = weekLoss(w, m, sun), label = niceDate(m) + " to " + niceDate(sun);
+      if (!wl) return "<tr><td>" + label + '</td><td class="n" colspan="3">no weigh-in</td></tr>';
+      return "<tr><td>" + label + '</td><td class="n">' + r1(wl.last.lb) + ' lb</td><td class="n' + (wl.lost < -0.05 ? " over" : "") + '">' + ch(wl.lost) + '</td><td class="n">' + ch(startW - wl.last.lb) + "</td></tr>";
+    }).join("");
     $("#wList").innerHTML = w.slice().reverse().map(x => "<li><span>" + niceDate(x.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + "</span><b>" + r1(x.lb) + ' lb</b><button type="button" class="reset" data-wdel="' + x.date + '">Delete</button></li>').join("");
   }
   $("#wChart").addEventListener("pointermove", e => {

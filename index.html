@@ -166,6 +166,7 @@
         <p class="hint" id="wMsg" role="status"></p>
         <div id="wSummary"></div>
         <div class="wchart"><svg id="wChart" role="img" aria-label="Weight over time"></svg><div class="wtip" id="wTip" hidden></div></div>
+        <details open><summary>Week by week</summary><div class="scroll"><table class="wkweight"><thead><tr><th>Week (Mon to Sun)</th><th class="n">Weight</th><th class="n">That week</th><th class="n">Since start</th></tr></thead><tbody id="wWeeks"></tbody></table></div></details>
         <details><summary>All weigh-ins</summary><ol id="wList" class="wlist"></ol></details>
       </div>
       <div class="card" id="bgCard" data-cond="diabetes">
@@ -503,6 +504,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.73 <small>Dec 18, 2026</small></h3><ul><li><b>Week by week</b> on Progress: how much you lost or gained each week (Monday to Sunday), your weight at the end of it, and the total since you started.</li></ul>
       <h3>v0.72 <small>Dec 18, 2026</small></h3><ul><li><b>Patterns</b> chart on the Medicines tab: weight, swelling, sodium from food and missed doses lined up by day, for the last 14 to 90 days. Point at or tap a day to see all four, or open it as a table.</li></ul>
       <h3>v0.71 <small>Dec 18, 2026</small></h3><ul><li>New <b>Medicines</b> tab: list your medicines and tick each dose as you take it.</li><li><b>Daily check</b> for weight, swelling, blood pressure and pulse, with a 14-day list.</li><li>A potassium supplement is marked, and is not added to your food potassium limit.</li><li>The doctor report now includes blood pressure, swelling and medicine doses taken. It all syncs like the rest of your data.</li></ul>
       <h3>v0.70 <small>Dec 17, 2026</small></h3><ul><li>Fixed the time and date boxes on My log: they are now easy to read in dark mode, and you can type a new time without the box closing on you. Press Enter or click away when you are done.</li></ul>
@@ -619,6 +621,7 @@
       <details><summary>Progress: weight, blood sugar and the doctor report</summary>
         <ul>
           <li><b>Weight:</b> weigh in once a week, same day and time. Your newest weight updates your calories and portions.</li>
+          <li><b>Week by week:</b> under the weight chart, each week (Monday to Sunday) shows your last weigh-in that week, how much you lost or gained since the weigh-in before it, and your total since starting. A week with no weigh-in says so.</li>
           <li><b>Starting weight:</b> if you weighed more before you started logging, enter that weight under <b>My plan</b>, Starting weight. "Lost since start" and the doctor report count from it. Leave it blank to count from your first weigh-in. The report also says how much you lost that week.</li>
           <li><b>Blood sugar</b> (diabetes only): enter the reading and when you took it. For after-meal readings, pick the meal so the app can show which meals came before high readings.</li>
           <li><b>Report for your doctor:</b> pick the week. It also lists your blood pressure, swelling and how many medicine doses you ticked. <b>Print</b> works in the PC and web versions; <b>Copy as text</b> works everywhere, for email or a patient portal.</li>
