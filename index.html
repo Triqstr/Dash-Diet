@@ -30,6 +30,7 @@
     <a href="#meal" data-v="meal">Build a meal</a>
     <a href="#log" data-v="log">My log</a>
     <a href="#progress" data-v="progress">Progress</a>
+    <a href="#meds" data-v="meds">Medicines</a>
     <a href="#have" data-v="have">Grocery list</a>
     <a href="#facts" data-v="facts">Food facts</a>
     <a href="#shop" data-v="shop">Shopping list</a>
@@ -210,7 +211,7 @@
           <p class="hint" id="syncMsg" role="status"></p>
         </div>
         <h4>Back up to a file</h4>
-        <p>A backup is one small file with everything you've entered: your plan, log, snacks, foods you added, weigh-ins and blood sugar. Save one every week or two. If you get a new computer, or your browser is cleared, open the app and restore the file to get it all back.</p>
+        <p>A backup is one small file with everything you've entered: your plan, log, snacks, foods you added, weigh-ins, blood sugar, medicines and daily checks. Save one every week or two. If you get a new computer, or your browser is cleared, open the app and restore the file to get it all back.</p>
         <div class="row"><button class="solid" type="button" id="bkSave">Save a backup file</button><button class="ghost" type="button" id="bkCopy">Copy backup as text</button></div>
         <p class="hint" id="bkMsg" role="status"></p>
         <h4>Restore from a backup</h4>
@@ -314,6 +315,51 @@
   </section>
 
   <!-- Grocery list -->
+  <section class="view" id="v-meds" hidden>
+    <div class="band-head"><h2>Medicines and daily check</h2>
+      <p>Tick each medicine when you take it, and jot down your weight, swelling and blood pressure each day. Bring the report on the Progress tab to your doctor. This is a reminder only: never stop or change a medicine without asking your doctor.</p></div>
+    <div class="prog">
+      <div class="card" id="medTodayCard">
+        <h3>Taken today</h3>
+        <div class="row wform"><label class="sl">Day<input type="date" id="medDay"></label></div>
+        <p class="sub" id="medCount"></p>
+        <ul id="medToday" class="medlist"></ul>
+        <h3 style="margin-top:22px">My medicines</h3>
+        <ul id="medList" class="wlist"></ul>
+        <details id="medEdit"><summary id="medEditSum">Add a medicine</summary>
+          <form id="medForm" class="form" autocomplete="off">
+            <div class="grid2">
+              <label>Name<input name="name" type="text" maxlength="60" required placeholder="for example Lisinopril"></label>
+              <label>Dose<input name="dose" type="text" maxlength="40" placeholder="for example 10 mg, 1 tablet"></label>
+              <label>Times a day<select name="times"><option value="1">Once a day</option><option value="2">Twice a day</option><option value="3">3 times a day</option><option value="4">4 times a day</option><option value="0">Only when needed</option></select></label>
+              <label>Note<input name="note" type="text" maxlength="80" placeholder="for example with breakfast"></label>
+            </div>
+            <label class="check"><input type="checkbox" name="kpill"> This is a potassium supplement (like potassium chloride)</label>
+            <div class="row"><button class="solid" type="submit">Save medicine</button><button class="ghost" type="button" id="medCancel">Cancel</button><button class="reset" type="button" id="medDel" hidden>Remove this medicine</button></div>
+          </form>
+        </details>
+        <p class="hint" id="medMsg" role="status"></p>
+        <p class="hint" id="medKNote" hidden>Potassium pills are <b>not</b> added to your food potassium limit. That limit is for food only, because your doctor sets the pill dose to replace what a water pill (like furosemide) flushes out. If your doctor tells you to count it, add it as a snack with its potassium in mg.</p>
+      </div>
+      <div class="card" id="checkCard">
+        <h3>Daily check</h3>
+        <form id="ckForm" class="form" autocomplete="off">
+          <div class="grid2">
+            <label>Date<input name="date" type="date" required></label>
+            <label>Weight, lb<input name="lb" type="text" inputmode="decimal" placeholder="before breakfast"></label>
+            <label>Swelling<select name="swell"><option value="">Not checked</option><option value="0">None</option><option value="1">Mild</option><option value="2">Moderate</option><option value="3">Bad</option></select></label>
+            <label>Blood pressure<span class="bprow"><input name="sys" type="text" inputmode="numeric" placeholder="120" aria-label="Top number (systolic)"> / <input name="dia" type="text" inputmode="numeric" placeholder="80" aria-label="Bottom number (diastolic)"></span></label>
+            <label>Pulse<input name="pulse" type="text" inputmode="numeric" placeholder="optional"></label>
+            <label>Note<input name="note" type="text" maxlength="100" placeholder="optional, like ankles puffy"></label>
+          </div>
+          <div class="row"><button class="solid" type="submit">Save today's check</button><span class="hint" id="ckMsg" role="status"></span></div>
+        </form>
+        <div id="ckSummary"></div>
+        <details open><summary>Last 14 days</summary><div class="scroll"><table class="cktable"><thead><tr><th>Day</th><th class="n">Weight</th><th>Swelling</th><th class="n">Blood pressure</th><th class="n">Pulse</th><th></th></tr></thead><tbody id="ckList"></tbody></table></div></details>
+        <p class="hint">Weight here is also saved as a weigh-in on the Progress tab. A quick gain is often water: many doctors want a call for about 2 to 3 lb in a day or 5 lb in a week. Ask yours what numbers to watch, and what blood pressure goal fits you.</p>
+      </div>
+    </div>
+  </section>
   <section class="view" id="v-have" hidden>
     <div class="band-head"><h2>What's in your kitchen?</h2>
       <div class="seg" role="group" aria-label="What the ticks mean">
@@ -450,6 +496,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.71 <small>Dec 18, 2026</small></h3><ul><li>New <b>Medicines</b> tab: list your medicines and tick each dose as you take it.</li><li><b>Daily check</b> for weight, swelling, blood pressure and pulse, with a 14-day list.</li><li>A potassium supplement is marked, and is not added to your food potassium limit.</li><li>The doctor report now includes blood pressure, swelling and medicine doses taken. It all syncs like the rest of your data.</li></ul>
       <h3>v0.70 <small>Dec 17, 2026</small></h3><ul><li>Fixed the time and date boxes on My log: they are now easy to read in dark mode, and you can type a new time without the box closing on you. Press Enter or click away when you are done.</li></ul>
       <h3>v0.69 <small>Dec 17, 2026</small></h3><ul><li>My log: tap the <b>time</b> or <b>date</b> on a logged meal, snack or drink to change when you ate it, for when you forget to log right away.</li></ul>
       <h3>v0.68 <small>Dec 17, 2026</small></h3><ul><li>New round <b>app icon</b>: a plate split into four colored portions on a green circle. It shows in the browser tab, the header, and on your home screen or desktop when you install the app. If you already installed it, remove the app and install it again to get the new icon.</li></ul>
@@ -566,7 +613,15 @@
           <li><b>Weight:</b> weigh in once a week, same day and time. Your newest weight updates your calories and portions.</li>
           <li><b>Starting weight:</b> if you weighed more before you started logging, enter that weight under <b>My plan</b>, Starting weight. "Lost since start" and the doctor report count from it. Leave it blank to count from your first weigh-in. The report also says how much you lost that week.</li>
           <li><b>Blood sugar</b> (diabetes only): enter the reading and when you took it. For after-meal readings, pick the meal so the app can show which meals came before high readings.</li>
-          <li><b>Report for your doctor:</b> pick the week. <b>Print</b> works in the PC and web versions; <b>Copy as text</b> works everywhere, for email or a patient portal.</li>
+          <li><b>Report for your doctor:</b> pick the week. It also lists your blood pressure, swelling and how many medicine doses you ticked. <b>Print</b> works in the PC and web versions; <b>Copy as text</b> works everywhere, for email or a patient portal.</li>
+        </ul></details>
+      <details><summary>Medicines and daily check</summary>
+        <ul>
+          <li>On the <b>Medicines</b> tab, open <b>Add a medicine</b>. Type its name, the dose, how many times a day you take it, and a note like "with breakfast". Choose <b>Only when needed</b> for pills you take now and then.</li>
+          <li>Each day, tick each dose as you take it. Change the <b>Day</b> to tick a day you missed. <b>Change</b> next to a medicine edits or removes it.</li>
+          <li>Tick <b>This is a potassium supplement</b> for a pill like potassium chloride. Its potassium is <b>not</b> added to your food potassium limit, because the limit is for food and your doctor sets the pill dose. If your doctor says to count it, log it as a snack with its potassium in mg.</li>
+          <li><b>Daily check:</b> save your weight, swelling, blood pressure and pulse for the day. The weight also goes to Progress. Leave out anything you didn't check. <b>Change</b> in the 14-day list opens an earlier day.</li>
+          <li>This is a reminder only. Never stop or change a medicine without asking your doctor.</li>
         </ul></details>
       <details><summary>Grocery list and shopping list</summary>
         <ul>

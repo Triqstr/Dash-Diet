@@ -23,7 +23,7 @@
   const openNut = new Set(); // foods whose nutrient details are open on Build a meal
 
   // ---------- routing ----------
-  const VIEWS = ["disclaimer", "meal", "log", "progress", "plan", "have", "facts", "shop", "recipes", "help", "features"];
+  const VIEWS = ["disclaimer", "meal", "log", "progress", "meds", "plan", "have", "facts", "shop", "recipes", "help", "features"];
   let shop = Array.isArray(st.shop) ? st.shop.filter(x => x && x.id && x.name) : [];
   let prices = st.prices && typeof st.prices === "object" ? Object.assign({}, st.prices) : {};
   let aisles = st.aisles && typeof st.aisles === "object" ? Object.assign({}, st.aisles) : {}; // remembered aisle, by item name
@@ -578,6 +578,123 @@
     const changed = useLatestWeight(); Store.set(changed ? { weights, profile } : { weights }); fillForm(); renderAll();
   });
 
+  // ---------- medicines and daily check ----------
+  // meds: [{id, name, dose, times (0 = only when needed), note, kpill}]; medTaken: [{id, date, med, n}]; checks: [{date, swell, sys, dia, pulse, note}]
+  const cleanMeds = a => (Array.isArray(a) ? a.filter(x => x && x.id && x.name) : []);
+  let meds = cleanMeds(st.meds);
+  let medTaken = Array.isArray(st.medTaken) ? st.medTaken.filter(x => x && x.id && x.date && x.med) : [];
+  let checks = Array.isArray(st.checks) ? st.checks.filter(x => x && x.date) : [];
+  let medDay = dayKey(new Date()), medSel = null;
+  const SWELL = ["None", "Mild", "Moderate", "Bad"];
+  const doseWord = (m, n) => m.times === 1 ? "Taken" : m.times === 2 ? ["Morning", "Evening"][n] : m.times === 3 ? ["Morning", "Midday", "Evening"][n] : ["Dose 1", "Dose 2", "Dose 3", "Dose 4"][n];
+  const takenId = (d, m, n) => d + "|" + m + "|" + n;
+  function renderMeds() {
+    $("#medDay").value = medDay; $("#medDay").max = dayKey(new Date());
+    const day = medTaken.filter(x => x.date === medDay);
+    const sched = meds.filter(m => m.times > 0), need = sched.reduce((s, m) => s + m.times, 0);
+    const got = day.filter(x => sched.some(m => m.id === x.med && x.n < m.times)).length;
+    $("#medCount").textContent = !meds.length ? "" : need ? got + " of " + need + " doses taken" + (medDay === dayKey(new Date()) ? " today." : " on " + niceDate(medDay, { weekday: "long", month: "short", day: "numeric" }) + ".") : "";
+    $("#medToday").innerHTML = meds.map(m => {
+      const n = m.times || 1, boxes = [...Array(n)].map((_, i) => {
+        const on = day.some(x => x.id === takenId(medDay, m.id, i));
+        return '<label class="medtick"><input type="checkbox" data-take="' + esc(m.id) + '" data-n="' + i + '"' + (on ? " checked" : "") + "> " + (m.times ? doseWord(m, i) : "Took one") + "</label>";
+      }).join("");
+      return '<li><div class="medname"><b>' + esc(m.name) + "</b>" + (m.dose ? " " + esc(m.dose) : "") + (m.times ? "" : ' <span class="snacktag">when needed</span>') + (m.kpill ? ' <span class="tag">potassium pill</span>' : "") + (m.note ? '<br><small class="srv">' + esc(m.note) + "</small>" : "") + '</div><div class="medboxes">' + boxes + "</div></li>";
+    }).join("") || '<li class="empty">No medicines yet. Add each one below, with its dose and how many times a day you take it.</li>';
+    $("#medList").innerHTML = meds.map(m => "<li><span><b>" + esc(m.name) + "</b>" + (m.dose ? ", " + esc(m.dose) : "") + ", " + (m.times ? ["", "once a day", "twice a day", "3 times a day", "4 times a day"][m.times] : "only when needed") + '</span><button type="button" class="reset" data-medit="' + esc(m.id) + '">Change</button></li>').join("");
+    $("#medKNote").hidden = !meds.some(m => m.kpill);
+    renderChecks();
+  }
+  function fillMedForm() {
+    const f = $("#medForm"), m = meds.find(x => x.id === medSel);
+    f.reset();
+    if (m) { f.name.value = m.name; f.dose.value = m.dose || ""; f.times.value = String(m.times); f.note.value = m.note || ""; f.kpill.checked = !!m.kpill; }
+    $("#medDel").hidden = !m;
+    $("#medEditSum").textContent = m ? "Change " + m.name : "Add a medicine";
+  }
+  $("#medDay").addEventListener("change", e => { if (/^\d{4}-\d\d-\d\d$/.test(e.target.value)) { medDay = e.target.value; renderMeds(); } });
+  $("#medToday").addEventListener("change", e => {
+    const b = e.target.closest("[data-take]"); if (!b) return;
+    const id = takenId(medDay, b.dataset.take, +b.dataset.n);
+    medTaken = medTaken.filter(x => x.id !== id);
+    if (b.checked) medTaken = medTaken.concat({ id, date: medDay, med: b.dataset.take, n: +b.dataset.n, at: Date.now() });
+    const cut = shift(dayKey(new Date()), -90); medTaken = medTaken.filter(x => x.date >= cut);
+    Store.set({ medTaken }); renderMeds(); renderReport();
+  });
+  $("#medList").addEventListener("click", e => {
+    const b = e.target.closest("[data-medit]"); if (!b) return;
+    medSel = b.dataset.medit; fillMedForm(); $("#medEdit").open = true; $("#medForm").name.focus();
+  });
+  $("#medCancel").addEventListener("click", () => { medSel = null; fillMedForm(); $("#medEdit").open = false; });
+  $("#medForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target, name = f.name.value.trim().slice(0, 60);
+    if (!name) { $("#medMsg").textContent = "Please type the medicine's name."; return; }
+    const m = { id: medSel || "md_" + Date.now().toString(36), name, dose: f.dose.value.trim().slice(0, 40), times: Math.max(0, Math.min(4, parseInt(f.times.value, 10) || 0)), note: f.note.value.trim().slice(0, 80), kpill: f.kpill.checked };
+    meds = medSel ? meds.map(x => x.id === m.id ? m : x) : meds.concat(m);
+    Store.set({ meds }); $("#medMsg").textContent = name + " saved.";
+    medSel = null; fillMedForm(); $("#medEdit").open = false; renderMeds();
+  });
+  $("#medDel").addEventListener("click", () => {
+    const m = meds.find(x => x.id === medSel); if (!m) return;
+    meds = meds.filter(x => x.id !== m.id); Store.set({ meds });
+    $("#medMsg").textContent = m.name + " removed from your list. Days you already ticked stay in your history.";
+    medSel = null; fillMedForm(); $("#medEdit").open = false; renderMeds();
+  });
+  // daily check
+  const ckForm = $("#ckForm");
+  function fillCheck() {
+    const d = ckForm.date.value || dayKey(new Date()), c = checks.find(x => x.date === d) || {}, w = weights.find(x => x.date === d);
+    ckForm.date.value = d; ckForm.date.max = dayKey(new Date());
+    ckForm.lb.value = w ? r1(w.lb) : ""; ckForm.swell.value = c.swell != null ? String(c.swell) : "";
+    ckForm.sys.value = c.sys || ""; ckForm.dia.value = c.dia || ""; ckForm.pulse.value = c.pulse || ""; ckForm.note.value = c.note || "";
+  }
+  ckForm.date.addEventListener("change", () => { $("#ckMsg").textContent = ""; fillCheck(); });
+  ckForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const date = ckForm.date.value; if (!date) return;
+    const num = (v, lo, hi) => { const n = parseFloat(String(v).replace(",", ".")); return n >= lo && n <= hi ? n : null; };
+    const lbRaw = ckForm.lb.value.trim(), lb = lbRaw ? num(lbRaw, 80, 900) : null;
+    const sys = ckForm.sys.value.trim() ? num(ckForm.sys.value, 60, 260) : null, dia = ckForm.dia.value.trim() ? num(ckForm.dia.value, 30, 160) : null;
+    if (lbRaw && lb == null) { $("#ckMsg").textContent = "Type your weight in pounds, like 352.5."; return; }
+    if ((ckForm.sys.value.trim() || ckForm.dia.value.trim()) && (sys == null || dia == null)) { $("#ckMsg").textContent = "Type both blood pressure numbers, like 128 / 78."; return; }
+    const c = { date };
+    if (ckForm.swell.value !== "") c.swell = +ckForm.swell.value;
+    if (sys != null) { c.sys = Math.round(sys); c.dia = Math.round(dia); }
+    const pulse = ckForm.pulse.value.trim() ? num(ckForm.pulse.value, 25, 220) : null; if (pulse != null) c.pulse = Math.round(pulse);
+    const note = ckForm.note.value.trim().slice(0, 100); if (note) c.note = note;
+    checks = checks.filter(x => x.date !== date); if (Object.keys(c).length > 1) checks = checks.concat(c);
+    const patch = { checks };
+    let changed = false;
+    if (lb != null) { weights = weights.filter(x => x.date !== date).concat({ date, lb: r1(lb) }); changed = useLatestWeight(); patch.weights = weights; if (changed) patch.profile = profile; }
+    Store.set(patch);
+    $("#ckMsg").textContent = "Saved for " + niceDate(date) + "." + (changed ? " Your calories and portions now use this weight." : "");
+    if (changed) fillForm();
+    renderAll();
+  });
+  $("#ckList").addEventListener("click", e => {
+    const b = e.target.closest("[data-ckedit]"); if (!b) return;
+    ckForm.date.value = b.dataset.ckedit; fillCheck(); ckForm.scrollIntoView({ block: "start" });
+  });
+  function renderChecks() {
+    if (!ckForm.date.value || document.activeElement === null || !ckForm.contains(document.activeElement)) fillCheck();
+    const today = dayKey(new Date()), days = [...Array(14)].map((_, i) => shift(today, -i));
+    const wOf = d => weights.find(x => x.date === d), prevW = d => weights.filter(x => x.date < d).sort((a, b) => a.date < b.date ? 1 : -1)[0];
+    $("#ckList").innerHTML = days.map(d => {
+      const c = checks.find(x => x.date === d) || {}, w = wOf(d), p = w && prevW(d);
+      const diff = w && p && p.date >= shift(d, -1) ? w.lb - p.lb : null;
+      if (!w && !checks.some(x => x.date === d)) return "";
+      return "<tr><td>" + niceDate(d, { weekday: "short", month: "short", day: "numeric" }) + '</td><td class="n' + (diff != null && diff >= 2 ? " over" : "") + '">' + (w ? r1(w.lb) + " lb" + (diff != null && Math.abs(diff) >= 0.1 ? " (" + (diff > 0 ? "+" : "−") + r1(Math.abs(diff)) + ")" : "") : "") + "</td><td>" + (c.swell != null ? SWELL[c.swell] : "") + (c.note ? ' <small class="srv">' + esc(c.note) + "</small>" : "") + '</td><td class="n">' + (c.sys ? c.sys + "/" + c.dia : "") + '</td><td class="n">' + (c.pulse || "") + '</td><td><button type="button" class="reset" data-ckedit="' + d + '">Change</button></td></tr>';
+    }).join("") || '<tr><td colspan="6" class="empty">Nothing saved yet.</td></tr>';
+    // quick summary: weight change this week, blood pressure average
+    const wk = shift(today, -6), ws = weights.filter(x => x.date >= shift(today, -7)).sort((a, b) => a.date < b.date ? -1 : 1);
+    const bp = checks.filter(x => x.date >= wk && x.sys);
+    const lines = [];
+    if (ws.length >= 2) { const ch = ws[ws.length - 1].lb - ws[0].lb; lines.push("Weight " + (ch >= 0 ? "up " : "down ") + r1(Math.abs(ch)) + " lb since " + niceDate(ws[0].date) + "."); }
+    if (bp.length) lines.push("Blood pressure average this week " + Math.round(bp.reduce((s, x) => s + x.sys, 0) / bp.length) + "/" + Math.round(bp.reduce((s, x) => s + x.dia, 0) / bp.length) + " (" + bp.length + " reading" + (bp.length > 1 ? "s" : "") + ").");
+    $("#ckSummary").innerHTML = lines.map(l => '<p class="sub">' + esc(l) + "</p>").join("");
+  }
+
   // ---------- blood sugar ----------
   const bgForm = $("#bgForm");
   const WHEN = { after: "after a meal", fasting: "fasting", before: "before a meal", bedtime: "bedtime", other: "" };
@@ -679,6 +796,26 @@
       lines.push(wl ? "This week: " + word(wl.lost) + " (" + r1(wl.base.lb) + " to " + r1(wl.last.lb) + " lb)." : "This week: no weigh-in.");
       lines.push("In total: " + word(tot) + " since starting at " + r1(sw) + " lb" + (profile.startLb ? "" : " on " + niceDate(first.date, { month: "short", day: "numeric", year: "numeric" })) + ".");
       h += lines.map(l => "<p>" + esc(l) + "</p>").join(""); lines.forEach(l => txt.push("- " + l));
+    }
+    // daily check: blood pressure and swelling
+    const ck = checks.filter(x => inRange(x.date)).sort((a, b) => a.date < b.date ? -1 : 1);
+    if (ck.length) {
+      const bp = ck.filter(x => x.sys), sw = ck.filter(x => x.swell != null);
+      const l = [];
+      if (bp.length) l.push("Blood pressure: average " + Math.round(bp.reduce((s, x) => s + x.sys, 0) / bp.length) + "/" + Math.round(bp.reduce((s, x) => s + x.dia, 0) / bp.length) + " from " + bp.length + " reading" + (bp.length > 1 ? "s" : "") + " (" + bp.map(x => niceDate(x.date) + " " + x.sys + "/" + x.dia).join(", ") + ").");
+      if (sw.length) l.push("Swelling: " + sw.map(x => niceDate(x.date) + " " + SWELL[x.swell].toLowerCase()).join(", ") + ".");
+      const nt = ck.filter(x => x.note); if (nt.length) l.push("Notes: " + nt.map(x => niceDate(x.date) + " " + x.note).join("; ") + ".");
+      if (l.length) { h += "<h4>Daily check</h4>" + l.map(x => "<p>" + esc(x) + "</p>").join(""); txt.push("", "Daily check:"); l.forEach(x => txt.push("- " + x)); }
+    }
+    // medicines
+    if (meds.length) {
+      h += "<h4>Medicines</h4><ul>"; txt.push("", "Medicines (doses ticked as taken this week):");
+      meds.forEach(m => {
+        const t = medTaken.filter(x => x.med === m.id && inRange(x.date)).length;
+        const line = m.name + (m.dose ? " " + m.dose : "") + ", " + (m.times ? (["", "once", "twice", "3 times", "4 times"][m.times]) + " a day: " + t + " of " + m.times * 7 + " doses ticked" : "when needed: taken " + t + " time" + (t === 1 ? "" : "s"));
+        h += "<li>" + esc(line) + "</li>"; txt.push("- " + line);
+      });
+      h += "</ul>";
     }
     // blood sugar
     const rd = bg.filter(r => inRange(r.date)).sort((a, b) => (a.date + a.time) < (b.date + b.time) ? -1 : 1);
@@ -1488,6 +1625,7 @@
     snacks = cleanSnacks(s.snacks);
     bg = Array.isArray(s.bg) ? s.bg.filter(x => x && x.date && x.v > 0) : [];
     weights = Array.isArray(s.weights) ? s.weights.filter(w => w && w.date && w.lb > 0) : [];
+    meds = cleanMeds(s.meds); medTaken = Array.isArray(s.medTaken) ? s.medTaken.filter(x => x && x.id && x.date && x.med) : []; checks = Array.isArray(s.checks) ? s.checks.filter(x => x && x.date) : [];
     if (useLatestWeight()) Store.set({ profile }); // the newest weigh-in from any device sets the plan weight
     fillForm(); renderAll(); route();
   });
@@ -1523,7 +1661,7 @@
   checkUpdate();
   setInterval(checkUpdate, 10 * 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderReport(); renderFavs(); showSync(); showFolder(); renderShop(); }
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderMeds(); renderReport(); renderFavs(); showSync(); showFolder(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }
