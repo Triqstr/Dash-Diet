@@ -1768,6 +1768,7 @@
     showStatus();
     if (why !== "remote") { if (!Store.pending()) renderMeal(); return; }
     custom = Array.isArray(s.custom) ? s.custom.filter(f => f && f.id && f.group) : []; rebuildFoods();
+    mealHist = Array.isArray(s.mealHist) ? s.mealHist.filter(h => h && h.id && Array.isArray(h.meal)) : []; mealSince = s.mealSince && typeof s.mealSince === "object" ? s.mealSince : null;
     myRecipes = Array.isArray(s.myRecipes) ? s.myRecipes.filter(r => r && r.id && r.name) : [];
     st = s; profile = C.normalize(s.profile); have = new Set((s.have || []).filter(id => byId[id] || String(id).startsWith("sx_")));
     if (Array.isArray(s.meal)) { meal = s.meal.filter(id => byId[id]); isSample = false; }
@@ -1823,7 +1824,55 @@
   checkUpdate();
   setInterval(checkUpdate, 10 * 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderMeds(); renderReport(); renderFavs(); showSync(); showFolder(); renderShop(); }
-  fillForm(); renderAll(); route(); showStatus();
+  // ---------- meal history: a meal left on Build a meal for an hour is kept for 2 days ----------
+  const HIST_MS = 3600e3, HIST_KEEP = 2 * 864e5;
+  let mealHist = Array.isArray(st.mealHist) ? st.mealHist.filter(h => h && h.id && Array.isArray(h.meal)) : [];
+  let mealSince = st.mealSince && typeof st.mealSince === "object" ? st.mealSince : null;
+  const mealSig = () => JSON.stringify([meal.slice().sort(), Object.keys(adj).sort().map(k => [k, adj[k]])]);
+  function histTick() {
+    const now = Date.now(), patch = {};
+    const kept = mealHist.filter(h => now - h.at < HIST_KEEP);
+    if (kept.length !== mealHist.length) { mealHist = kept; patch.mealHist = mealHist; }
+    if (isSample || !meal.length) { if (mealSince) { mealSince = null; patch.mealSince = null; } }
+    else {
+      const sig = mealSig();
+      if (!mealSince || mealSince.sig !== sig) { mealSince = { sig, at: now }; patch.mealSince = mealSince; }
+      else if (now - mealSince.at >= HIST_MS && now - mealSince.at < HIST_KEEP && !mealHist.some(h => h.since === mealSince.at && h.sig === sig)) {
+        const res = computeMeal(meal, adj, keep), rows = res.rows.filter(r => r.d);
+        if (rows.length) {
+          mealHist = [{ id: "h" + mealSince.at.toString(36), at: mealSince.at, since: mealSince.at, sig, meal: meal.slice(), adj: Object.assign({}, adj), keep: Object.assign({}, keep), day: planKey(),
+            kcal: Math.round(C.sumItems(rows.map(C.logItem)).kcal), names: rows.map(r => r.food.name.split(",")[0]) }].concat(mealHist).slice(0, 40);
+          patch.mealHist = mealHist;
+        }
+      }
+    }
+    if (Object.keys(patch).length) { Store.set(patch); if (patch.mealHist) renderHist(); }
+  }
+  function renderHist() {
+    const box = $("#mealHist"); if (!box) return;
+    const now = Date.now(), list = mealHist.filter(h => now - h.at < HIST_KEEP).sort((a, b) => b.at - a.at);
+    const when = t => { const d = new Date(t), k = dayKey(d); return (k === dayKey(new Date()) ? "Today" : k === shift(dayKey(new Date()), -1) ? "Yesterday" : niceDate(k, { weekday: "short", month: "short", day: "numeric" })) + " " + clock(pad(d.getHours()) + ":" + pad(d.getMinutes())); };
+    box.innerHTML = list.length ? "<h3>Meal history <small>last 2 days</small></h3>" + list.map(h => '<div class="fav"><div><b>' + esc(when(h.at)) + "</b><small>" + esc(h.names.join(", ")) + " · " + fmt(h.kcal) + ' cal</small></div><button type="button" class="ghost" data-huse="' + esc(h.id) + '">Use again</button><button type="button" class="solid" data-hate="' + esc(h.id) + '">I ate this</button><button type="button" class="x" data-hdel="' + esc(h.id) + '" aria-label="Remove from history">×</button></div>').join("") +
+      '<p class="hint" id="histMsg" role="status">A meal that stays on Build a meal for an hour is saved here. Each one is cleared after 2 days.</p>' : "";
+  }
+  $("#mealHist").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const id = b.dataset.huse || b.dataset.hate || b.dataset.hdel, h = mealHist.find(x => x.id === id); if (!h) return;
+    if (b.dataset.hdel) { mealHist = mealHist.filter(x => x.id !== id); Store.set({ mealHist }); renderHist(); return; }
+    if (b.dataset.huse) {
+      isSample = false; meal = h.meal.filter(x => byId[x]); adj = Object.assign({}, h.adj || {}); keep = Object.assign({}, h.keep || {}); loggedId = null;
+      $("#ateMsg").textContent = "Put back the meal from " + clock(pad(new Date(h.at).getHours()) + ":" + pad(new Date(h.at).getMinutes())) + ".";
+      Store.set({ meal, adj, keep, loggedId }); renderChips(); renderMeal(); window.scrollTo(0, 0); return;
+    }
+    const rows = computeMeal(h.meal, h.adj, h.keep).rows.filter(r => r.d); if (!rows.length) return;
+    const d = new Date(h.at), date = h.day && h.day <= dayKey(new Date()) ? h.day : dayKey(d);
+    log = log.concat({ id: "m" + Date.now().toString(36), date, time: pad(d.getHours()) + ":" + pad(d.getMinutes()), items: rows.map(C.logItem) });
+    saveLog(); logDay = date; renderLog(); renderMeal();
+    $("#histMsg").innerHTML = "Logged for " + esc(dayName(date)) + " at " + esc(clock(pad(d.getHours()) + ":" + pad(d.getMinutes()))) + '. <a href="#log">See the totals</a>. You can change the time on My log.';
+  });
+  setInterval(histTick, 60e3);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) histTick(); });
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderMeds(); renderReport(); renderFavs(); renderHist(); showSync(); showFolder(); renderShop(); }
+  fillForm(); renderAll(); route(); showStatus(); histTick();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }
