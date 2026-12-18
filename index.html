@@ -12,8 +12,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2e7d32">
-<meta name="app-version" content="0.73">
-<link rel="stylesheet" href="css/app.css?v=0.73">
+<meta name="app-version" content="0.74">
+<link rel="stylesheet" href="css/app.css?v=0.74">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -480,6 +480,19 @@
   <section class="view" id="v-recipes" hidden>
     <div class="band-head"><h2>Recipe ideas from your groceries</h2>
       <p>Sorted by how many ingredients you have. No salt added: season with lemon, garlic, herbs and pepper. "Portion this meal" fills in Build a meal for you.</p></div>
+    <details class="card myrec" id="recEdit"><summary id="recEditSum">Add my own recipe</summary>
+      <form id="recForm" class="form" autocomplete="off">
+        <label>Recipe name<input name="name" type="text" maxlength="80" required placeholder="for example Mom's chicken and rice"></label>
+        <label>Ingredients from the food list<input id="recQ" type="search" placeholder="Type a food, like chicken or green beans" aria-describedby="recIngHint"></label>
+        <div id="recHits" class="gqhits" role="listbox" aria-label="Matching foods"></div>
+        <ul id="recIng" class="recing"></ul>
+        <p class="hint" id="recIngHint">The app works out how much of each of these to eat, the same as Build a meal. A food that isn't on the list? Add it on the Grocery list with <b>Add a food that isn't on the list</b>, then come back.</p>
+        <label>Other ingredients (not portioned)<input name="other" type="text" maxlength="200" placeholder="for example 1 tbsp vinegar, 1/4 cup water"></label>
+        <label>Season with<input name="extras" type="text" maxlength="150" placeholder="for example garlic, lemon, black pepper"></label>
+        <label>How to make it, one step per line<textarea name="steps" rows="5" maxlength="2000" placeholder="Bake the chicken at 400°F for 25 minutes.&#10;Cook the rice.&#10;Serve together."></textarea></label>
+        <div class="row"><button class="solid" type="submit">Save recipe</button><button class="ghost" type="button" id="recCancel">Cancel</button><button class="reset" type="button" id="recDel" hidden>Delete this recipe</button><span class="hint" id="recMsg" role="status"></span></div>
+      </form>
+    </details>
     <div id="recipeList" class="recipes"></div>
   </section>
   <!-- Disclaimer -->
@@ -504,6 +517,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.74 <small>Dec 18, 2026</small></h3><ul><li><b>Your own recipes</b> on Recipe ideas: add a name, pick the ingredients from the food list, add other ingredients, seasonings and steps. The app portions your recipe like any other, and you can change or delete it. Your recipes sync with the rest of your data.</li></ul>
       <h3>v0.73 <small>Dec 18, 2026</small></h3><ul><li><b>Week by week</b> on Progress: how much you lost or gained each week (Monday to Sunday), your weight at the end of it, and the total since you started.</li></ul>
       <h3>v0.72 <small>Dec 18, 2026</small></h3><ul><li><b>Patterns</b> chart on the Medicines tab: weight, swelling, sodium from food and missed doses lined up by day, for the last 14 to 90 days. Point at or tap a day to see all four, or open it as a table.</li></ul>
       <h3>v0.71 <small>Dec 18, 2026</small></h3><ul><li>New <b>Medicines</b> tab: list your medicines and tick each dose as you take it.</li><li><b>Daily check</b> for weight, swelling, blood pressure and pulse, with a 14-day list.</li><li>A potassium supplement is marked, and is not added to your food potassium limit.</li><li>The doctor report now includes blood pressure, swelling and medicine doses taken. It all syncs like the rest of your data.</li></ul>
@@ -626,6 +640,13 @@
           <li><b>Blood sugar</b> (diabetes only): enter the reading and when you took it. For after-meal readings, pick the meal so the app can show which meals came before high readings.</li>
           <li><b>Report for your doctor:</b> pick the week. It also lists your blood pressure, swelling and how many medicine doses you ticked. <b>Print</b> works in the PC and web versions; <b>Copy as text</b> works everywhere, for email or a patient portal.</li>
         </ul></details>
+      <details><summary>Recipe ideas and your own recipes</summary>
+        <ul>
+          <li>Recipes are sorted by how many of the ingredients you have ticked on the Grocery list. <b>Portion this meal</b> fills in Build a meal with that recipe's foods.</li>
+          <li>To add your own, open <b>Add my own recipe</b> at the top. Give it a name, then type each food in the ingredients box and tap it to add it. The app portions these foods for you.</li>
+          <li>For things that aren't on the food list, like vinegar or broth, use <b>Other ingredients</b>. Or add the food on the Grocery list first with <b>Add a food that isn't on the list</b>, and it will show up in the ingredients box.</li>
+          <li>Add your seasonings and the steps, one per line, then <b>Save recipe</b>. <b>Change</b> on your recipe's card edits or deletes it.</li>
+        </ul></details>
       <details><summary>Medicines and daily check</summary>
         <ul>
           <li>On the <b>Medicines</b> tab, open <b>Add a medicine</b>. Type its name, the dose, how many times a day you take it, and a note like "with breakfast". Choose <b>Only when needed</b> for pills you take now and then.</li>
@@ -733,11 +754,11 @@
   <p class="ver">Version <span id="appVer"></span> <button type="button" class="linkbtn" id="checkVer">Check for update</button><span id="verMsg" role="status"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.73"></script>
-<script src="js/calc.js?v=0.73"></script>
-<script src="js/store.js?v=0.73"></script>
-<script src="js/sync.js?v=0.73"></script>
-<script src="js/foldersync.js?v=0.73"></script>
-<script src="js/app.js?v=0.73"></script>
+<script src="js/foods.js?v=0.74"></script>
+<script src="js/calc.js?v=0.74"></script>
+<script src="js/store.js?v=0.74"></script>
+<script src="js/sync.js?v=0.74"></script>
+<script src="js/foldersync.js?v=0.74"></script>
+<script src="js/app.js?v=0.74"></script>
 </body>
 </html>
