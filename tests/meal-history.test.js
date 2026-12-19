@@ -8,7 +8,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   const meal = await p.evaluate(() => JSON.parse(localStorage.getItem('dashdiet.v1')).meal);
   console.log('meal', meal);
   await p.reload(); await p.waitForTimeout(300);
-  ok(!(await p.$eval('#mealHist', e => e.textContent)).includes('Meal history'), 'not saved before an hour');
+  ok((await p.$$('#mealHist [data-huse]')).length === 0 && /Empty for now/.test(await p.$eval('#mealHist', e => e.textContent)), 'not saved before an hour, empty note shows');
   // jump ahead 61 minutes
   await p.evaluate(() => sessionStorage.setItem('off', String(61 * 60e3))); await p.reload(); await p.waitForTimeout(400);
   const t = await p.$eval('#mealHist', e => e.innerText);
