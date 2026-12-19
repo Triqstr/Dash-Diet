@@ -164,7 +164,7 @@
   }
   // ---------- favorite meals ----------
   function renderFavs() {
-    $("#favs").innerHTML = favs.length ? "<h3>Favorite meals</h3>" + favs.map(f => '<div class="fav"><div><b>' + esc(f.name) + "</b><small>" + esc(f.meal.filter(id => byId[id]).map(id => byId[id].name.split(",")[0]).join(", ")) + '</small></div><button type="button" class="ghost" data-fuse="' + esc(f.id) + '">Use</button><button type="button" class="solid" data-fate="' + esc(f.id) + '">I ate this</button><button type="button" class="x" data-fdel="' + esc(f.id) + '" aria-label="Remove favorite ' + esc(f.name) + '">×</button></div>').join("") + '<p class="hint" id="favMsg" role="status"></p>' : "";
+    $("#favs").innerHTML = favs.length ? "<h3>Favorite meals</h3>" + favs.map(f => '<div class="fav"><div><b>' + esc(f.name) + "</b><small>" + esc(f.meal.filter(id => byId[id]).map(id => byId[id].name.split(",")[0]).join(", ")) + '</small></div><button type="button" class="ghost" data-fuse="' + esc(f.id) + '">Use</button><button type="button" class="solid" data-fate="' + esc(f.id) + '">I ate this</button><button type="button" class="x" data-fdel="' + esc(f.id) + '" aria-label="Remove favorite ' + esc(f.name) + '">×</button></div>').join("") + '<p class="hint" id="favMsg" role="status"></p>' : '<h3>Favorite meals</h3><p class="hint">None yet. Build a meal, then press <b>Save as favorite</b> under "Eat this much" to keep it here.</p>';
   }
   $("#favSave").addEventListener("click", () => {
     if (!meal.length) { $("#ateMsg").textContent = "Pick some foods first."; return; }
@@ -1853,7 +1853,7 @@
     const now = Date.now(), list = mealHist.filter(h => now - h.at < HIST_KEEP).sort((a, b) => b.at - a.at);
     const when = t => { const d = new Date(t), k = dayKey(d); return (k === dayKey(new Date()) ? "Today" : k === shift(dayKey(new Date()), -1) ? "Yesterday" : niceDate(k, { weekday: "short", month: "short", day: "numeric" })) + " " + clock(pad(d.getHours()) + ":" + pad(d.getMinutes())); };
     box.innerHTML = list.length ? "<h3>Meal history <small>last 2 days</small></h3>" + list.map(h => '<div class="fav"><div><b>' + esc(when(h.at)) + "</b><small>" + esc(h.names.join(", ")) + " · " + fmt(h.kcal) + ' cal</small></div><button type="button" class="ghost" data-huse="' + esc(h.id) + '">Use again</button><button type="button" class="solid" data-hate="' + esc(h.id) + '">I ate this</button><button type="button" class="x" data-hdel="' + esc(h.id) + '" aria-label="Remove from history">×</button></div>').join("") +
-      '<p class="hint" id="histMsg" role="status">A meal that stays on Build a meal for an hour is saved here. Each one is cleared after 2 days.</p>' : "";
+      '<p class="hint" id="histMsg" role="status">A meal that stays on Build a meal for an hour is saved here. Each one is cleared after 2 days.</p>' : '<h3>Meal history <small>last 2 days</small></h3><p class="hint">Empty for now. A meal that stays on the plate for an hour, without changes, is saved here automatically. Each one is cleared after 2 days.</p>';
   }
   $("#mealHist").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
