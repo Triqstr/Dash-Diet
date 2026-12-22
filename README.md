@@ -120,4 +120,5 @@ and [terms of use](https://triqstr.github.io/Dash-Diet/terms.html).
 - Release: `python3 tools/set_version.py X.YY`, then `python3 tools/build_standalone.py`,
   copy `dist/My-Diet-Helper.zip` to `downloads/`, merge to `master` and tag.
 - Tests: Playwright scripts in `tests/`, for example
-  `node tests/reload-warnings.test.js "$PWD/index.html"`.
+  `node tests/reload-warnings.test.js "$PWD/index.html"` or
+  `node tests/limit-warnings.test.js "$PWD/index.html"`.
