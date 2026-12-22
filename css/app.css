@@ -212,6 +212,7 @@ input.bad{border-color:#d0532f}
 .myrec{margin:0 0 18px}.myrec summary{cursor:pointer;font-weight:700;font-size:18px}.myrec form{margin-top:12px}.myrec textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--chip);color:var(--ink)}
 .recnewd{flex-basis:100%;margin-top:4px}.recnewd summary{cursor:pointer;font-size:15px;color:var(--mute)}
 .editbar{background:var(--warn);color:var(--warnink);border-radius:14px;padding:12px 16px;margin:0 0 14px}.editbar p{margin:0 0 8px;font-weight:700}
+.settings{max-width:820px}
 .recing{list-style:none;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px}.recing li{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--ok);font-size:15px}.recing button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;min-width:32px;min-height:32px;font-size:18px}.rcard .mine{align-self:flex-start}
 .recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
 .rcard{background:var(--card);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:8px}

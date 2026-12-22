@@ -33,14 +33,14 @@ async function mock(ctx) {
   await P.click('#syncGo'); await P.waitForTimeout(500); console.log('PC pill', await P.textContent('#syncPill')); console.log('PC:', await P.textContent('#syncMsg'), '| drive has file', !!drive);
   // phone: snack, then sign in -> should get PC data and add its own
   await Q.goto(U + '#log'); await Q.waitForTimeout(300); await Q.click('#snackLog');
-  await Q.goto(U + '#progress'); await Q.click('#syncGo'); await Q.waitForTimeout(600);
+  await Q.goto(U + '#settings'); await Q.click('#syncGo'); await Q.waitForTimeout(600);
   console.log('Phone:', await Q.textContent('#syncMsg'), '| weigh-ins', await Q.$$eval('#wList li', l => l.length), '| plan weight', await Q.$eval('input[name=weightLb]', e => e.value), 'carb', await Q.$eval('input[name=carbCap]', e => e.value));
   await Q.goto(U + '#log'); console.log('Phone log entries', await Q.$$eval('#logMeals > li', l => l.length));
   // phone deletes the meal; PC syncs and should lose it too, keep the snack
   const mealDel = await Q.$$('#logMeals [data-unlog]'); await mealDel[0].click(); await Q.waitForTimeout(4600);
-  await P.goto(U + '#progress'); await P.waitForTimeout(1200); await P.click('#syncGo'); await P.waitForTimeout(600);
+  await P.goto(U + '#settings'); await P.waitForTimeout(1200); await P.click('#syncGo'); await P.waitForTimeout(600);
   await P.goto(U + '#log'); console.log('PC log entries after phone delete', await P.$$eval('#logMeals > li', l => l.map(x => x.innerText.split('\n')[0])));
   // file:// copy shows the online link
-  const F = await pc.newPage(); await F.goto('file://' + ROOT + '/index.html#progress'); console.log('file copy:', (await F.textContent('#syncInfo')).slice(0, 80), await F.isHidden('#syncBtns'));
+  const F = await pc.newPage(); await F.goto('file://' + ROOT + '/index.html#settings'); console.log('file copy:', (await F.textContent('#syncInfo')).slice(0, 80), await F.isHidden('#syncBtns'));
   console.log(errs); await b.close();
 })();
