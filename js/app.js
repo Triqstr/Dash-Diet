@@ -59,6 +59,7 @@
   let weights = Array.isArray(st.weights) ? st.weights.filter(w => w && w.date && w.lb > 0) : [];
   let bg = Array.isArray(st.bg) ? st.bg.filter(x => x && x.date && x.v > 0) : [];
   let favs = Array.isArray(st.favs) ? st.favs.filter(x => x && x.id && Array.isArray(x.meal)) : [];
+  let logEdit = st.logEdit && st.logEdit.id ? st.logEdit : null; // a logged meal being changed on Build a meal
   let loggedId = st.loggedId || null; // the log entry made from the meal on screen, so it isn't counted twice
   function route() {
     st = Store.get();
@@ -263,7 +264,7 @@
     }).join("") || '<li class="empty">Nothing picked yet. Tap the foods you have on the left.</li>';
     // what the day this meal is for would look like with it added
     const day = planKey(), dname = dayName(day);
-    const soFar = log.filter(m => m.date === day && m.id !== loggedId).flatMap(m => m.items);
+    const soFar = log.filter(m => m.date === day && m.id !== loggedId && !(logEdit && m.id === logEdit.id)).flatMap(m => m.items);
     const dayWarn = [];
     if (meal.length && soFar.length) {
       const before = C.dayChecks(profile, C.sumItems(soFar)).filter(c => c.over).map(c => c.label.toLowerCase());
@@ -383,7 +384,7 @@
     const meals = log.filter(m => m.date === logDay).sort((a, b) => a.time < b.time ? -1 : 1);
     $("#logMeals").innerHTML = meals.map(m => {
       const t = C.sumItems(m.items);
-      return '<li><div class="lmh"><b><input type="time" class="ltime" data-ltime="' + esc(m.id) + '" value="' + esc(m.time) + '" aria-label="Time you ate this" title="Change the time you ate this"><input type="date" class="ldate" data-ldate="' + esc(m.id) + '" value="' + esc(m.date) + '" max="' + dayKey(new Date()) + '" aria-label="Day you ate this" title="Change the day you ate this">' + (m.snack ? '<span class="snacktag">snack</span>' : m.drink ? '<span class="snacktag">drink</span>' : m.fav ? '<span class="snacktag">' + esc(m.fav) + "</span>" : "") + "</b><span>" + fmt(t.kcal) + ' cal</span><button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
+      return '<li><div class="lmh"><b><input type="time" class="ltime" data-ltime="' + esc(m.id) + '" value="' + esc(m.time) + '" aria-label="Time you ate this" title="Change the time you ate this"><input type="date" class="ldate" data-ldate="' + esc(m.id) + '" value="' + esc(m.date) + '" max="' + dayKey(new Date()) + '" aria-label="Day you ate this" title="Change the day you ate this">' + (m.snack ? '<span class="snacktag">snack</span>' : m.drink ? '<span class="snacktag">drink</span>' : m.fav ? '<span class="snacktag">' + esc(m.fav) + "</span>" : "") + "</b><span>" + fmt(t.kcal) + ' cal</span>' + (!m.drink && m.items.some(i => byId[i.id]) ? '<button type="button" class="reset" data-ledit="' + esc(m.id) + '">Change</button>' : "") + '<button type="button" class="reset" data-unlog="' + esc(m.id) + '">Delete</button></div><ul>' +
         m.items.map(i => "<li>" + esc(i.big || "") + " · " + esc(i.name) + "</li>").join("") + "</ul></li>";
     }).join("") || '<li class="empty">Nothing logged for this day. On Build a meal, press "I ate this" after you eat.</li>';
     const day = C.sumItems(meals.flatMap(m => m.items));
@@ -482,23 +483,51 @@
 
   // Save time/date edits quietly while the box is in use (Chrome fires "change" after each part,
   // so redrawing then would throw the cursor out); redraw once the box loses focus.
-  let logEdit = null; // set once a time/date box has saved a change; cleared when the list redraws
+  let tbEdit = null; // set once a time/date box has saved a change; cleared when the list redraws
   $("#logMeals").addEventListener("change", e => {
     const ti = e.target.closest("[data-ltime]"), di = e.target.closest("[data-ldate]");
     if (ti && /^\d\d:\d\d/.test(ti.value)) log = log.map(m => m.id === ti.dataset.ltime ? Object.assign({}, m, { time: ti.value.slice(0, 5) }) : m);
     else if (di && /^\d{4}-\d\d-\d\d$/.test(di.value) && di.value <= dayKey(new Date())) log = log.map(m => m.id === di.dataset.ldate ? Object.assign({}, m, { date: di.value }) : m);
     else return;
-    saveLog(); logEdit = logEdit || {};
-    if (di) logEdit.day = di.value;
+    saveLog(); tbEdit = tbEdit || {};
+    if (di) tbEdit.day = di.value;
   });
   function finishLogEdit() {
-    if (!logEdit) return;
-    if (logEdit.day) logDay = logEdit.day;
-    logEdit = null; renderLog(); renderMeal();
+    if (!tbEdit) return;
+    if (tbEdit.day) logDay = tbEdit.day;
+    tbEdit = null; renderLog(); renderMeal();
   }
   // Redraw once focus has left every time/date box, so moving from time to date with Tab keeps working.
   $("#logMeals").addEventListener("focusout", e => { if (e.target.closest("[data-ltime],[data-ldate]")) setTimeout(() => { const a = document.activeElement; if (!(a && $("#logMeals").contains(a) && a.closest("[data-ltime],[data-ldate]"))) finishLogEdit(); }, 0); });
   $("#logMeals").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.closest("[data-ltime],[data-ldate]")) { e.preventDefault(); e.target.blur(); } });
+  // change a logged meal: open it on Build a meal, then save the new foods back into the same log entry
+  function showEditBar() {
+    if (logEdit && !log.some(m => m.id === logEdit.id)) { logEdit = null; Store.set({ logEdit: null }); }
+    const m = logEdit && log.find(x => x.id === logEdit.id);
+    $("#editBar").hidden = !m; $("#ateIt").hidden = !!m;
+    if (m) $("#editText").textContent = "Changing your " + (m.snack ? "snack" : "meal") + " from " + niceDate(m.date, { weekday: "short", month: "short", day: "numeric" }) + " at " + clock(m.time) + ". Swap foods, add or remove foods, or change amounts, then save.";
+  }
+  $("#logMeals").addEventListener("click", e => {
+    const b = e.target.closest("[data-ledit]"); if (!b) return;
+    const m = log.find(x => x.id === b.dataset.ledit); if (!m) return;
+    const items = m.items.filter(i => byId[i.id]);
+    isSample = false; meal = [...new Set(items.map(i => i.id))]; adj = {}; keep = {};
+    items.forEach(i => { adj[i.id] = Math.round(((adj[i.id] || 0) + (+i.amount || (+i.serv || 0) * byId[i.id].qty)) * 1000) / 1000; });
+    logEdit = { id: m.id }; loggedId = null;
+    Store.set({ meal, adj, keep, loggedId, logEdit });
+    renderChips(); renderMeal(); showEditBar(); location.hash = "meal"; window.scrollTo(0, 0);
+    $("#ateMsg").textContent = m.items.length > items.length ? "Some items in this entry aren't on the food list any more, so they'll be left out." : "";
+  });
+  $("#editSave").addEventListener("click", () => {
+    const m = logEdit && log.find(x => x.id === logEdit.id); if (!m) { showEditBar(); return; }
+    const rows = lastRows.filter(r => r.d);
+    if (!rows.length) { $("#ateMsg").textContent = "The plate is empty. Add a food, or delete the meal on My log instead."; return; }
+    log = log.map(x => x.id === m.id ? Object.assign({}, x, { items: rows.map(C.logItem) }) : x);
+    loggedId = m.id; logEdit = null; Store.set({ logEdit: null }); saveLog(); logDay = m.date;
+    showEditBar(); renderMeal(); renderLog();
+    $("#ateMsg").innerHTML = "Saved your changes to " + esc(dayName(m.date)) + "'s log. <a href=\"#log\">See the totals</a>";
+  });
+  $("#editCancel").addEventListener("click", () => { logEdit = null; Store.set({ logEdit: null }); showEditBar(); renderMeal(); $("#ateMsg").textContent = "Stopped. Your log wasn't changed."; });
   $("#logMeals").addEventListener("click", e => { const b = e.target.closest("[data-unlog]"); if (!b) return; log = log.filter(m => m.id !== b.dataset.unlog); saveLog(); renderLog(); renderMeal(); });
   $("#weekTotals").addEventListener("click", e => { const b = e.target.closest("[data-day]"); if (b) { logDay = b.dataset.day; renderLog(); } });
   $("#logDate").addEventListener("change", e => { if (e.target.value) { logDay = e.target.value; renderLog(); } });
@@ -1777,6 +1806,7 @@
     showAs = s.showAs && typeof s.showAs === "object" ? Object.assign({}, s.showAs) : {};
     log = Array.isArray(s.log) ? s.log : [];
     loggedId = s.loggedId || null;
+    logEdit = s.logEdit && s.logEdit.id ? s.logEdit : null;
     planDate = typeof s.planDate === "string" ? s.planDate : "";
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
     prices = s.prices && typeof s.prices === "object" ? Object.assign({}, s.prices) : {};
@@ -1872,7 +1902,7 @@
   });
   setInterval(histTick, 60e3);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) histTick(); });
-  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderMeds(); renderReport(); renderFavs(); renderHist(); showSync(); showFolder(); renderShop(); }
-  fillForm(); renderAll(); route(); showStatus(); histTick();
+  function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderMeds(); renderReport(); renderFavs(); renderHist(); showEditBar(); showSync(); showFolder(); renderShop(); }
+  fillForm(); renderAll(); route(); showStatus(); histTick(); showEditBar();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }
