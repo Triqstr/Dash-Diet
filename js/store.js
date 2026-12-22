@@ -47,8 +47,13 @@
     Object.keys(gone).forEach(k => { if (gone[k] < cut) delete gone[k]; });
     Object.keys(LISTS).forEach(k => {
       if (!Array.isArray(a[k]) && !Array.isArray(b[k])) return;
+      // each item comes from the copy that changed it last (_t); with no stamps, the newer copy wins
       const m = new Map();
-      (Array.isArray(older[k]) ? older[k] : []).concat(Array.isArray(newer[k]) ? newer[k] : []).forEach(x => { if (x) m.set(LISTS[k](x), x); });
+      (Array.isArray(older[k]) ? older[k] : []).concat(Array.isArray(newer[k]) ? newer[k] : []).forEach(x => {
+        if (!x) return;
+        const id = LISTS[k](x), had = m.get(id);
+        if (!had || (x._t || 0) >= (had._t || 0)) m.set(id, x);
+      });
       out[k] = JSON.parse(JSON.stringify([...m.entries()].filter(([id]) => !gone[id]).map(e => e[1])));
     });
     out.gone = gone;
@@ -56,6 +61,22 @@
     return out;
   }
 
+  // stamp each list item that is new or changed, so a merge keeps the latest edit of each item
+  const bare = x => { const c = Object.assign({}, x); delete c._t; return JSON.stringify(c); };
+  function stampItems(old, patch) {
+    const now = Date.now(), out = Object.assign({}, patch);
+    Object.keys(LISTS).forEach(k => {
+      if (!Array.isArray(patch[k])) return;
+      const was = new Map((Array.isArray(old[k]) ? old[k] : []).filter(Boolean).map(x => [LISTS[k](x), x]));
+      out[k] = patch[k].map(x => {
+        if (!x || typeof x !== "object") return x;
+        const o = was.get(LISTS[k](x));
+        if (o && bare(o) === bare(x)) return o._t && x._t !== o._t ? Object.assign({}, x, { _t: o._t }) : x;
+        return Object.assign({}, x, { _t: now });
+      });
+    });
+    return out;
+  }
   function emit(why) { listeners.forEach(fn => { try { fn(state, why); } catch (e) { console.error(e); } }); }
 
   async function connect() {
@@ -102,6 +123,7 @@
     status: () => status,
     pending: () => pending,
     set(patch) {
+      patch = stampItems(state, patch);
       const gone = noteGone(state, patch);
       const now = Date.now(), stamps = Object.assign({}, state.stamps || {});
       Object.keys(patch).forEach(k => { stamps[k] = now; });
