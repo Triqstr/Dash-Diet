@@ -205,6 +205,7 @@
   // which day the meal on Build a meal is for: "" = today, else YYYY-MM-DD (a past day falls back to today)
   let capHit = null; // the food whose + just hit its per-meal limit
   let planDate = typeof st.planDate === "string" ? st.planDate : "";
+  let planDateAt = +st.planDateAt || 0; // when another day was picked: it goes back to today an hour later
   function planKey() { const t = dayKey(new Date()); return planDate && planDate > t ? planDate : t; }
   function dayName(k) {
     const t = dayKey(new Date());
@@ -217,10 +218,17 @@
     inp.hidden = sel.value !== "pick"; inp.min = t; inp.value = k;
   }
   function setPlanDay(k) {
-    const t = dayKey(new Date()); planDate = k && k > t ? k : "";
+    const t = dayKey(new Date()); planDate = k && k > t ? k : ""; planDateAt = planDate ? Date.now() : 0;
     loggedId = null; $("#ateMsg").textContent = "";
-    Store.set({ planDate, loggedId }); showPlanDay(); renderMeal();
+    Store.set({ planDate, planDateAt, loggedId }); showPlanDay(); renderMeal();
   }
+  function planDayTick() {
+    if (!planDate) return;
+    if (!planDateAt) { planDateAt = Date.now(); Store.set({ planDateAt }); return; } // picked before this version: start the hour now
+    if (Date.now() - planDateAt >= 3600e3) { setPlanDay(""); $("#ateMsg").textContent = "Planning for today again (the other day was picked over an hour ago)."; }
+  }
+  setInterval(planDayTick, 60e3);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) planDayTick(); });
   $("#planDay").addEventListener("change", e => {
     const v = e.target.value, t = dayKey(new Date());
     if (v === "pick") { $("#planDate").hidden = false; $("#planDate").focus(); if (planKey() === t) setPlanDay(shift(t, 2)); return; }
@@ -1808,7 +1816,7 @@
     log = Array.isArray(s.log) ? s.log : [];
     loggedId = s.loggedId || null;
     logEdit = s.logEdit && s.logEdit.id ? s.logEdit : null;
-    planDate = typeof s.planDate === "string" ? s.planDate : "";
+    planDate = typeof s.planDate === "string" ? s.planDate : ""; planDateAt = +s.planDateAt || 0;
     shop = Array.isArray(s.shop) ? s.shop.filter(x => x && x.id && x.name) : [];
     prices = s.prices && typeof s.prices === "object" ? Object.assign({}, s.prices) : {};
     aisles = s.aisles && typeof s.aisles === "object" ? Object.assign({}, s.aisles) : {};
@@ -1904,6 +1912,6 @@
   setInterval(histTick, 60e3);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) histTick(); });
   function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderMeds(); renderReport(); renderFavs(); renderHist(); showEditBar(); showSync(); showFolder(); renderShop(); }
-  fillForm(); renderAll(); route(); showStatus(); histTick(); showEditBar();
+  fillForm(); renderAll(); route(); showStatus(); histTick(); showEditBar(); planDayTick();
   if (loggedId && log.some(m => m.id === loggedId)) $("#ateMsg").textContent = "This meal is already in your log.";
 }
