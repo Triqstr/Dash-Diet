@@ -35,6 +35,7 @@
     <a href="#facts" data-v="facts">Food facts</a>
     <a href="#shop" data-v="shop">Shopping list</a>
     <a href="#recipes" data-v="recipes">Recipe ideas</a>
+    <a href="#settings" data-v="settings">Settings</a>
     <a href="#help" data-v="help">Help</a>
     <a href="#features" data-v="features">Features</a>
   </nav>
@@ -199,30 +200,6 @@
         <p class="hint noprint" id="repMsg" role="status"></p>
         <div id="report" class="report"></div>
       </div>
-      <div class="card" id="backupCard">
-        <h3>Sync and back up</h3>
-        <div class="syncbox" id="folderBox">
-          <h4>Sync with a folder (Syncthing) <span class="tag pref">recommended</span></h4>
-          <p id="fsInfo">Pick a folder that Syncthing (or Nextcloud, Dropbox and so on) keeps in step between your devices. The app saves one file there, <code>my-diet-helper-sync.json</code>, and merges it with each device's copy. Nothing goes to Google.</p>
-          <div class="row" id="fsBtns"><button class="solid" type="button" id="fsChoose">Choose sync folder</button><button class="ghost" type="button" id="fsNow" hidden>Sync now</button><button class="ghost" type="button" id="fsOff" hidden>Stop folder sync on this device</button></div>
-          <p class="hint" id="fsMsg" role="status"></p>
-        </div>
-        <div class="syncbox">
-          <h4>Or sync through Google Drive</h4>
-          <p id="syncInfo"></p>
-          <div class="row" id="syncBtns"><button class="solid" type="button" id="syncGo">Sign in to Google and sync</button><button class="ghost" type="button" id="syncOff" hidden>Turn off sync on this device</button></div>
-          <p class="hint" id="syncMsg" role="status"></p>
-        </div>
-        <h4>Back up to a file</h4>
-        <p>A backup is one small file with everything you've entered: your plan, log, snacks, foods you added, weigh-ins, blood sugar, medicines and daily checks. Save one every week or two. If you get a new computer, or your browser is cleared, open the app and restore the file to get it all back.</p>
-        <div class="row"><button class="solid" type="button" id="bkSave">Save a backup file</button><button class="ghost" type="button" id="bkCopy">Copy backup as text</button></div>
-        <p class="hint" id="bkMsg" role="status"></p>
-        <h4>Restore from a backup</h4>
-        <p class="hint">"Merge" keeps everything from both: use it to bring your phone's entries into your PC copy, or the other way. "Replace" swaps what's here for the backup.</p>
-        <label class="ghost filebtn">Choose a backup file<input type="file" id="bkFile" accept=".json,application/json"></label>
-        <details><summary>Or paste backup text</summary><textarea id="bkText" rows="4" placeholder="Paste the backup text here"></textarea><button class="ghost" type="button" id="bkRead">Check this backup</button></details>
-        <div id="bkPreview" hidden><p id="bkInfo"></p><div class="row"><button class="solid" type="button" id="bkMerge">Merge it with my data</button><button class="ghost" type="button" id="bkGo">Replace my data with this backup</button><button class="ghost" type="button" id="bkCancel">Cancel</button></div></div>
-      </div>
     </div>
   </section>
 
@@ -368,6 +345,36 @@
       <div class="wchart patchart"><svg id="patChart" role="img" aria-label="Weight, swelling, sodium and missed doses by day"></svg><div class="wtip pattip" id="patTip" hidden></div></div>
       <p class="hint">Sodium bars in red are over your daily limit. A gap means nothing was saved that day. Missed doses count medicines you take on a schedule, from the day you added them.</p>
       <details><summary>Show as a table</summary><div class="scroll"><table><thead><tr><th>Day</th><th class="n">Weight, lb</th><th>Swelling</th><th class="n">Sodium, mg</th><th class="n">Missed doses</th></tr></thead><tbody id="patTable"></tbody></table></div></details>
+    </div>
+  </section>
+  <section class="view" id="v-settings" hidden>
+    <div class="band-head"><h2>Settings</h2>
+      <p>Sync between your devices, and back up or restore your data. Your diet limits and health conditions are on <a href="#plan">My plan</a>.</p></div>
+    <div class="settings">
+      <div class="card" id="backupCard">
+        <h3>Sync and back up</h3>
+        <div class="syncbox" id="folderBox">
+          <h4>Sync with a folder (Syncthing) <span class="tag pref">recommended</span></h4>
+          <p id="fsInfo">Pick a folder that Syncthing (or Nextcloud, Dropbox and so on) keeps in step between your devices. The app saves one file there, <code>my-diet-helper-sync.json</code>, and merges it with each device's copy. Nothing goes to Google.</p>
+          <div class="row" id="fsBtns"><button class="solid" type="button" id="fsChoose">Choose sync folder</button><button class="ghost" type="button" id="fsNow" hidden>Sync now</button><button class="ghost" type="button" id="fsOff" hidden>Stop folder sync on this device</button></div>
+          <p class="hint" id="fsMsg" role="status"></p>
+        </div>
+        <div class="syncbox">
+          <h4>Or sync through Google Drive</h4>
+          <p id="syncInfo"></p>
+          <div class="row" id="syncBtns"><button class="solid" type="button" id="syncGo">Sign in to Google and sync</button><button class="ghost" type="button" id="syncOff" hidden>Turn off sync on this device</button></div>
+          <p class="hint" id="syncMsg" role="status"></p>
+        </div>
+        <h4>Back up to a file</h4>
+        <p>A backup is one small file with everything you've entered: your plan, log, snacks, foods you added, weigh-ins, blood sugar, medicines and daily checks. Save one every week or two. If you get a new computer, or your browser is cleared, open the app and restore the file to get it all back.</p>
+        <div class="row"><button class="solid" type="button" id="bkSave">Save a backup file</button><button class="ghost" type="button" id="bkCopy">Copy backup as text</button></div>
+        <p class="hint" id="bkMsg" role="status"></p>
+        <h4>Restore from a backup</h4>
+        <p class="hint">"Merge" keeps everything from both: use it to bring your phone's entries into your PC copy, or the other way. "Replace" swaps what's here for the backup.</p>
+        <label class="ghost filebtn">Choose a backup file<input type="file" id="bkFile" accept=".json,application/json"></label>
+        <details><summary>Or paste backup text</summary><textarea id="bkText" rows="4" placeholder="Paste the backup text here"></textarea><button class="ghost" type="button" id="bkRead">Check this backup</button></details>
+        <div id="bkPreview" hidden><p id="bkInfo"></p><div class="row"><button class="solid" type="button" id="bkMerge">Merge it with my data</button><button class="ghost" type="button" id="bkGo">Replace my data with this backup</button><button class="ghost" type="button" id="bkCancel">Cancel</button></div></div>
+      </div>
     </div>
   </section>
   <section class="view" id="v-have" hidden>
@@ -520,6 +527,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.81 <small>Dec 22, 2026</small></h3><ul><li>New <b>Settings</b> tab: sync (Syncthing folder or Google Drive) and backup moved there from Progress. Choose or change your sync folder there.</li></ul>
       <h3>v0.80 <small>Dec 22, 2026</small></h3><ul><li>Folder sync (Syncthing) is more reliable: after a restart, the app asks for the folder again on your first tap instead of quietly waiting, and a change made just before you switch apps is written right away. If the sync folder is moved or deleted, the button now says so within 20 seconds instead of still saying "Synced".</li><li>When the same item was changed on both devices, the newest change now wins, instead of whichever device synced last.</li><li>Progress → Sync and back up now says when changes from your other device last arrived, so you can tell if Syncthing is copying the file. Help has Syncthing settings to check.</li></ul>
       <h3>v0.79 <small>Dec 22, 2026</small></h3><ul><li><b>Change a meal you already logged</b>: on My log, press <b>Change</b> on the meal. It opens in Build a meal, where you can swap a food, add or remove foods, or change amounts. Press <b>Save changes to my log</b> and that day's totals update. The meal keeps its date and time.</li></ul>
       <h3>v0.78 <small>Dec 19, 2026</small></h3><ul><li><b>Favorite meals</b> and <b>Meal history</b> now always show at the top of Build a meal, with a note on how to fill them, even before you have any.</li></ul>
@@ -712,20 +720,20 @@
       <details><summary>Sync your PC and phone with Syncthing (recommended)</summary>
         <ol>
           <li>Set up a Syncthing folder that's shared between your PC and your phone (on Android, the Syncthing app, for example "Syncthing-Fork"). A folder just for this app is best, like <code>Documents/MyDietHelper</code>.</li>
-          <li>On the PC, open the app in <b>Chrome</b> or <b>Edge</b>, go to <b>Progress → Sync and back up</b>, tap <b>Choose sync folder</b> and pick that folder. Allow the app to edit files there. It writes <code>my-diet-helper-sync.json</code>.</li>
+          <li>On the PC, open the app in <b>Chrome</b> or <b>Edge</b>, go to <b>Settings</b>, tap <b>Choose sync folder</b> and pick that folder. Allow the app to edit files there. It writes <code>my-diet-helper-sync.json</code>.</li>
           <li>Wait for Syncthing to copy the file to the phone. Then on the phone, open the app in <b>Chrome</b> and do the same with the phone's copy of the folder. If your phone only lets you pick a file, pick <code>my-diet-helper-sync.json</code>.</li>
           <li>From then on, each device merges the file whenever you change something, open the app, or Syncthing brings a change. The 📁 button at the top shows when the app last read and wrote the file; tap it to sync right away.</li>
-          <li>"Synced" means the app and the file agree on <i>this</i> device. Whether the file reached your other device is up to Syncthing. Under Progress → Sync and back up, the app now says when changes from your other device last arrived. If that time is old, Syncthing isn't copying the file.</li>
+          <li>"Synced" means the app and the file agree on <i>this</i> device. Whether the file reached your other device is up to Syncthing. On the Settings tab, the app now says when changes from your other device last arrived. If that time is old, Syncthing isn't copying the file.</li>
           <li><b>If changes don't show up on the other device</b>, check Syncthing on both: both devices list the folder as <b>Up to Date</b> and see each other as <b>Connected</b>. On the phone, open the folder's settings and turn on <b>Watch for changes</b>, and set <b>Rescan interval</b> to 60 seconds. In the Syncthing app's settings, check the run conditions (it may sync only on Wi-Fi or only while charging), and turn off battery optimization for Syncthing in Android settings so it keeps running.</li>
           <li>After a restart, the browser may need your OK again to use the folder. The app now asks the first time you tap anywhere. Choose <b>Allow on every visit</b> if it's offered, so it stops asking.</li>
           <li>If both devices change at the same moment, Syncthing keeps a "sync-conflict" copy; the app merges it in and tidies it up. Nothing you entered is lost.</li>
-          <li><b>Brave:</b> Brave turns folder access off by default, so <b>Choose sync folder</b> won't appear. To turn it on, type <code>brave://flags</code> in the address bar, search for <b>File System Access API</b>, set it to <b>Enabled</b> and press <b>Relaunch</b>. Then come back to Progress → Sync and back up.</li>
+          <li><b>Brave:</b> Brave turns folder access off by default, so <b>Choose sync folder</b> won't appear. To turn it on, type <code>brave://flags</code> in the address bar, search for <b>File System Access API</b>, set it to <b>Enabled</b> and press <b>Relaunch</b>. Then come back to Settings.</li>
           <li>Firefox can't open folders for web pages. There, use <b>Save a backup file</b> into your Syncthing folder and <b>Merge</b> it on the other device.</li>
         </ol></details>
       <details><summary>Sync your PC and phone with Google Drive</summary>
         <ol>
           <li>Use the web version (triqstr.github.io/Dash-Diet) on both devices. The downloaded file can't sign in to Google.</li>
-          <li>Go to <b>Progress</b> and tap <b>Sign in to Google and sync</b>. Allow access. Do this once on each device with the same Google account.</li>
+          <li>Go to <b>Settings</b> and tap <b>Sign in to Google and sync</b>. Allow access. Do this once on each device with the same Google account.</li>
           <li>Changes upload by themselves a few seconds later. If the other device doesn't show your latest entries, tap <b>Sync now</b> there.</li>
           <li>The box at the top right shows sync at a glance: <b>⟳ Synced</b> means you're up to date; <b>Tap to sync</b> (orange) means changes haven't gone to Drive yet, or the other device may have new ones. Google's sign-in lasts about an hour, so after that the app needs one tap to send or fetch changes. Tap it on the device where you made the change, then on the other device; <b>Sign in with Google to save and sync</b> opens Google sign-in right away. Your data goes to a private app folder in your own Google Drive; nobody else can see it.</li>
           <li>If it says <b>Offline copy: not synced</b>, you're in the downloaded file, which keeps data on that computer only. Tap it to open the web version, and enter your data there instead.</li>
@@ -734,7 +742,7 @@
         </ol></details>
       <details><summary>Back up, restore and merge</summary>
         <ul>
-          <li><b>Save a backup file</b> (Progress tab) saves everything you've entered into one file. Keep it in Google Drive, email or a USB stick.</li>
+          <li><b>Save a backup file</b> (Settings tab) saves everything you've entered into one file. Keep it in Google Drive, email or a USB stick.</li>
           <li><b>Merge</b> adds the entries from a backup to what you have, without removing anything. Use it to combine the PC and phone copies by hand.</li>
           <li><b>Replace</b> swaps everything for the backup. It asks you to tap twice.</li>
           <li>Moving from the downloaded file to the web version: save a backup in the file version, then <b>Merge</b> it in the web version.</li>

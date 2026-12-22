@@ -54,7 +54,9 @@ health conditions. The starting numbers are only examples.
 - **My log:** save what you ate and see daily and weekly totals, snacks, drinks,
   water goal and alcohol.
 - **Progress:** weight tracker with a chart, blood sugar readings (with diabetes),
-  a printable report for your doctor, and backup, restore and merge.
+  and a printable report for your doctor.
+- **Settings:** sync between your devices (Syncthing folder or Google Drive), and
+  backup, restore and merge.
 - **Grocery list:** tick what you have, search with forgiving spelling, and add your
   own foods from the nutrition label.
 - **Shopping list:** amounts, prices, aisles and notes for each item. The total of
@@ -72,7 +74,7 @@ Diabetes Kidney-Friendly Grocery List is stricter, plus common lymphedema guidan
 1. In [Syncthing](https://syncthing.net/), share a folder between your PC and phone
    (on Android, a Syncthing app such as Syncthing-Fork), for example `Documents/MyDietHelper`.
 2. On the PC, open the app in **Chrome**, **Edge** or **Brave**, go to
-   **Progress → Sync and back up**, tap **Choose sync folder**, pick that folder and allow editing.
+   **Settings**, tap **Choose sync folder**, pick that folder and allow editing.
    The app writes `my-diet-helper-sync.json` there.
 3. Once Syncthing has copied it to the phone, open the app in **Chrome** on the phone and
    do the same (if it only lets you pick a file, pick `my-diet-helper-sync.json`).
@@ -85,7 +87,7 @@ search for **File System Access API**, set it to **Enabled** and press **Relaunc
 **Firefox** can't open folders for web pages. Use **Save a backup file** into your
 Syncthing folder and **Merge** it on the other device, or use Chrome.
 
-Prefer Google? **Progress → Sync and back up → Or sync through Google Drive** works too.
+Prefer Google? **Settings → Or sync through Google Drive** works too.
 
 ## Support
 
