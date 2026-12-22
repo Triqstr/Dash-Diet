@@ -195,6 +195,36 @@
     $("#favMsg").innerHTML = esc(fav.name) + ' logged for today. <a href="#log">See today\'s totals</a>';
   });
 
+  // every daily limit (carbs included) and weekly limit (sweets, nuts) for a day, with some items added
+  function limitChecks(day, items) {
+    const t = C.sumItems(items), carbOn = profile.diabetes || profile.carbLimit;
+    const d = C.dayChecks(profile, t).filter(c => !c.goal && !c.nolimit).map(c => ({ key: c.label, text: c.label.toLowerCase(), over: c.over }));
+    if (carbOn) d.push({ key: "Carbs", text: "carbs", over: t.carb > profile.carbCap * profile.meals + 1e-6 });
+    return d;
+  }
+  function weekOf(day) { const mon = shift(day, -((fromKey(day).getDay() + 6) % 7)); return [mon, shift(mon, 6)]; }
+  function overCheck(day, add, skip) {
+    const keep = m => !(skip && skip.includes(m.id));
+    const dayItems = log.filter(m => m.date === day && keep(m)).flatMap(m => m.items);
+    const [mon, sun] = weekOf(day), wkItems = log.filter(m => m.date >= mon && m.date <= sun && keep(m)).flatMap(m => m.items);
+    const was = limitChecks(day, dayItems).filter(c => c.over).map(c => c.key), now = limitChecks(day, dayItems.concat(add)).filter(c => c.over);
+    const wWas = C.weekChecks(profile, C.sumItems(wkItems)).filter(c => c.over).map(c => c.label), wNow = C.weekChecks(profile, C.sumItems(wkItems.concat(add))).filter(c => c.over);
+    return {
+      dayBefore: now.filter(c => was.includes(c.key)).map(c => c.text), dayNew: now.filter(c => !was.includes(c.key)).map(c => c.text),
+      weekBefore: wNow.filter(c => wWas.includes(c.label)).map(c => c.label.toLowerCase()), weekNew: wNow.filter(c => !wWas.includes(c.label)).map(c => c.label.toLowerCase()),
+    };
+  }
+  // one short warning for a snack or drink just logged (or about to be)
+  function addWarn(day, add, verb) {
+    const o = overCheck(day, add), dn = dayName(day), out = [];
+    if (o.dayNew.length) out.push(verb + " over your daily limit for " + andList(o.dayNew) + " for " + dn + ".");
+    if (o.weekNew.length) out.push(verb + " over this week's limit for " + andList(o.weekNew) + ".");
+    const stillDay = o.dayBefore, stillWk = o.weekBefore;
+    if (stillDay.length) out.push("You were already over for " + andList(stillDay) + " " + (dn === "today" ? "today" : "that day") + ".");
+    if (stillWk.length) out.push("You were already over this week's limit for " + andList(stillWk) + ".");
+    return out;
+  }
+  const warnHtml = a => a.map(n => '<span class="note warn" style="display:block;margin-top:6px">' + esc(n) + "</span>").join("");
   const andList = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
   function missingFor(f) {
     const m = [];
@@ -274,12 +304,12 @@
     const day = planKey(), dname = dayName(day);
     const soFar = log.filter(m => m.date === day && m.id !== loggedId && !(logEdit && m.id === logEdit.id)).flatMap(m => m.items);
     const dayWarn = [];
-    if (meal.length && soFar.length) {
-      const before = C.dayChecks(profile, C.sumItems(soFar)).filter(c => c.over).map(c => c.label.toLowerCase());
-      const over = C.dayChecks(profile, C.sumItems(soFar.concat(res.rows.filter(r => r.d).map(C.logItem)))).filter(c => c.over).map(c => c.label.toLowerCase());
-      const fresh = over.filter(x => !before.includes(x));
-      if (before.length) dayWarn.push("What's already logged for " + dname + " is over your daily limit for " + andList(before) + ", before this meal." + (day === dayKey(new Date()) ? " Planning a meal for tomorrow? Change \"Planning this meal for\" above." : ""));
-      if (fresh.length) dayWarn.push("With what's already logged for " + dname + ", this meal puts you over your daily limit for " + andList(fresh) + ".");
+    if (meal.length) {
+      const o = overCheck(day, res.rows.filter(r => r.d).map(C.logItem), [loggedId, logEdit && logEdit.id].filter(Boolean));
+      if (o.dayBefore.length) dayWarn.push("What's already logged for " + dname + " is over your daily limit for " + andList(o.dayBefore) + ", before this meal." + (day === dayKey(new Date()) ? " Planning a meal for tomorrow? Change \"Planning this meal for\" above." : ""));
+      if (o.dayNew.length) dayWarn.push((soFar.length ? "With what's already logged for " + dname + ", this meal" : "This meal") + " puts you over your daily limit for " + andList(o.dayNew) + ".");
+      if (o.weekBefore.length) dayWarn.push("You're already over this week's limit for " + andList(o.weekBefore) + ".");
+      if (o.weekNew.length) dayWarn.push("This meal puts you over this week's limit for " + andList(o.weekNew) + ".");
     }
     if (Store.pending()) { $("#mealWarn").innerHTML = '<p class="note warn">Loading your saved settings…</p>'; }
     else {
@@ -422,6 +452,7 @@
     if (!sn) { $("#snackPreview").textContent = "Fill in the label facts below and save, then log it."; return; }
     const raw = $("#snackAmt").value.trim(), amt = raw ? parseAmt(raw) : sn.qty;
     $("#snackPreview").textContent = amt > 0 ? (raw ? "" : "One label serving (" + C.frac(sn.qty) + " " + sn.unit + "): ") + snackText(sn, amt / sn.qty) : "Type how much, like 1/2 or 8.";
+    if (amt > 0) { const it = { group: sn.sweet ? "sweet" : "snack", serv: amt / sn.qty }; SNACK_KEYS.forEach(k => { it[k] = sn[k] * amt / sn.qty; }); const w = addWarn(logDay, [it], "Logging this would put you").filter(x => !/already/.test(x)); if (w.length) $("#snackPreview").innerHTML = esc($("#snackPreview").textContent) + warnHtml(w); }
   }
   function fillSnackForm() {
     const f = $("#snackForm"), sn = snacks.find(x => x.id === snackSel);
@@ -467,9 +498,11 @@
     const serv = amt / sn.qty, now = new Date();
     const item = { id: sn.id, name: sn.name, group: sn.sweet ? "sweet" : "snack", big: C.frac(Math.round(amt * 100) / 100) + " " + sn.unit, serv, amount: amt, unit: sn.unit };
     SNACK_KEYS.forEach(k => { item[k] = sn[k] * serv; });
+    const warn = addWarn(logDay, [item], "This snack put you");
     log = log.concat({ id: "s" + now.getTime().toString(36), date: logDay, time: pad(now.getHours()) + ":" + pad(now.getMinutes()), snack: true, items: [item] });
     saveLog();
     $("#snackMsg").textContent = item.big + " " + sn.name.toLowerCase() + " logged" + (logDay === dayKey(now) ? " for today." : " for " + fromKey(logDay).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) + ".");
+    $("#snackMsg").innerHTML = esc($("#snackMsg").textContent) + warnHtml(warn);
     $("#snackAmt").value = ""; snackPreview();
     renderLog(); renderMeal();
   });
@@ -482,10 +515,11 @@
     const type = $("#drinkType").value, now = new Date(), alc = type === "Alcohol" ? amt : 0;
     const cups = alc ? 0 : u === "oz" ? amt / 8 : u === "ml" ? amt / 240 : amt;
     const big = C.frac(Math.round(amt * 100) / 100) + " " + (alc ? (amt > 1 ? "drinks" : "drink") : u === "cup" ? (amt > 1 ? "cups" : "cup") : u === "ml" ? "mL" : "oz");
-    log = log.concat({ id: "d" + now.getTime().toString(36), date: logDay, time: pad(now.getHours()) + ":" + pad(now.getMinutes()), drink: true,
-      items: [{ id: "drink", name: type, group: "fluid", big, serv: 0, amount: cups, unit: "cup", kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0, fat: 0, sat: 0, fl: cups, alc }] });
+    const ditem = { id: "drink", name: type, group: "fluid", big, serv: 0, amount: cups, unit: "cup", kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0, fat: 0, sat: 0, fl: cups, alc };
+    const dwarn = addWarn(logDay, [ditem], "This drink put you");
+    log = log.concat({ id: "d" + now.getTime().toString(36), date: logDay, time: pad(now.getHours()) + ":" + pad(now.getMinutes()), drink: true, items: [ditem] });
     saveLog(); $("#drinkAmt").value = "";
-    $("#drinkMsg").textContent = big + " " + type.toLowerCase() + " logged" + (logDay === dayKey(now) ? " for today." : " for " + fromKey(logDay).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) + ".");
+    $("#drinkMsg").innerHTML = esc(big + " " + type.toLowerCase() + " logged" + (logDay === dayKey(now) ? " for today." : " for " + fromKey(logDay).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) + ".")) + warnHtml(dwarn.filter(w => !/already/.test(w)));
     renderLog(); renderMeal();
   });
 
