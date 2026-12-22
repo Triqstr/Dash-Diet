@@ -1008,7 +1008,7 @@
     const S = window.Sync;
     // always-visible sync status in the header, so you can tell if this copy syncs
     const pill = $("#syncPill"), F = window.FolderSync;
-    if (F && F.isOn()) { const st = F.status(), ok = /^Synced|^Folder sync is on/.test(st); pill.innerHTML = '<button type="button" id="pillFolder"' + (ok ? "" : ' class="warnpill"') + ' title="' + esc(st) + '">📁 ' + esc(ok ? st.replace(/ with your folder/, "").replace(/\.$/, "") : "Tap to sync folder") + "</button>"; }
+    if (F && F.isOn()) { const st = F.status(), ok = /^Synced|^Folder sync is on/.test(st); pill.innerHTML = '<button type="button" id="pillFolder"' + (ok ? "" : ' class="warnpill"') + ' title="' + esc(st) + '">📁 ' + esc(ok ? st.replace(/ with your folder/, "").replace(/\.$/, "") : /gone/.test(st) ? "Sync folder missing: choose it again" : "Tap to sync folder") + "</button>"; }
     else if ((!S || !S.canUse() || !S.isOn()) && F && F.canUse()) pill.innerHTML = '<a href="#progress" id="pillSetup" title="Sync with a Syncthing folder or Google Drive">Not synced: set up sync</a>';
     else if (!S || !S.canUse()) pill.innerHTML = '<a href="' + (S ? S.online : "#") + '" target="_blank" rel="noopener" title="This copy keeps data on this computer only">Offline copy: not synced. Open online copy</a>';
     else if (!S.isOn()) pill.innerHTML = '<button type="button" id="pillSignIn" title="Saves to a private folder in your own Google Drive">Sign in with Google to save and sync</button>';
@@ -1043,7 +1043,9 @@
     $("#fsBtns").hidden = false;
     $("#fsChoose").textContent = F.isOn() ? "Choose a different folder" : "Choose sync folder";
     $("#fsNow").hidden = $("#fsOff").hidden = !F.isOn();
-    $("#fsMsg").textContent = (F.isOn() ? "Syncing with " + (F.kind() === "dir" ? "folder" : "file") + " \u201c" + F.where() + "\u201d. " : "") + F.status();
+    const lo = F.lastOther ? F.lastOther() : 0;
+    $("#fsMsg").textContent = (F.isOn() ? "Syncing with " + (F.kind() === "dir" ? "folder" : "file") + " \u201c" + F.where() + "\u201d. " : "") + F.status() +
+      (F.isOn() ? " " + (lo ? "Last changes from your other device arrived " + new Date(lo).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + "." : "No changes from another device have arrived yet.") : "");
     showSync();
   }
   $("#fsChoose").addEventListener("click", () => window.FolderSync && window.FolderSync.choose());
