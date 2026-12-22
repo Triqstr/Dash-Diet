@@ -12,8 +12,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2e7d32">
-<meta name="app-version" content="0.81">
-<link rel="stylesheet" href="css/app.css?v=0.81">
+<meta name="app-version" content="0.82">
+<link rel="stylesheet" href="css/app.css?v=0.82">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -527,6 +527,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.82 <small>Dec 22, 2026</small></h3><ul><li>Build a meal: if you pick another day under <b>Planning this meal for</b>, it goes back to <b>Today</b> by itself an hour later.</li></ul>
       <h3>v0.81 <small>Dec 22, 2026</small></h3><ul><li>New <b>Settings</b> tab: sync (Syncthing folder or Google Drive) and backup moved there from Progress. Choose or change your sync folder there.</li></ul>
       <h3>v0.80 <small>Dec 22, 2026</small></h3><ul><li>Folder sync (Syncthing) is more reliable: after a restart, the app asks for the folder again on your first tap instead of quietly waiting, and a change made just before you switch apps is written right away. If the sync folder is moved or deleted, the button now says so within 20 seconds instead of still saying "Synced".</li><li>When the same item was changed on both devices, the newest change now wins, instead of whichever device synced last.</li><li>Progress → Sync and back up now says when changes from your other device last arrived, so you can tell if Syncthing is copying the file. Help has Syncthing settings to check.</li></ul>
       <h3>v0.79 <small>Dec 22, 2026</small></h3><ul><li><b>Change a meal you already logged</b>: on My log, press <b>Change</b> on the meal. It opens in Build a meal, where you can swap a food, add or remove foods, or change amounts. Press <b>Save changes to my log</b> and that day's totals update. The meal keeps its date and time.</li></ul>
@@ -631,7 +632,7 @@
           <li>Tap <b>Nutrients</b> under a food to see what it adds and how much of the meal's limit it uses. This shows what's causing a warning.</li>
           <li>To fix a meal you already logged, like swapping one food for another, open <b>My log</b> and press <b>Change</b> on that meal. It opens in Build a meal. Make your changes, then press <b>Save changes to my log</b>.</li>
           <li>When you've eaten, press <b>I ate this</b> to save the meal to your log. If you log it later, open <b>My log</b> and tap the meal's time or date to change when you ate it.</li>
-          <li><b>Planning for another day:</b> set <b>Planning this meal for</b> to Tomorrow (or pick a date). The daily limits then count only what's logged for that day, so today's meals don't block tomorrow's breakfast. <b>I ate this</b> saves the meal to that day.</li>
+          <li><b>Planning for another day:</b> set <b>Planning this meal for</b> to Tomorrow (or pick a date). The daily limits then count only what's logged for that day, so today's meals don't block tomorrow's breakfast. <b>I ate this</b> saves the meal to that day. An hour after you pick another day, it goes back to Today by itself.</li>
           <li>Warnings come in two kinds. <b>This meal</b> compares the meal with your share for one meal (your daily limit split across your meals). <b>For the day</b> adds what's already logged for that day. If only a day warning shows, the meal itself is within its share.</li>
           <li><b>Only my groceries</b> shows just the foods you ticked on the Grocery list.</li>
         </ul></details>
@@ -774,11 +775,11 @@
   <p class="ver">Version <span id="appVer"></span> <button type="button" class="linkbtn" id="checkVer">Check for update</button><span id="verMsg" role="status"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.81"></script>
-<script src="js/calc.js?v=0.81"></script>
-<script src="js/store.js?v=0.81"></script>
-<script src="js/sync.js?v=0.81"></script>
-<script src="js/foldersync.js?v=0.81"></script>
-<script src="js/app.js?v=0.81"></script>
+<script src="js/foods.js?v=0.82"></script>
+<script src="js/calc.js?v=0.82"></script>
+<script src="js/store.js?v=0.82"></script>
+<script src="js/sync.js?v=0.82"></script>
+<script src="js/foldersync.js?v=0.82"></script>
+<script src="js/app.js?v=0.82"></script>
 </body>
 </html>
