@@ -7,7 +7,7 @@ async function dev(b) {
   await ctx.route('https://accounts.google.com/**', r=>r.abort()); await ctx.route('https://fonts.googleapis.com/**', r=>r.abort());
   await ctx.addInitScript(() => { window.showDirectoryPicker = async () => { const root = await navigator.storage.getDirectory(); return root.getDirectoryHandle('Sync', { create: true }); }; });
   const p = await ctx.newPage(); p.on('pageerror',e=>console.log('ERR',e.message)); p.on('console', m => { if (m.type()==='error') console.log('CONSOLE', m.text()); });
-  await p.goto('https://triqstr.github.io/Dash-Diet/#progress'); await p.waitForTimeout(400);
+  await p.goto('https://triqstr.github.io/Dash-Diet/#settings'); await p.waitForTimeout(400);
   await p.evaluate(()=>{const w=document.querySelector('#welcomeSkip'); if(w&&w.offsetParent) w.click();});
   return p;
 }
@@ -17,12 +17,12 @@ const writeSync = (p, t, name='my-diet-helper-sync.json') => p.evaluate(async ([
   const A = await dev(b), B = await dev(b);
   console.log('pill before', await A.$eval('#syncPill', e=>e.innerText));
   await A.goto('https://triqstr.github.io/Dash-Diet/#shop'); await A.fill('#shopAdd [name=item]','Item from PC'); await A.click('#shopAdd button');
-  await A.goto('https://triqstr.github.io/Dash-Diet/#progress'); await A.click('#fsChoose'); await A.waitForTimeout(800);
+  await A.goto('https://triqstr.github.io/Dash-Diet/#settings'); await A.click('#fsChoose'); await A.waitForTimeout(800);
   console.log('A:', await A.$eval('#fsMsg', e=>e.innerText), '| pill', await A.$eval('#syncPill', e=>e.innerText));
   // "Syncthing" copies A's file to B
   await writeSync(B, await readSync(A));
   await B.goto('https://triqstr.github.io/Dash-Diet/#shop'); await B.fill('#shopAdd [name=item]','Item from phone'); await B.click('#shopAdd button');
-  await B.goto('https://triqstr.github.io/Dash-Diet/#progress'); await B.click('#fsChoose'); await B.waitForTimeout(800);
+  await B.goto('https://triqstr.github.io/Dash-Diet/#settings'); await B.click('#fsChoose'); await B.waitForTimeout(800);
   console.log('B shop:', await B.evaluate(() => Store.get().shop.map(x=>x.name)));
   // phone change auto-written after 3 s
   await B.goto('https://triqstr.github.io/Dash-Diet/#shop'); await B.fill('#shopAdd [name=item]','Later phone item'); await B.click('#shopAdd button'); await B.waitForTimeout(3800);

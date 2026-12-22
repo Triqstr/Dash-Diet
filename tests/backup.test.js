@@ -2,7 +2,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 (async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
   const ctx = await b.newContext({ acceptDownloads: true }); const p = await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
   await p.goto(u+'#plan'); await p.check('[name=diabetes]'); await p.goto(u+'#progress'); await p.waitForTimeout(200);
-  await p.fill('#wForm [name=lb]','350'); await p.click('#wForm button'); await p.fill('#bgForm [name=v]','150'); await p.click('#bgForm button');
+  await p.fill('#wForm [name=lb]','350'); await p.click('#wForm button'); await p.fill('#bgForm [name=v]','150'); await p.click('#bgForm button'); await p.goto(u+'#settings'); await p.waitForTimeout(200);
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#bkSave')]); const path = '/tmp/shots/backup.json'; await dl.saveAs(path);
   console.log(dl.suggestedFilename(), await p.textContent('#bkMsg'));
   await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForTimeout(200);
