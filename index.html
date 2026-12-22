@@ -79,6 +79,7 @@
         <div id="chips"></div>
       </div>
       <div class="result" aria-live="polite">
+        <div class="editbar" id="editBar" hidden role="status"><p id="editText"></p><div class="row"><button class="solid" id="editSave" type="button">Save changes to my log</button><button class="ghost" id="editCancel" type="button">Stop changing</button></div></div>
         <div class="res-head"><h2>Eat this much</h2><div class="row"><button class="solid" id="ateIt" type="button">I ate this</button><button class="ghost" id="favSave" type="button">Save as favorite</button><button class="ghost" id="clearMeal" type="button">Clear meal</button></div></div>
         <form id="favForm" class="row" hidden autocomplete="off"><input name="name" maxlength="50" aria-label="Name for this favorite meal" placeholder="Name, like Sunday chicken dinner" style="flex:1 1 220px;width:auto"><button class="solid" type="submit">Save favorite</button><button class="ghost" type="button" id="favCancel">Cancel</button></form>
         <p class="hint" id="ateMsg" role="status"></p>
@@ -519,6 +520,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.79 <small>Dec 22, 2026</small></h3><ul><li><b>Change a meal you already logged</b>: on My log, press <b>Change</b> on the meal. It opens in Build a meal, where you can swap a food, add or remove foods, or change amounts. Press <b>Save changes to my log</b> and that day's totals update. The meal keeps its date and time.</li></ul>
       <h3>v0.78 <small>Dec 19, 2026</small></h3><ul><li><b>Favorite meals</b> and <b>Meal history</b> now always show at the top of Build a meal, with a note on how to fill them, even before you have any.</li></ul>
       <h3>v0.77 <small>Dec 18, 2026</small></h3><ul><li><b>Meal history</b> on Build a meal: a meal that stays on the plate for an hour is saved there. Tap <b>Use again</b> to put it back, or <b>I ate this</b> to log it at the time it was on the plate. Each meal is cleared from the history after 2 days.</li></ul>
       <h3>v0.76 <small>Dec 18, 2026</small></h3><ul><li>Fixed: <b>Save recipe</b> now always saves. A food still typed in the ingredients box is added for you, and a "Saved" note shows above the recipes.</li><li>An ingredient that isn't on the food list can be added right from the recipe: type it, pick what kind of food it is (vegetable, grain and so on), and it's added to your <b>Grocery list</b> with typical numbers for that kind of food. Enter its label facts there later for better portions.</li></ul>
@@ -618,6 +620,7 @@
           <li><b>Show as</b> under a food changes how its amount is shown: cups, tablespoons, teaspoons, fluid ounces, ounces or grams by weight (for a kitchen scale), or cups cut up for whole fruit. The amount itself stays the same, and the app remembers your choice for that food. To switch fresh to canned, remove the food and pick the canned one, since each form has its own salt and potassium.</li>
           <li>Adding a food never shrinks what's already on your plate: the new food gets the room that's left. To split everything evenly again, tap <b>Share the amounts evenly again</b> under the meal.</li>
           <li>Tap <b>Nutrients</b> under a food to see what it adds and how much of the meal's limit it uses. This shows what's causing a warning.</li>
+          <li>To fix a meal you already logged, like swapping one food for another, open <b>My log</b> and press <b>Change</b> on that meal. It opens in Build a meal. Make your changes, then press <b>Save changes to my log</b>.</li>
           <li>When you've eaten, press <b>I ate this</b> to save the meal to your log. If you log it later, open <b>My log</b> and tap the meal's time or date to change when you ate it.</li>
           <li><b>Planning for another day:</b> set <b>Planning this meal for</b> to Tomorrow (or pick a date). The daily limits then count only what's logged for that day, so today's meals don't block tomorrow's breakfast. <b>I ate this</b> saves the meal to that day.</li>
           <li>Warnings come in two kinds. <b>This meal</b> compares the meal with your share for one meal (your daily limit split across your meals). <b>For the day</b> adds what's already logged for that day. If only a day warning shows, the meal itself is within its share.</li>
