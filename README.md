@@ -1,5 +1,10 @@
 # My Diet Helper
 
+> **Alpha.** Only the person who makes this app has used it so far, so expect bugs and
+> frequent changes. Save a backup often (**Settings → Save a backup file**), and
+> double-check food numbers and portions against the label or with your doctor or
+> dietitian. No doctor or dietitian has checked them yet.
+
 Copyright © 2026 Ward's Computing · [CC BY-ND 4.0](LICENSE) · [☕ Donate on Ko-fi](https://ko-fi.com/futureflow)
 
 > **Free to use and share. Please don't change it.** You're welcome to use this app
@@ -88,6 +93,38 @@ search for **File System Access API**, set it to **Enabled** and press **Relaunc
 Syncthing folder and **Merge** it on the other device, or use Chrome.
 
 Prefer Google? **Settings → Or sync through Google Drive** works too.
+
+## Project status
+
+**Alpha** means the main features are there and I use the app every day, but nobody else
+has tried it yet. Expect mistakes I haven't found.
+
+A version number starting with 0 means the app isn't finished. Screens, features and
+the way data is saved can still change from one version to the next.
+
+Goals before version 1.0:
+
+- Other people have used it on their own phones and computers, and the problems they
+  found are fixed.
+- A dietitian has checked the food numbers and portions.
+- The app warns you if it can't save your data. Right now it doesn't.
+- Each update is tested with data saved by older versions, so nothing you entered is lost.
+
+**Back up your data:** go to **Settings**, tap **Save a backup file**, and keep the file
+somewhere other than this device. Do it every week or two, and before you clear your
+browser's data. To bring it back, choose the file under **Restore from a backup**. Meals
+and other entries in **My log**, and ticked medicine doses, are removed after about
+90 days, so print or copy the doctor report if you want a longer record.
+
+**Report bugs:** open an issue at
+[github.com/Triqstr/Dash-Diet/issues](https://github.com/Triqstr/Dash-Diet/issues).
+Issues are public, so leave out your health details and don't attach your backup file.
+
+## How this was made
+
+I'm not a programmer by background. The code was written with the help of an AI
+assistant (Claude, by Anthropic). I direct the design and test the app. Bug reports and
+code reviews are welcome.
 
 ## Support
 
