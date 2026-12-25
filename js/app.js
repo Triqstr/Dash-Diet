@@ -164,8 +164,16 @@
     return C.adjustMeal(profile, base, a || {});
   }
   // ---------- favorite meals ----------
+  // With more than one meal, show a drop-down to pick one, then that meal's buttons
+  let favSel = null, histSel = null;
+  function pickList(list, sel, label, kind) {
+    if (list.length < 2) return { shown: list, html: "" };
+    const cur = list.find(x => x.id === sel) || list[0];
+    return { shown: [cur], html: '<label class="mealpick">Pick a meal (' + list.length + ')<select data-pick="' + kind + '">' + list.map(x => '<option value="' + esc(x.id) + '"' + (x === cur ? " selected" : "") + ">" + esc(label(x)) + "</option>").join("") + "</select></label>" };
+  }
   function renderFavs() {
-    $("#favs").innerHTML = favs.length ? "<h3>Favorite meals</h3>" + favs.map(f => '<div class="fav"><div><b>' + esc(f.name) + "</b><small>" + esc(f.meal.filter(id => byId[id]).map(id => byId[id].name.split(",")[0]).join(", ")) + '</small></div><button type="button" class="ghost" data-fuse="' + esc(f.id) + '">Use</button><button type="button" class="solid" data-fate="' + esc(f.id) + '">I ate this</button><button type="button" class="x" data-fdel="' + esc(f.id) + '" aria-label="Remove favorite ' + esc(f.name) + '">×</button></div>').join("") + '<p class="hint" id="favMsg" role="status"></p>' : '<h3>Favorite meals</h3><p class="hint">None yet. Build a meal, then press <b>Save as favorite</b> under "Eat this much" to keep it here.</p>';
+    const fp = pickList(favs, favSel, f => f.name, "fav");
+    $("#favs").innerHTML = favs.length ? "<h3>Favorite meals</h3>" + fp.html + fp.shown.map(f => '<div class="fav"><div><b>' + esc(f.name) + "</b><small>" + esc(f.meal.filter(id => byId[id]).map(id => byId[id].name.split(",")[0]).join(", ")) + '</small></div><button type="button" class="ghost" data-fuse="' + esc(f.id) + '">Use</button><button type="button" class="solid" data-fate="' + esc(f.id) + '">I ate this</button><button type="button" class="x" data-fdel="' + esc(f.id) + '" aria-label="Remove favorite ' + esc(f.name) + '">×</button></div>').join("") + '<p class="hint" id="favMsg" role="status"></p>' : '<h3>Favorite meals</h3><p class="hint">None yet. Build a meal, then press <b>Save as favorite</b> under "Eat this much" to keep it here.</p>';
   }
   $("#favSave").addEventListener("click", () => {
     if (!meal.length) { $("#ateMsg").textContent = "Pick some foods first."; return; }
@@ -1925,7 +1933,8 @@
     const box = $("#mealHist"); if (!box) return;
     const now = Date.now(), list = mealHist.filter(h => now - h.at < HIST_KEEP).sort((a, b) => b.at - a.at);
     const when = t => { const d = new Date(t), k = dayKey(d); return (k === dayKey(new Date()) ? "Today" : k === shift(dayKey(new Date()), -1) ? "Yesterday" : niceDate(k, { weekday: "short", month: "short", day: "numeric" })) + " " + clock(pad(d.getHours()) + ":" + pad(d.getMinutes())); };
-    box.innerHTML = list.length ? "<h3>Meal history <small>last 2 days</small></h3>" + list.map(h => '<div class="fav"><div><b>' + esc(when(h.at)) + "</b><small>" + esc(h.names.join(", ")) + " · " + fmt(h.kcal) + ' cal</small></div><button type="button" class="ghost" data-huse="' + esc(h.id) + '">Use again</button><button type="button" class="solid" data-hate="' + esc(h.id) + '">I ate this</button><button type="button" class="x" data-hdel="' + esc(h.id) + '" aria-label="Remove from history">×</button></div>').join("") +
+    const hp = pickList(list, histSel, h => when(h.at) + " · " + h.names.slice(0, 3).join(", ") + (h.names.length > 3 ? "…" : ""), "hist");
+    box.innerHTML = list.length ? "<h3>Meal history <small>last 2 days</small></h3>" + hp.html + hp.shown.map(h => '<div class="fav"><div><b>' + esc(when(h.at)) + "</b><small>" + esc(h.names.join(", ")) + " · " + fmt(h.kcal) + ' cal</small></div><button type="button" class="ghost" data-huse="' + esc(h.id) + '">Use again</button><button type="button" class="solid" data-hate="' + esc(h.id) + '">I ate this</button><button type="button" class="x" data-hdel="' + esc(h.id) + '" aria-label="Remove from history">×</button></div>').join("") +
       '<p class="hint" id="histMsg" role="status">A meal that stays on Build a meal for an hour is saved here. Each one is cleared after 2 days.</p>' : '<h3>Meal history <small>last 2 days</small></h3><p class="hint">Empty for now. A meal that stays on the plate for an hour, without changes, is saved here automatically. Each one is cleared after 2 days.</p>';
   }
   $("#mealHist").addEventListener("click", e => {
@@ -1944,6 +1953,11 @@
     $("#histMsg").innerHTML = "Logged for " + esc(dayName(date)) + " at " + esc(clock(pad(d.getHours()) + ":" + pad(d.getMinutes()))) + '. <a href="#log">See the totals</a>. You can change the time on My log.';
   });
   setInterval(histTick, 60e3);
+  ["#favs", "#mealHist"].forEach(s => $(s).addEventListener("change", e => {
+    const p = e.target.dataset && e.target.dataset.pick; if (!p) return;
+    if (p === "fav") { favSel = e.target.value; renderFavs(); } else { histSel = e.target.value; renderHist(); }
+    const sel = $(s + " select[data-pick]"); if (sel) sel.focus();
+  }));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) histTick(); });
   function renderAll() { renderChips(); renderMeal(); renderPlan(); renderHave(); renderFacts(); renderRecipes(); renderLog(); renderSnacks(); renderWeight(); renderBg(); renderMeds(); renderReport(); renderFavs(); renderHist(); showEditBar(); showSync(); showFolder(); renderShop(); }
   fillForm(); renderAll(); route(); showStatus(); histTick(); showEditBar(); planDayTick();

@@ -1,0 +1,22 @@
+// Favorites and Meal history: a drop-down when there is more than one meal; the picked meal's buttons work.
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u = 'file://' + process.argv[2]; let fails = 0; const ok = (c, m) => { console.log(c ? 'ok' : 'FAIL', m); if (!c) fails++; };
+  const p = await b.newPage({ viewport: { width: 420, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(u + '#meal'); const now = await p.evaluate(() => Date.now());
+  const favs = [{ id: 'f1', name: 'Oatmeal breakfast', meal: ['oatmeal'], adj: {} }, { id: 'f2', name: 'Chicken dinner', meal: ['chicken', 'rice'], adj: {} }];
+  const hist = [{ id: 'h1', at: now - 3600e3, meal: ['oatmeal'], adj: {}, names: ['Oatmeal'], kcal: 150 }, { id: 'h2', at: now - 7200e3, meal: ['chicken'], adj: {}, names: ['Chicken'], kcal: 120 }];
+  await p.evaluate(([f, h]) => localStorage.setItem('dashdiet.v1', JSON.stringify({ favs: f, mealHist: h, meal: [] })), [favs, hist]); await p.reload(); await p.waitForTimeout(300);
+  ok(await p.$$eval('#favs select[data-pick] option', o => o.length) === 2, 'favorites drop-down has 2 meals');
+  ok(await p.$$eval('#favs .fav', d => d.length) === 1, 'only the picked favorite shows');
+  await p.selectOption('#favs select[data-pick]', 'f2'); await p.waitForTimeout(100);
+  ok(/Chicken dinner/.test(await p.textContent('#favs .fav')), 'picking shows that favorite');
+  await p.click('#favs [data-fuse="f2"]'); await p.waitForTimeout(150);
+  const meal = await p.evaluate(() => JSON.parse(localStorage.getItem('dashdiet.v1')).meal); ok(meal.includes('chicken') && meal.includes('rice'), 'Use loads the picked favorite');
+  ok(await p.$$eval('#mealHist select[data-pick] option', o => o.length) === 2, 'history drop-down has 2 meals');
+  await p.selectOption('#mealHist select[data-pick]', 'h2'); await p.waitForTimeout(100);
+  ok(/Chicken/.test(await p.textContent('#mealHist .fav')), 'picking shows that history meal');
+  await p.click('#mealHist [data-hdel="h2"]'); await p.waitForTimeout(100);
+  ok(!(await p.$('#mealHist select[data-pick]')) && (await p.$$eval('#mealHist .fav', d => d.length)) === 1, 'one meal left: no drop-down, plain card');
+  await p.screenshot({ path: '/tmp/shots/dropdowns.png', fullPage: false, clip: { x: 0, y: 0, width: 420, height: 900 } }).catch(() => {});
+  ok(!errs.length, 'no errors ' + errs.join('; '));
+  console.log('fails', fails); await b.close(); })();
