@@ -12,8 +12,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2e7d32">
-<meta name="app-version" content="0.83">
-<link rel="stylesheet" href="css/app.css?v=0.83">
+<meta name="app-version" content="0.84">
+<link rel="stylesheet" href="css/app.css?v=0.84">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -527,6 +527,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.84 <small>Dec 25, 2026</small></h3><ul><li><b>Favorite meals</b> and <b>Meal history</b> on Build a meal: when there is more than one meal, pick it from a drop-down menu, then use its buttons. With one meal it shows as before.</li></ul>
       <h3>v0.83 <small>Dec 22, 2026</small></h3><ul><li>Warnings when you go over a limit now cover every way you log food. Build a meal warns about your daily carbs and this week's sweets (jam, jelly and honey count as sweets), even when nothing else is logged yet that day. Log a snack warns before and after you log it, and Log a drink warns after.</li></ul>
       <h3>v0.82 <small>Dec 22, 2026</small></h3><ul><li>Build a meal: if you pick another day under <b>Planning this meal for</b>, it goes back to <b>Today</b> by itself an hour later.</li></ul>
       <h3>v0.81 <small>Dec 22, 2026</small></h3><ul><li>New <b>Settings</b> tab: sync (Syncthing folder or Google Drive) and backup moved there from Progress. Choose or change your sync folder there.</li></ul>
@@ -642,6 +643,7 @@
           <li>Build a meal, then press <b>Save as favorite</b> and give it a name.</li>
           <li>Favorites show above the food list. <b>Use</b> loads the meal; <b>I ate this</b> logs it in one tap.</li>
           <li>The <b>×</b> removes a favorite.</li>
+          <li>With more than one favorite (or more than one meal in Meal history), pick the meal from the <b>Pick a meal</b> drop-down, then tap its buttons.</li>
           <li><b>Meal history:</b> a meal that stays on Build a meal for an hour (with no changes) is saved under <b>Meal history</b>. Tap <b>Use again</b> to put it back on the plate, or <b>I ate this</b> to log it at the time it was on the plate, handy if you forgot to log. Each meal is cleared after 2 days.</li>
         </ul></details>
       <details><summary>My log: meals, snacks and drinks</summary>
@@ -777,11 +779,11 @@
   <p class="ver">Version <span id="appVer"></span> <button type="button" class="linkbtn" id="checkVer">Check for update</button><span id="verMsg" role="status"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.83"></script>
-<script src="js/calc.js?v=0.83"></script>
-<script src="js/store.js?v=0.83"></script>
-<script src="js/sync.js?v=0.83"></script>
-<script src="js/foldersync.js?v=0.83"></script>
-<script src="js/app.js?v=0.83"></script>
+<script src="js/foods.js?v=0.84"></script>
+<script src="js/calc.js?v=0.84"></script>
+<script src="js/store.js?v=0.84"></script>
+<script src="js/sync.js?v=0.84"></script>
+<script src="js/foldersync.js?v=0.84"></script>
+<script src="js/app.js?v=0.84"></script>
 </body>
 </html>
