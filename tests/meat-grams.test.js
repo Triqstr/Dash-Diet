@@ -1,0 +1,21 @@
+// A meat added with its label serving in grams shows in grams on Build a meal, with a note on label serving vs. the amount to eat.
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+(async () => { const b = await chromium.launch(); const u = 'file://' + process.argv[2]; let fails = 0; const ok = (c, m) => { console.log(c ? 'ok' : 'FAIL', m); if (!c) fails++; };
+  const p = await b.newPage({ viewport: { width: 1200, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(u + '#have'); await p.evaluate(() => localStorage.setItem('dashdiet.v1', JSON.stringify({ profile: { meatOz: 6, meals: 3 }, meal: [] }))); await p.reload(); await p.waitForTimeout(300);
+  const f = '#addForm';
+  await p.$eval(f, e => { const d = e.closest('details'); if (d) d.open = true; });
+  await p.fill(f + ' [name=name]', 'Pork loin test'); await p.selectOption(f + ' [name=group]', 'meat');
+  await p.fill(f + ' [name=qty]', '112'); await p.selectOption(f + ' [name=unit]', 'g');
+  await p.fill(f + ' [name=kcal]', '150'); await p.fill(f + ' [name=carb]', '0'); await p.fill(f + ' [name=na]', '60');
+  await p.$eval(f, e => e.requestSubmit()); await p.waitForTimeout(200);
+  const st = await p.evaluate(() => JSON.parse(localStorage.getItem('dashdiet.v1')));
+  const food = st.custom.find(x => x.name.startsWith('Pork loin test')); ok(food && food.label && food.label.unit === 'g', 'label serving kept in grams');
+  await p.evaluate(id => { const s = JSON.parse(localStorage.getItem('dashdiet.v1')); s.meal = [id]; localStorage.setItem('dashdiet.v1', JSON.stringify(s)); }, food.id);
+  await p.goto(u + '#meal'); await p.reload(); await p.waitForTimeout(300);
+  const row = await p.$eval('#portions li', e => e.innerText);
+  ok(/\b\d+ g cooked/.test(row), 'amount shown in grams: ' + row.split('\n').slice(0, 3).join(' | '));
+  ok(/label serving is 112 g \(4 oz\)/.test(row) && /meat limit of 6 oz a day/.test(row), 'note explains label vs amount');
+  ok(await p.$eval('#portions select[data-show]', s => s.value) === 'g', 'Show as is grams');
+  ok(!errs.length, 'no errors ' + errs.join('; '));
+  console.log('fails', fails); await b.close(); })();
