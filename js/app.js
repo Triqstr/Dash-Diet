@@ -301,11 +301,15 @@
       const ms = C.measures(f), mode = ms.some(m => m.id === showAs[f.id]) ? showAs[f.id] : "native";
       const sel = ms.length > 1 ? '<label class="showas">Show as <select data-show="' + f.id + '" aria-label="Show ' + nm + ' as">' + ms.map(m => '<option value="' + m.id + '"' + (m.id === mode ? " selected" : "") + ">" + esc(m.label) + "</option>").join("") + "</select></label>" : "";
       const dd = r.d ? C.showAs(f, r.d.amount, mode) : null;
+      const lbl = r.d && f.group === "meat" && f.label && f.label.qty > 0 ? (() => {
+        const oz = f.label.unit === "g" ? f.label.qty / 28.35 : f.label.qty, ls = f.label.unit === "g" ? Math.round(f.label.qty) + " g (" + C.frac(Math.round(oz * 4) / 4) + " oz)" : C.frac(Math.round(oz * 4) / 4) + " oz (" + Math.round(oz * 28.35) + " g)";
+        return '<small class="fnote">Your label serving is ' + esc(ls) + ". " + (r.adjusted ? "The amount above is the one you set." : "Eat the amount above, not the label serving: it comes from your meat limit of " + esc(String(profile.meatOz)) + " oz a day, shared across your meals.") + " The label only tells the app the calories, sodium and protein in each ounce.</small>";
+      })() : r.d && f.group === "meat" && f.mine && !r.adjusted ? '<small class="fnote">Eat the amount above, not the label serving: it comes from your meat limit of ' + esc(String(profile.meatOz)) + " oz a day, shared across your meals. Pick grams under Show as to see it in grams.</small>" : "";
       const cap = C.capOf(profile, f), capTxt = isFinite(cap) ? C.frac(cap * f.qty) + " " + (f.unit === "each" ? C.eachWord(f, cap * f.qty) : f.unit) : "";
       const lim = !r.d || !capTxt ? "" : r.serv > cap + 0.01 ? '<small class="limover">Over your limit of ' + esc(capTxt) + " a meal. Tap − to come back down.</small>" : r.serv >= cap - 0.01 ? '<small class="limat">' + (capHit === f.id ? "Can't add more. " : "") + "This is your limit of " + esc(capTxt) + " a meal.</small>" : "";
       if (!r.d) return '<li class="skip"><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + nm + '</span><b class="amt">none</b><small>' + esc(r.skip) + "</small>" + reset + "</div>" + stepper + '<span class="kc">0 cal</span>' + x + "</li>";
       return '<li' + (r.adjusted ? ' class="mine"' : "") + '><i style="background:' + COLOR[f.group] + '"></i><div><span class="fname">' + nm + (r.adjusted ? " · your amount" : "") + tag(f) + '</span><b class="amt">' + esc(dd.big) + "</b>" +
-        (dd.small ? "<small>" + esc(dd.small) + "</small>" : "") + lim + sel + (f.note && profile.kidney ? '<small class="fnote">' + esc(f.note) + "</small>" : "") + nb + reset +
+        (dd.small ? "<small>" + esc(dd.small) + "</small>" : "") + lim + lbl + sel + (f.note && profile.kidney ? '<small class="fnote">' + esc(f.note) + "</small>" : "") + nb + reset +
         "</div>" + stepper + '<span class="kc">' + fmt(r.kcal) + " cal</span>" + x + np + "</li>";
     }).join("") || '<li class="empty">Nothing picked yet. Tap the foods you have on the left.</li>';
     // what the day this meal is for would look like with it added
@@ -1389,11 +1393,12 @@
     if (!(max > 0)) max = 0;
     if (!name || !(qty > 0) || !(kcal >= 0) || !(carb >= 0)) { $("#addMsg").textContent = "Please fill in name, serving size (like 1/2), calories and carbs."; return; }
     const shownMax = max ? C.frac(max) + " " + (unit === "each" ? C.eachWord({ word }, max) : max <= 1 && unit !== "oz" ? unit : UNIT_WORD[unit] || unit) : "";
+    const label = { qty, unit }; // the serving as typed from the label
     if (unit === "g") { qty = qty / 28.35; max = max / 28.35; unit = "oz"; }
     let f;
     if (group === "meat") {
       if (unit !== "oz") { $("#addMsg").textContent = "For meat and fish, enter the serving in oz or grams."; return; }
-      f = { qty: 1, unit: "oz", kcal: kcal / qty, carb: carb / qty, na: na / qty, measure: "deck" }; // per ounce
+      f = { qty: 1, unit: "oz", kcal: kcal / qty, carb: carb / qty, na: na / qty, measure: "deck", label }; // per ounce
       if (kp != null) f.k = kp / qty;
       if (php != null) f.ph = php / qty;
       if (prp != null) f.pro = prp / qty;
@@ -1410,8 +1415,9 @@
     f = Object.assign(f, { naSet, id: "my_" + Date.now().toString(36), name, group, kidney: max ? "limit" : "ok", mine: true, note: "Added by you from the label." + (max ? " Most per meal: " + shownMax + "." : "") });
     if (word) f.word = word;
     if (max) f.maxMeal = max / f.qty; // in servings
+    if (f.label && f.label.unit === "g") showAs[f.id] = "g"; // typed in grams: show grams on Build a meal
     custom = custom.concat(f); rebuildFoods(); have.add(f.id);
-    Store.set({ custom, have: [...have] });
+    Store.set({ custom, have: [...have], showAs });
     addForm.reset(); $("#unitOtherWrap").hidden = true;
     $("#addMsg").textContent = name + " added" + (max ? " with a limit of " + shownMax + " a meal" : "") + ". It's ticked on your list and in Build a meal under " + GROUPS.find(g => g.id === group).label + ".";
     $("#maxUnit").textContent = "cups";
