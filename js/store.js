@@ -54,6 +54,8 @@
         const id = LISTS[k](x), had = m.get(id);
         if (!had || (x._t || 0) >= (had._t || 0)) m.set(id, x);
       });
+      // a delete wins, unless the item was added again or changed after it
+      m.forEach((x, id) => { if (gone[id] && (x._t || 0) > gone[id]) delete gone[id]; });
       out[k] = JSON.parse(JSON.stringify([...m.entries()].filter(([id]) => !gone[id]).map(e => e[1])));
     });
     out.gone = gone;
