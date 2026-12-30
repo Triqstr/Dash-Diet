@@ -7,7 +7,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   // John's own price for ground beef
   await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('dashdiet'))||'{}'));});
   const pin = (await p.$$('#shopList input[inputmode=decimal], #shopList input[type=number]'))[0]; await pin.fill('5'); await pin.dispatchEvent('change'); await pin.dispatchEvent('input'); await p.waitForTimeout(100);
-  await p.click('#spBox summary'); await p.setInputFiles('#spFile', process.argv[3]); await p.waitForTimeout(300);
+  await p.click('#spBox summary'); await p.setInputFiles('#spFile', process.argv[3] || __dirname + '/samples/store-prices.json'); await p.waitForTimeout(300);
   console.log(await p.$eval('#spPreview',e=>e.innerText));
   await p.click('#spBlanks'); await p.waitForTimeout(200);
   console.log(await p.$eval('#spPreview',e=>e.innerText));

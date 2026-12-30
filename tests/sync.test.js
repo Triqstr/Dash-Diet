@@ -30,6 +30,7 @@ async function mock(ctx) {
   await P.goto(U + '#meal'); await P.waitForTimeout(300); await P.click('#ateIt');
   await P.goto(U + '#progress'); await P.fill('#wForm [name=lb]', '349'); await P.click('#wForm button');
   console.log('PC info:', await P.textContent('#syncInfo'));
+  await P.goto(U + '#settings'); await P.waitForTimeout(300); // the sync button is on the Settings tab
   await P.click('#syncGo'); await P.waitForTimeout(500); console.log('PC pill', await P.textContent('#syncPill')); console.log('PC:', await P.textContent('#syncMsg'), '| drive has file', !!drive);
   // phone: snack, then sign in -> should get PC data and add its own
   await Q.goto(U + '#log'); await Q.waitForTimeout(300); await Q.click('#snackLog');

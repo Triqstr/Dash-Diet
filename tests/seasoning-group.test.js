@@ -1,7 +1,7 @@
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 (async () => { const b = await chromium.launch(); const u='file://'+process.argv[2];
   const p = await b.newPage({ viewport: { width: 390, height: 900 } }); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(u+'#shop'); await p.click('#spBox summary'); await p.setInputFiles('#spFile', process.argv[3]); await p.waitForTimeout(300); await p.click('#spAdd');
+  await p.goto(u+'#shop'); await p.click('#spBox summary'); await p.setInputFiles('#spFile', process.argv[3] || __dirname + '/samples/item-list.json'); await p.waitForTimeout(300); await p.click('#spAdd');
   const n0 = await p.$$eval('#shopList li', a=>a.length);
   await p.goto(u+'#have'); await p.waitForTimeout(200); await p.click('[data-mode=shop]'); await p.waitForTimeout(200);
   console.log('season ticked', await p.$$eval('#haveList input[data-h^=sx_]:checked',a=>a.map(x=>x.dataset.h).join(',')));
