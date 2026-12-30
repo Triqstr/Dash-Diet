@@ -12,8 +12,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2e7d32">
-<meta name="app-version" content="0.86">
-<link rel="stylesheet" href="css/app.css?v=0.86">
+<meta name="app-version" content="0.87">
+<link rel="stylesheet" href="css/app.css?v=0.87">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -403,6 +403,7 @@
             <optgroup label="Weight"><option value="oz">oz</option><option value="g">grams</option></optgroup>
             <optgroup label="Count"><option value="piece">pieces</option><option value="slice">slices</option><option value="each:small">small (whole)</option><option value="each:medium">medium (whole)</option><option value="each:large">large (whole)</option><option value="each:can">cans</option><option value="each:package">packages</option><option value="each:other">something else (type it)</option></optgroup></select></label>
           <label id="unitOtherWrap" hidden>What do you count?<input name="unitOther" maxlength="20" placeholder="for example: patty, bar, link"></label>
+          <label id="ozEachWrap" hidden>Ounces of meat in one<input name="ozEach" type="text" inputmode="text" maxlength="10" placeholder="for example 1 1/2"></label>
           <label>Calories<input name="kcal" type="number" inputmode="decimal" min="0" step="any" required></label>
           <label>Carbohydrate, g<input name="carb" type="number" inputmode="decimal" min="0" step="any" required></label>
           <label>Sodium, mg<input name="na" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
@@ -414,7 +415,8 @@
           <label><span>Most per meal, <span id="maxUnit">cups</span></span><input name="max" type="text" inputmode="text" placeholder="optional, for example 1/2"></label>
         </div>
         <p class="hint">"Most per meal" is for foods to limit, such as high-potassium ones. It uses the same unit as the serving size. Fractions like 1/2 or 1 1/2 are fine. The app keeps to it and warns you if you go over.</p>
-        <p class="hint" id="addHint">For meat and fish, use the weight in oz or grams.</p>
+        <p class="hint" id="ozEachHint" hidden>Count only the meat, not the tortilla, bread or beans. If the package doesn't say, 7 g of protein is about 1 oz of meat. That guess runs a little high when there are beans or cheese in it.</p>
+        <p class="hint" id="addHint">For plain meat and fish, use the weight in oz or grams. For things like burritos, corn dogs and patties, count them instead.</p>
         <div class="row"><button class="solid" type="submit">Add to my list</button><span id="addMsg" class="hint" role="status"></span></div>
       </form>
     </details>
@@ -527,6 +529,7 @@
     <div class="band-head"><h2>Features</h2>
       <p>What each version added, newest first. Refresh the web version to get the latest. The <a href="#help">Help</a> tab explains how to use each part.</p></div>
     <div class="help features">
+      <h3>v0.87 <small>Dec 30, 2026</small></h3><ul><li>Add food with meat in it by the piece, like 1 burrito, 1 corn dog or 2 patties. Under <b>Add a food that isn't on the list</b>, pick Meat, fish, eggs, choose something you count, and type the <b>Ounces of meat in one</b>. Only that meat counts toward your meat limit.</li></ul>
       <h3>v0.86 <small>Dec 30, 2026</small></h3><ul><li>Fixed: if you deleted something, such as a weight, and then entered it again, the next sync could remove the new entry. It now stays.</li></ul>
       <h3>v0.85 <small>Dec 26, 2026</small></h3><ul><li>A meat or fish you add with its label serving in grams now shows in grams on Build a meal. A note under it says what your label serving was, and that the amount to eat comes from your meat limit, not the label.</li></ul>
       <h3>v0.84 <small>Dec 25, 2026</small></h3><ul><li><b>Favorite meals</b> and <b>Meal history</b> on Build a meal: when there is more than one meal, pick it from a drop-down menu, then use its buttons. With one meal it shows as before.</li></ul>
@@ -699,7 +702,7 @@
           <li><b>Find a food on the list:</b> type any part of its name in the box above the list, such as "brocoli" or "sweet pot". Capitals, plurals and small typos don't matter. Tap a match (or press Enter for the first one) and the list jumps to it and highlights it.</li>
           <li><b>Add a food that isn't on the list:</b> copy the label numbers. Fractions like 1/2 are fine. "Most per meal" sets your own limit for that food.</li>
           <li>Pick the <b>Form</b> (fresh, frozen, canned, cooked, dried) and how it's <b>Measured</b>: cups, spoons, oz, grams, pieces, slices, small/medium/large whole, cans, packages, or anything you count. Each form is its own food with its own label, because canned is often much saltier. <b>Add another form</b> under a food starts the next one for you.</li>
-          <li><b>Meat and fish:</b> the label serving (in oz or grams) only tells the app the calories, sodium and protein in each ounce. How much to eat comes from your meat limit in My plan, shared across your meals. If you typed the serving in grams, Build a meal shows the amount in grams; for any food, <b>Show as</b> switches between deck of cards, ounces and grams.</li>
+          <li><b>Meat and fish:</b> the label serving (in oz or grams) only tells the app the calories, sodium and protein in each ounce. How much to eat comes from your meat limit in My plan, shared across your meals. If you typed the serving in grams, Build a meal shows the amount in grams; for any food, <b>Show as</b> switches between deck of cards, ounces and grams. For food with meat in it that you count, like a burrito, a corn dog or a patty, pick <b>pieces</b> or <b>something else</b> under Measured in, then type the <b>Ounces of meat in one</b>. Only that meat counts toward your meat limit.</li>
           <li>On the Shopping list, tick items as you buy them. <b>Copy</b> puts the list in a text or note.</li>
         </ul></details>
       <details><summary>Food facts</summary>
@@ -782,11 +785,11 @@
   <p class="ver">Version <span id="appVer"></span> <button type="button" class="linkbtn" id="checkVer">Check for update</button><span id="verMsg" role="status"></span> · Copyright © 2026 Ward's Computing · <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener">CC BY-ND 4.0</a> · <a href="https://triqstr.github.io/Dash-Diet/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://triqstr.github.io/Dash-Diet/terms.html" target="_blank" rel="noopener">Terms</a> · <a class="donate" href="https://ko-fi.com/futureflow" target="_blank" rel="noopener">☕ Donate</a></p>
 </footer>
 
-<script src="js/foods.js?v=0.86"></script>
-<script src="js/calc.js?v=0.86"></script>
-<script src="js/store.js?v=0.86"></script>
-<script src="js/sync.js?v=0.86"></script>
-<script src="js/foldersync.js?v=0.86"></script>
-<script src="js/app.js?v=0.86"></script>
+<script src="js/foods.js?v=0.87"></script>
+<script src="js/calc.js?v=0.87"></script>
+<script src="js/store.js?v=0.87"></script>
+<script src="js/sync.js?v=0.87"></script>
+<script src="js/foldersync.js?v=0.87"></script>
+<script src="js/app.js?v=0.87"></script>
 </body>
 </html>
