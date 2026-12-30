@@ -1,0 +1,9 @@
+{
+  "kind": "my-diet-helper-prices",
+  "store": "Test store",
+  "checked": "2026-12-30",
+  "items": [
+    { "name": "Ground beef, 90% lean", "price": 6.5, "note": "aisle 1" },
+    { "name": "Paper towels", "price": 3.25, "note": "aisle 9" }
+  ]
+}

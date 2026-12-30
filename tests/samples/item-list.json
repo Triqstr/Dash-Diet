@@ -1,0 +1,8 @@
+{
+  "kind": "my-diet-helper-list",
+  "title": "Test list",
+  "items": [
+    { "id": "sx_garlic", "name": "Garlic", "qty": "1" },
+    { "name": "Paper towels", "qty": "1" }
+  ]
+}

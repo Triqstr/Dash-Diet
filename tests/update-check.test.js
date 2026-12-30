@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
   await p.route('https://triqstr.github.io/**', async route => {
     const u = new URL(route.request().url()); let f = u.pathname.replace('/Dash-Diet/', '') || 'index.html';
     let body = fs.readFileSync(path.join(dir, f));
-    if (f === 'index.html' && u.searchParams.get('check')) { served++; body = body.toString().replace(/content="0\.45"/, 'content="0.46"'); }
+    if (f === 'index.html' && u.searchParams.get('check')) { served++; body = body.toString().replace(/name="app-version" content="[^"]+"/, 'name="app-version" content="99.99"'); }
     const type = f.endsWith('.js') ? 'application/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html';
     route.fulfill({ status: 200, contentType: type, body });
   });
