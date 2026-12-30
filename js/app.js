@@ -301,7 +301,7 @@
       const ms = C.measures(f), mode = ms.some(m => m.id === showAs[f.id]) ? showAs[f.id] : "native";
       const sel = ms.length > 1 ? '<label class="showas">Show as <select data-show="' + f.id + '" aria-label="Show ' + nm + ' as">' + ms.map(m => '<option value="' + m.id + '"' + (m.id === mode ? " selected" : "") + ">" + esc(m.label) + "</option>").join("") + "</select></label>" : "";
       const dd = r.d ? C.showAs(f, r.d.amount, mode) : null;
-      const lbl = r.d && f.group === "meat" && f.label && f.label.qty > 0 ? (() => {
+      const lbl = r.d && f.ozEach ? '<small class="fnote">' + esc(pieceText(f)) + " of meat. Only the meat counts toward your limit of " + esc(String(profile.meatOz)) + " oz a day. " + (r.adjusted ? "The amount above is the one you set." : "The amount above is your share for this meal.") + "</small>" : r.d && f.group === "meat" && f.label && f.label.qty > 0 ? (() => {
         const oz = f.label.unit === "g" ? f.label.qty / 28.35 : f.label.qty, ls = f.label.unit === "g" ? Math.round(f.label.qty) + " g (" + C.frac(Math.round(oz * 4) / 4) + " oz)" : C.frac(Math.round(oz * 4) / 4) + " oz (" + Math.round(oz * 28.35) + " g)";
         return '<small class="fnote">Your label serving is ' + esc(ls) + ". " + (r.adjusted ? "The amount above is the one you set." : "Eat the amount above, not the label serving: it comes from your meat limit of " + esc(String(profile.meatOz)) + " oz a day, shared across your meals.") + " The label only tells the app the calories, sodium and protein in each ounce.</small>";
       })() : r.d && f.group === "meat" && f.mine && !r.adjusted ? '<small class="fnote">Eat the amount above, not the label serving: it comes from your meat limit of ' + esc(String(profile.meatOz)) + " oz a day, shared across your meals. Pick grams under Show as to see it in grams.</small>" : "";
@@ -1171,7 +1171,12 @@
       default: return "now and then";
     }
   }
+  // meat you count (1 chimi, 2 patties): one serving is 1 oz of meat, and ozEach is the oz of meat in one
+  function perOne(f) { return f.ozEach || 1; } // nutrients are shown and typed for one piece, and kept per oz of meat
+  function oneOf(f) { return "1 " + C.eachWord(f, 1); }
+  function pieceText(f) { return oneOf(f) + " counts as " + C.frac(f.ozEach) + " oz"; }
   function servingText(food) {
+    if (food.ozEach) return oneOf(food) + " = " + C.frac(food.ozEach) + " oz meat";
     const f = C.frac, q = food.qty;
     switch (food.unit) {
       case "cup": return f(q) + " cup";
@@ -1333,7 +1338,7 @@
     $("#haveList").innerHTML = GROUPS.map(g => {
       const list = FOODS.filter(f => f.group === g.id);
       return '<div class="hgroup"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3>" +
-        list.map(f => '<div class="hrow" id="h-' + f.id + '"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + ((tickMode === "shop" ? shop.some(x => x.id === f.id) : have.has(f.id)) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<label class="lim">Sodium <input type="text" inputmode="decimal" data-na="' + f.id + '" value="' + (f.naSet === true || f.na ? Math.round(f.na) : "") + '" placeholder="?" aria-label="Sodium for ' + esc(f.name) + '"> mg</label><label class="lim">Most per meal <input type="text" inputmode="text" data-lim="' + f.id + '" value="' + (f.maxMeal ? esc(C.frac(f.maxMeal * f.qty)) : "") + '" placeholder="none" aria-label="Most per meal for ' + esc(f.name) + '"> ' + esc(f.unit === "each" ? C.eachWord(f, 2) : UNIT_WORD[f.unit] || f.unit) + '</label><label class="lim">Potassium <input type="text" inputmode="decimal" data-k="' + f.id + '" value="' + (f.k != null ? Math.round(f.k) : "") + '" placeholder="?" aria-label="Potassium for ' + esc(f.name) + '"> mg</label><label class="lim">Protein <input type="text" inputmode="decimal" data-pro="' + f.id + '" value="' + (f.pro != null ? Math.round(f.pro * 10) / 10 : "") + '" placeholder="?" aria-label="Protein for ' + esc(f.name) + '"> g</label><label class="lim">Phosphorus <input type="text" inputmode="decimal" data-ph="' + f.id + '" value="' + (f.ph != null ? Math.round(f.ph) : "") + '" placeholder="?" aria-label="Phosphorus for ' + esc(f.name) + '"> mg per ' + esc(servingText(f)) + '</label><button type="button" class="reset" data-again="' + f.id + '">Add another form</button><button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
+        list.map(f => '<div class="hrow" id="h-' + f.id + '"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + ((tickMode === "shop" ? shop.some(x => x.id === f.id) : have.has(f.id)) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<label class="lim">Sodium <input type="text" inputmode="decimal" data-na="' + f.id + '" value="' + (f.naSet === true || f.na ? Math.round(f.na * perOne(f)) : "") + '" placeholder="?" aria-label="Sodium for ' + esc(f.name) + '"> mg</label><label class="lim">Most per meal <input type="text" inputmode="text" data-lim="' + f.id + '" value="' + (f.maxMeal ? esc(C.frac(f.maxMeal * f.qty)) : "") + '" placeholder="none" aria-label="Most per meal for ' + esc(f.name) + '"> ' + esc(f.unit === "each" ? C.eachWord(f, 2) : UNIT_WORD[f.unit] || f.unit) + '</label><label class="lim">Potassium <input type="text" inputmode="decimal" data-k="' + f.id + '" value="' + (f.k != null ? Math.round(f.k * perOne(f)) : "") + '" placeholder="?" aria-label="Potassium for ' + esc(f.name) + '"> mg</label><label class="lim">Protein <input type="text" inputmode="decimal" data-pro="' + f.id + '" value="' + (f.pro != null ? Math.round(f.pro * perOne(f) * 10) / 10 : "") + '" placeholder="?" aria-label="Protein for ' + esc(f.name) + '"> g</label><label class="lim">Phosphorus <input type="text" inputmode="decimal" data-ph="' + f.id + '" value="' + (f.ph != null ? Math.round(f.ph * perOne(f)) : "") + '" placeholder="?" aria-label="Phosphorus for ' + esc(f.name) + '"> mg per ' + esc(f.ozEach ? oneOf(f) : servingText(f)) + '</label><button type="button" class="reset" data-again="' + f.id + '">Add another form</button><button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
     }).join("") + extrasHtml();
   }
   $("#haveList").addEventListener("change", e => {
@@ -1373,7 +1378,11 @@
   const UNIT_WORD = { cup: "cups", oz: "oz", g: "grams", piece: "pieces", slice: "slices", tbsp: "tablespoons", tsp: "teaspoons" };
   const addForm = $("#addForm");
   const unitWord = () => { const u = addForm.unit.value; if (!u.startsWith("each:")) return UNIT_WORD[u] || u; const w = u === "each:other" ? (addForm.unitOther.value.trim() || "pieces") : u.slice(5); return C.eachWord({ word: w }, 2); };
-  addForm.unit.addEventListener("change", () => { $("#unitOtherWrap").hidden = addForm.unit.value !== "each:other"; $("#maxUnit").textContent = unitWord(); });
+  const COUNTED = u => u === "piece" || u === "slice" || u.startsWith("each:");
+  // "Ounces of meat in one" is only asked for meat you count, like 1 burrito
+  const showOzEach = () => { $("#ozEachWrap").hidden = !(addForm.group.value === "meat" && COUNTED(addForm.unit.value)); $("#ozEachHint").hidden = $("#ozEachWrap").hidden; };
+  addForm.group.addEventListener("change", showOzEach);
+  addForm.unit.addEventListener("change", () => { $("#unitOtherWrap").hidden = addForm.unit.value !== "each:other"; $("#maxUnit").textContent = unitWord(); showOzEach(); });
   addForm.unitOther.addEventListener("input", () => { $("#maxUnit").textContent = unitWord(); });
   addForm.form.addEventListener("change", () => {
     $("#formHint").textContent = addForm.form.value === "Canned" ? "Canned foods are often much saltier than fresh, so copy the sodium from the can. Rinsing canned beans and vegetables removes some of it." : "Fresh, frozen and canned foods have different numbers, so add each form you buy as its own food, with its own label. The form is added to the name, like \"Sweet potatoes, canned\".";
@@ -1385,6 +1394,8 @@
     const form = addForm.form.value, base = addForm.name.value.trim().slice(0, 60), group = addForm.group.value;
     const name = form && base && !base.toLowerCase().includes(form.toLowerCase()) ? base + ", " + form.toLowerCase() : base;
     let qty = parseAmt(addForm.qty.value), unit = addForm.unit.value, word = null;
+    const meatPiece = group === "meat" && COUNTED(unit);
+    if (meatPiece && !unit.startsWith("each:")) unit = "each:" + unit; // pieces and slices are counted too
     if (unit.startsWith("each:")) { word = unit === "each:other" ? addForm.unitOther.value.trim().toLowerCase().slice(0, 20) : unit.slice(5); unit = "each"; if (!word) { $("#addMsg").textContent = "Type what you count, like patty or bar."; return; } }
     const kcal = v("kcal"), carb = v("carb"), na = isFinite(v("na")) ? v("na") : 0, naSet = isFinite(v("na")), kp = isFinite(v("k")) ? v("k") : null, php = isFinite(v("ph")) ? v("ph") : null, prp = isFinite(v("pro")) ? v("pro") : null;
     const fatG = isFinite(v("fat")) ? v("fat") : 0, satG = isFinite(v("sat")) ? v("sat") : 0;
@@ -1396,8 +1407,17 @@
     const label = { qty, unit }; // the serving as typed from the label
     if (unit === "g") { qty = qty / 28.35; max = max / 28.35; unit = "oz"; }
     let f;
-    if (group === "meat") {
-      if (unit !== "oz") { $("#addMsg").textContent = "For meat and fish, enter the serving in oz or grams."; return; }
+    if (meatPiece) {
+      const oz = parseAmt(addForm.ozEach.value);
+      if (!(oz > 0)) { $("#addMsg").textContent = "Type the ounces of meat in one " + word + ", like 1 1/2. If the package doesn't say, 7 g of protein is about 1 oz."; addForm.ozEach.focus(); return; }
+      if (oz > 16) { $("#addMsg").textContent = "That's a lot of meat for one " + word + ". Type ounces, not grams (28 g is 1 oz)."; addForm.ozEach.focus(); return; }
+      const all = qty * oz; // oz of meat in the label serving
+      f = { qty: 1 / oz, unit: "each", ozEach: oz, kcal: kcal / all, carb: carb / all, na: na / all, measure: "each", fat: fatG / all, sat: satG / all }; // per ounce of meat
+      if (kp != null) f.k = kp / all;
+      if (php != null) f.ph = php / all;
+      if (prp != null) f.pro = prp / all;
+    } else if (group === "meat") {
+      if (unit !== "oz") { $("#addMsg").textContent = "For meat and fish, enter the serving in oz or grams, or pick something you count, like pieces."; return; }
       f = { qty: 1, unit: "oz", kcal: kcal / qty, carb: carb / qty, na: na / qty, measure: "deck", label }; // per ounce
       if (kp != null) f.k = kp / qty;
       if (php != null) f.ph = php / qty;
@@ -1418,7 +1438,7 @@
     if (f.label && f.label.unit === "g") showAs[f.id] = "g"; // typed in grams: show grams on Build a meal
     custom = custom.concat(f); rebuildFoods(); have.add(f.id);
     Store.set({ custom, have: [...have], showAs });
-    addForm.reset(); $("#unitOtherWrap").hidden = true;
+    addForm.reset(); $("#unitOtherWrap").hidden = true; showOzEach();
     $("#addMsg").textContent = name + " added" + (max ? " with a limit of " + shownMax + " a meal" : "") + ". It's ticked on your list and in Build a meal under " + GROUPS.find(g => g.id === group).label + ".";
     $("#maxUnit").textContent = "cups";
     renderAll();
@@ -1431,8 +1451,8 @@
     custom = custom.map(f => {
       if (f.id !== kid) return f;
       const g = Object.assign({}, f);
-      if (key === "na") { g.na = n >= 0 ? n : 0; g.naSet = n >= 0; }
-      else if (n >= 0) g[key] = n; else delete g[key];
+      if (key === "na") { g.na = n >= 0 ? n / perOne(f) : 0; g.naSet = n >= 0; }
+      else if (n >= 0) g[key] = n / perOne(f); else delete g[key];
       return g;
     });
     rebuildFoods(); Store.set({ custom });
@@ -1458,7 +1478,7 @@
     const b = e.target.closest("[data-again]"); if (!b) return;
     const f = byId[b.dataset.again]; if (!f) return;
     $("#addBox").open = true; addForm.reset(); $("#unitOtherWrap").hidden = true;
-    addForm.name.value = f.name.replace(/, (fresh|frozen|canned|cooked|dried)$/i, ""); addForm.group.value = f.group;
+    addForm.name.value = f.name.replace(/, (fresh|frozen|canned|cooked|dried)$/i, ""); addForm.group.value = f.group; showOzEach();
     $("#addMsg").textContent = "Pick the form, then copy the numbers from that package's label.";
     $("#addBox").scrollIntoView({ block: "start" }); addForm.form.focus();
   });
@@ -1478,7 +1498,7 @@
   let fSort = { key: "name", dir: 1 };
   $("#fgroup").innerHTML = '<option value="">All groups</option>' + GROUPS.map(g => '<option value="' + g.id + '">' + esc(g.label) + "</option>").join("");
   const isMeatOz = f => f.group === "meat" && f.unit === "oz";
-  const fMult = f => (isMeatOz(f) && $("#fdeck").checked ? 3 : 1);
+  const fMult = f => f.ozEach || (isMeatOz(f) && $("#fdeck").checked ? 3 : 1);
   function factServing(f) {
     if (isMeatOz(f)) return fMult(f) === 3 ? "3 oz cooked = 1 deck" : "1 oz cooked";
     return servingText(f);
