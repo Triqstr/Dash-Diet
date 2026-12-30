@@ -403,6 +403,7 @@
             <optgroup label="Weight"><option value="oz">oz</option><option value="g">grams</option></optgroup>
             <optgroup label="Count"><option value="piece">pieces</option><option value="slice">slices</option><option value="each:small">small (whole)</option><option value="each:medium">medium (whole)</option><option value="each:large">large (whole)</option><option value="each:can">cans</option><option value="each:package">packages</option><option value="each:other">something else (type it)</option></optgroup></select></label>
           <label id="unitOtherWrap" hidden>What do you count?<input name="unitOther" maxlength="20" placeholder="for example: patty, bar, link"></label>
+          <label id="ozEachWrap" hidden>Ounces of meat in one<input name="ozEach" type="text" inputmode="text" maxlength="10" placeholder="for example 1 1/2"></label>
           <label>Calories<input name="kcal" type="number" inputmode="decimal" min="0" step="any" required></label>
           <label>Carbohydrate, g<input name="carb" type="number" inputmode="decimal" min="0" step="any" required></label>
           <label>Sodium, mg<input name="na" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
@@ -414,7 +415,8 @@
           <label><span>Most per meal, <span id="maxUnit">cups</span></span><input name="max" type="text" inputmode="text" placeholder="optional, for example 1/2"></label>
         </div>
         <p class="hint">"Most per meal" is for foods to limit, such as high-potassium ones. It uses the same unit as the serving size. Fractions like 1/2 or 1 1/2 are fine. The app keeps to it and warns you if you go over.</p>
-        <p class="hint" id="addHint">For meat and fish, use the weight in oz or grams.</p>
+        <p class="hint" id="ozEachHint" hidden>Count only the meat, not the tortilla, bread or beans. If the package doesn't say, 7 g of protein is about 1 oz of meat. That guess runs a little high when there are beans or cheese in it.</p>
+        <p class="hint" id="addHint">For plain meat and fish, use the weight in oz or grams. For things like burritos, corn dogs and patties, count them instead.</p>
         <div class="row"><button class="solid" type="submit">Add to my list</button><span id="addMsg" class="hint" role="status"></span></div>
       </form>
     </details>
@@ -699,7 +701,7 @@
           <li><b>Find a food on the list:</b> type any part of its name in the box above the list, such as "brocoli" or "sweet pot". Capitals, plurals and small typos don't matter. Tap a match (or press Enter for the first one) and the list jumps to it and highlights it.</li>
           <li><b>Add a food that isn't on the list:</b> copy the label numbers. Fractions like 1/2 are fine. "Most per meal" sets your own limit for that food.</li>
           <li>Pick the <b>Form</b> (fresh, frozen, canned, cooked, dried) and how it's <b>Measured</b>: cups, spoons, oz, grams, pieces, slices, small/medium/large whole, cans, packages, or anything you count. Each form is its own food with its own label, because canned is often much saltier. <b>Add another form</b> under a food starts the next one for you.</li>
-          <li><b>Meat and fish:</b> the label serving (in oz or grams) only tells the app the calories, sodium and protein in each ounce. How much to eat comes from your meat limit in My plan, shared across your meals. If you typed the serving in grams, Build a meal shows the amount in grams; for any food, <b>Show as</b> switches between deck of cards, ounces and grams.</li>
+          <li><b>Meat and fish:</b> the label serving (in oz or grams) only tells the app the calories, sodium and protein in each ounce. How much to eat comes from your meat limit in My plan, shared across your meals. If you typed the serving in grams, Build a meal shows the amount in grams; for any food, <b>Show as</b> switches between deck of cards, ounces and grams. For food with meat in it that you count, like a burrito, a corn dog or a patty, pick <b>pieces</b> or <b>something else</b> under Measured in, then type the <b>Ounces of meat in one</b>. Only that meat counts toward your meat limit.</li>
           <li>On the Shopping list, tick items as you buy them. <b>Copy</b> puts the list in a text or note.</li>
         </ul></details>
       <details><summary>Food facts</summary>

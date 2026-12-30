@@ -134,6 +134,7 @@
   function eachWord(food, a) {
     const w = food.word || "serving";
     if (SIZES.includes(w) || a <= 1 || /s$/.test(w)) return w;
+    if (/[^aeiou]y$/.test(w)) return w.slice(0, -1) + "ies"; // patty, patties
     return /(ch|sh|x)$/.test(w) ? w + "es" : w + "s";
   }
   function cups(x) { return frac(x) + " " + (x > 1 ? "cups" : "cup"); }
@@ -176,7 +177,8 @@
     } else if (u === "tbsp") {
       a = Math.max(0.5, half(amount)); big = frac(a) + " tbsp"; small = "1 tbsp is about your whole thumb";
     } else if (u === "each") {
-      a = Math.max(0.25, Math.round(amount * 4) / 4); big = frac(a) + " " + eachWord(food, a); small = SIZES.includes(food.word) ? "whole, " + food.word + " size" : "";
+      a = food.group === "meat" ? Math.max(0.5, Math.floor(amount * 2 + 1e-6) / 2) : Math.max(0.25, Math.round(amount * 4) / 4); // meat rounds down, like oz above
+      big = frac(a) + " " + eachWord(food, a); small = SIZES.includes(food.word) ? "whole, " + food.word + " size" : "";
     } else if (u === "g") {
       a = Math.max(5, Math.round(amount / 5) * 5); big = a + " g"; small = "weigh it on a kitchen scale";
     } else { a = amount; big = String(amount); }
@@ -395,7 +397,7 @@
       case "cup": return 0.25;
       case "egg": return food.measure === "whites" ? 0.5 : 1;
       case "item": return food.qty >= 10 ? 5 : 1;
-      case "each": return 0.25;
+      case "each": return food.group === "meat" ? 0.5 : 0.25;
       case "piece": return food.measure === "bagel" ? 0.25 : 0.5;
       default: return 0.5;
     }
@@ -415,9 +417,9 @@
     });
     const tot = rows.reduce((s, r) => ({ kcal: s.kcal + r.kcal, carb: s.carb + r.carb, na: s.na + r.na, k: s.k + r.k, ph: s.ph + r.ph, pro: s.pro + r.pro }), { kcal: 0, carb: 0, na: 0, k: 0, ph: 0, pro: 0 });
     const meatOz = rows.filter(r => r.food.group === "meat").reduce((s, r) => s + r.serv, 0);
-    if (meatOz > pm.meal.meat + 0.01) warn.push("Meat is " + meatOz + " oz, over your " + (Math.round(pm.meal.meat * 10) / 10) + " oz for this meal (" + p.meatOz + " oz a day).");
+    if (meatOz > pm.meal.meat + 0.01) warn.push("Meat is " + Math.round(meatOz * 10) / 10 + " oz, over your " + (Math.round(pm.meal.meat * 10) / 10) + " oz for this meal (" + p.meatOz + " oz a day).");
     if (pm.carbCap && tot.carb > pm.carbCap + 0.5) warn.push("Carbs are " + Math.round(tot.carb) + " g, over your " + pm.carbCap + " g limit for a meal.");
-    rows.forEach(r => { if ((p.kidney || r.food.mine) && r.food.maxMeal && r.serv > r.food.maxMeal + 0.01) warn.push(r.food.name + ": " + (r.food.mine ? "your limit is " : "keep to ") + frac(r.food.maxMeal * r.food.qty) + " " + r.food.unit + " a meal" + (r.food.id === "tomato" || r.food.id === "raisins" || r.food.id === "potato" ? " (potassium)" : "") + "."); });
+    rows.forEach(r => { if ((p.kidney || r.food.mine) && r.food.maxMeal && r.serv > r.food.maxMeal + 0.01) warn.push(r.food.name + ": " + (r.food.mine ? "your limit is " : "keep to ") + frac(r.food.maxMeal * r.food.qty) + " " + (r.food.unit === "each" ? eachWord(r.food, r.food.maxMeal * r.food.qty) : r.food.unit) + " a meal" + (r.food.id === "tomato" || r.food.id === "raisins" || r.food.id === "potato" ? " (potassium)" : "") + "."); });
     if (pm.protein && tot.pro > pm.protein + 0.5) warn.push("Protein is about " + Math.round(tot.pro) + " g, over your " + Math.round(pm.protein) + " g for this meal (" + p.proG + " g a day).");
     if (pm.phosphorus && tot.ph > pm.phosphorus + 1) warn.push("Phosphorus is about " + Math.round(tot.ph) + " mg, over your " + Math.round(pm.phosphorus) + " mg for this meal (" + p.phCap + " mg a day).");
     if (pm.potassium && tot.k > pm.potassium + 1) warn.push("Potassium is about " + Math.round(tot.k) + " mg, over your " + Math.round(pm.potassium) + " mg for this meal (" + p.potCap + " mg a day).");
