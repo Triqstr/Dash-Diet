@@ -1004,7 +1004,7 @@
       }).join("") + "</tbody></table></div>";
       txt.push("- " + sumLine); rd.forEach(r => txt.push("- " + niceDate(r.date) + " " + clock(r.time) + (WHEN[r.when] ? " " + WHEN[r.when] : "") + ": " + r.v));
     }
-    h += '<p class="hint">From My Diet Helper, © 2026 Ward\'s Computing. Food numbers are estimates from USDA averages and food labels.</p>';
+    h += '<p class="hint">From Ward\'s Diet Helper, © 2026 Ward\'s Computing. Food numbers are estimates from USDA averages and food labels.</p>';
     $("#report").innerHTML = h; repText = txt.join("\n");
   }
   $("#repEnd").addEventListener("change", renderReport);
@@ -1021,7 +1021,7 @@
   });
 
   // ---------- backup and restore ----------
-  function backupText() { return JSON.stringify({ app: "My Diet Helper", backup: 1, saved: new Date().toISOString(), data: Store.get() }, null, 1); }
+  function backupText() { return JSON.stringify({ app: "Ward's Diet Helper", backup: 1, saved: new Date().toISOString(), data: Store.get() }, null, 1); }
   $("#bkSave").addEventListener("click", () => {
     try {
       const url = URL.createObjectURL(new Blob([backupText()], { type: "application/json" }));
@@ -1713,7 +1713,7 @@
       });
       return rows.length ? { list: true, rows, title: String(d.title || "") } : "That list has no items in it.";
     }
-    if (!d || d.kind !== "my-diet-helper-prices" || !Array.isArray(d.items)) return "That isn't a My Diet Helper prices file.";
+    if (!d || d.kind !== "my-diet-helper-prices" || !Array.isArray(d.items)) return "That isn't a Ward's Diet Helper prices file.";
     const rows = d.items.filter(x => x && typeof x.name === "string" && x.name.trim()).map(x => {
       const price = Number(x.price), per = String(x.per || "").trim().slice(0, 40), note = String(x.note || "").trim();
       const store = String(d.store || "Store").split(",")[0].replace(/\s*(Supercenter|Neighborhood Market)?\s*#?\d*$/i, "").trim() || "Store";
