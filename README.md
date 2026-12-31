@@ -1,4 +1,4 @@
-# My Diet Helper
+# Ward's Diet Helper
 
 > **Alpha.** Only the person who makes this app has used it so far, so expect bugs and
 > frequent changes. Save a backup often (**Settings → Save a backup file**), and
@@ -35,12 +35,12 @@ and **Check for update** at the bottom of every page checks any time.
 1. Open **https://triqstr.github.io/Dash-Diet/** in **Chrome**, **Edge** or **Brave**.
 2. Click the install icon at the right end of the address bar, or use the menu:
    Chrome: **Cast, save and share → Install page as app**; Edge: **Apps → Install this
-   site as an app**; Brave: **Install My Diet Helper**.
+   site as an app**; Brave: **Install Ward's Diet Helper**.
 3. It gets its own window and a launcher icon (on Linux, in your applications menu).
    Updates arrive by themselves.
 
-**Offline on a PC:** **[Download My-Diet-Helper.zip](https://github.com/Triqstr/Dash-Diet/raw/master/downloads/My-Diet-Helper.zip)**,
-unzip it and double-click `My-Diet-Helper.html`. Steps are in `HOW-TO-OPEN.txt` inside the zip.
+**Offline on a PC:** **[Download Wards-Diet-Helper.zip](https://github.com/Triqstr/Dash-Diet/raw/master/downloads/Wards-Diet-Helper.zip)**,
+unzip it and double-click `Wards-Diet-Helper.html`. Steps are in `HOW-TO-OPEN.txt` inside the zip.
 The offline copy keeps its data on that computer only.
 
 On first open, go to **My plan** and enter your own age, height, weight, goal and
@@ -77,7 +77,7 @@ Diabetes Kidney-Friendly Grocery List is stricter, plus common lymphedema guidan
 ## Sync your PC and phone with Syncthing
 
 1. In [Syncthing](https://syncthing.net/), share a folder between your PC and phone
-   (on Android, a Syncthing app such as Syncthing-Fork), for example `Documents/MyDietHelper`.
+   (on Android, a Syncthing app such as Syncthing-Fork), for example `Documents/WardsDietHelper`.
 2. On the PC, open the app in **Chrome**, **Edge** or **Brave**, go to
    **Settings**, tap **Choose sync folder**, pick that folder and allow editing.
    The app writes `my-diet-helper-sync.json` there.
@@ -155,7 +155,7 @@ and [terms of use](https://triqstr.github.io/Dash-Diet/terms.html).
 - Branches: `master` holds released versions, `develop` is the integration branch,
   and each change gets a `feature/<name>` branch merged into `develop`.
 - Release: `python3 tools/set_version.py X.YY`, then `python3 tools/build_standalone.py`,
-  copy `dist/My-Diet-Helper.zip` to `downloads/`, merge to `master` and tag.
+  copy `dist/Wards-Diet-Helper.zip` to `downloads/`, merge to `master` and tag.
 - Tests: Playwright scripts in `tests/`, for example
   `node tests/reload-warnings.test.js "$PWD/index.html"` or
   `node tests/limit-warnings.test.js "$PWD/index.html"`.
