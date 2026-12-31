@@ -1,16 +1,16 @@
-My Diet Helper - how to use it on your Windows PC
+Ward's Diet Helper - how to use it on your Windows PC
 =======================================================
 
 This version runs by itself in your web browser. It does not need Claude
 or an internet connection.
 
 1. Unzip
-   - Right-click My-Diet-Helper.zip and choose "Extract All...".
+   - Right-click Wards-Diet-Helper.zip and choose "Extract All...".
    - Pick a folder you will keep, such as Documents, and click Extract.
      (Do not run it from inside the zip: your settings would not be saved.)
 
 2. Open it
-   - Double-click My-Diet-Helper.html.
+   - Double-click Wards-Diet-Helper.html.
    - It opens in your browser (Edge or Chrome). That's it.
 
 3. Make it feel like an app (optional)
@@ -36,6 +36,6 @@ Good to know
      .html file in your browser.
    - Not medical advice. Check your numbers with your doctor or dietitian.
 
-My Diet Helper - Copyright (C) 2026 Ward's Computing.
+Ward's Diet Helper - Copyright (C) 2026 Ward's Computing.
 Free to use and share unchanged under CC BY-ND 4.0 (https://creativecommons.org/licenses/by-nd/4.0/).
 Support the project: https://ko-fi.com/futureflow

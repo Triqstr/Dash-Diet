@@ -65,7 +65,7 @@
       }
       const data = Store.get(), body = JSON.stringify(data);
       let out = cur.text;
-      if (!cur.data || JSON.stringify(cur.data) !== body) { out = JSON.stringify({ app: "My Diet Helper", sync: 1, device: DEV, at: Date.now(), data }); const w = await fh.createWritable(); await w.write(out); await w.close(); }
+      if (!cur.data || JSON.stringify(cur.data) !== body) { out = JSON.stringify({ app: "Ward's Diet Helper", sync: 1, device: DEV, at: Date.now(), data }); const w = await fh.createWritable(); await w.write(out); await w.close(); }
       lastSeen = out;
       say("Synced with your folder at " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + ".");
     } catch (e) {
