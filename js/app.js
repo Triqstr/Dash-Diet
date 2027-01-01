@@ -85,16 +85,45 @@
     if (f.kidney === "limit") return '<span class="tag limit">limit</span>' + salty;
     return salty;
   }
+  // ---------- food group links: stay put on the left of Build a meal and Grocery list ----------
+  // One link for each group now showing in the list, so a search or "Only my groceries" never leaves a dead link.
+  function groupLinks(nav, list) {
+    nav.innerHTML = [...list.querySelectorAll("[data-g]")].map(g => {
+      const h = g.querySelector("h3");
+      return '<button type="button" data-go="' + g.dataset.g + '">' + h.querySelector("i").outerHTML + "<span>" + esc(g.dataset.short || h.textContent) + "</span></button>";
+    }).join("");
+    markGroup(nav, list);
+  }
+  let pickedGroup = ""; // the link just clicked stays lit until you scroll yourself (the last groups can't reach the top)
+  function markGroup(nav, list) {
+    if (!list.offsetParent) return; // that tab isn't open
+    const line = $(".tabs").getBoundingClientRect().bottom + 60, gs = [...list.querySelectorAll("[data-g]")];
+    const now = gs.find(g => g.dataset.g === pickedGroup) || gs.filter(g => g.getBoundingClientRect().top <= line).pop();
+    nav.querySelectorAll("[data-go]").forEach(b => now && b.dataset.go === now.dataset.g ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
+  }
+  [["#mealGroups", "#chips"], ["#haveGroups", "#haveList"]].forEach(([n, l]) => {
+    const nav = $(n), list = $(l), mark = () => markGroup(nav, list);
+    nav.addEventListener("click", e => {
+      const b = e.target.closest("[data-go]"); if (!b) return;
+      const g = list.querySelector('[data-g="' + b.dataset.go + '"]'); if (!g) return;
+      pickedGroup = b.dataset.go; mark();
+      g.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+    });
+    window.addEventListener("scroll", mark, { passive: true });
+    window.addEventListener("hashchange", () => { pickedGroup = ""; setTimeout(mark, 0); });
+  });
+  ["wheel", "touchmove", "keydown", "pointerdown"].forEach(t => window.addEventListener(t, () => { pickedGroup = ""; }, { passive: true }));
   function renderChips() {
     const q = $("#q").value.trim().toLowerCase();
     const only = $("#onlyHave").checked;
     const html = GROUPS.map(g => {
       const list = FOODS.filter(f => f.group === g.id && (!q || f.name.toLowerCase().includes(q)) && (!only || have.has(f.id) || meal.includes(f.id)));
       if (!list.length) return "";
-      return '<div class="cgroup"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3><div class=\"chiprow\">" +
+      return '<div class="cgroup" data-g="' + g.id + '"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3><div class=\"chiprow\">" +
         list.map(f => '<button type="button" class="chip" data-id="' + f.id + '" aria-pressed="' + meal.includes(f.id) + '">' + esc(f.name) + tag(f) + "</button>").join("") + "</div></div>";
     }).join("");
     $("#chips").innerHTML = html || '<p class="empty">' + (only ? "Nothing ticked on your grocery list yet. Untick \"Only my groceries\" or tick foods on the Grocery list tab." : "No food matches that search.") + "</p>";
+    groupLinks($("#mealGroups"), $("#chips"));
   }
 
   function volume(r) { // rough plate space for the drawing
@@ -1329,17 +1358,18 @@
   function extrasHtml() {
     const row = (it, mine) => '<div class="hrow" id="h-' + esc(it.id) + '"><label class="hitem"><input type="checkbox" data-h="' + esc(it.id) + '"' + ((tickMode === "shop" ? onShop(it) : have.has(it.id)) ? " checked" : "") + "><span>" + esc(it.name) +
       (it.note ? ' <small class="srv">' + esc(it.note) + "</small>" : "") + (mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label></div>";
-    let h = '<div class="hgroup"><h3><i style="background:#5f7d6b"></i>Seasoning (salt-free)</h3>' + EXTRAS.map(it => row(it)).join("") + "</div>";
+    let h = '<div class="hgroup" data-g="seasoning" data-short="Seasoning"><h3><i style="background:#5f7d6b"></i>Seasoning (salt-free)</h3><div class="hrows">' + EXTRAS.map(it => row(it)).join("") + "</div></div>";
     const known = new Set(FOODS.concat(EXTRAS).map(f => priceKey(f.name))), other = shop.filter(x => !byId[x.id] && !known.has(priceKey(x.name)));
-    if (other.length && tickMode === "shop") h += '<div class="hgroup"><h3><i style="background:#8a8a8a"></i>Other items on your shopping list</h3>' + other.map(x => row({ id: x.id, name: x.name, note: x.note && x.note.length < 80 ? x.note : "" }, true)).join("") + "</div>";
+    if (other.length && tickMode === "shop") h += '<div class="hgroup" data-g="other" data-short="Other items"><h3><i style="background:#8a8a8a"></i>Other items on your shopping list</h3><div class="hrows">' + other.map(x => row({ id: x.id, name: x.name, note: x.note && x.note.length < 80 ? x.note : "" }, true)).join("") + "</div></div>";
     return h;
   }
   function renderHave() {
     $("#haveList").innerHTML = GROUPS.map(g => {
       const list = FOODS.filter(f => f.group === g.id);
-      return '<div class="hgroup"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + "</h3>" +
-        list.map(f => '<div class="hrow" id="h-' + f.id + '"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + ((tickMode === "shop" ? shop.some(x => x.id === f.id) : have.has(f.id)) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<label class="lim">Sodium <input type="text" inputmode="decimal" data-na="' + f.id + '" value="' + (f.naSet === true || f.na ? Math.round(f.na * perOne(f)) : "") + '" placeholder="?" aria-label="Sodium for ' + esc(f.name) + '"> mg</label><label class="lim">Most per meal <input type="text" inputmode="text" data-lim="' + f.id + '" value="' + (f.maxMeal ? esc(C.frac(f.maxMeal * f.qty)) : "") + '" placeholder="none" aria-label="Most per meal for ' + esc(f.name) + '"> ' + esc(f.unit === "each" ? C.eachWord(f, 2) : UNIT_WORD[f.unit] || f.unit) + '</label><label class="lim">Potassium <input type="text" inputmode="decimal" data-k="' + f.id + '" value="' + (f.k != null ? Math.round(f.k * perOne(f)) : "") + '" placeholder="?" aria-label="Potassium for ' + esc(f.name) + '"> mg</label><label class="lim">Protein <input type="text" inputmode="decimal" data-pro="' + f.id + '" value="' + (f.pro != null ? Math.round(f.pro * perOne(f) * 10) / 10 : "") + '" placeholder="?" aria-label="Protein for ' + esc(f.name) + '"> g</label><label class="lim">Phosphorus <input type="text" inputmode="decimal" data-ph="' + f.id + '" value="' + (f.ph != null ? Math.round(f.ph * perOne(f)) : "") + '" placeholder="?" aria-label="Phosphorus for ' + esc(f.name) + '"> mg per ' + esc(f.ozEach ? oneOf(f) : servingText(f)) + '</label><button type="button" class="reset" data-again="' + f.id + '">Add another form</button><button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div>";
+      return '<div class="hgroup" data-g="' + g.id + '"><h3><i style="background:' + COLOR[g.id] + '"></i>' + esc(g.label) + '</h3><div class="hrows">' +
+        list.map(f => '<div class="hrow" id="h-' + f.id + '"><label class="hitem"><input type="checkbox" data-h="' + f.id + '"' + ((tickMode === "shop" ? shop.some(x => x.id === f.id) : have.has(f.id)) ? " checked" : "") + "><span>" + esc(f.name) + tag(f) + ' <small class="srv">' + esc(servingText(f)) + "</small>" + (f.mine ? ' <span class="tag mine">added by you</span>' : "") + "</span></label>" + (f.mine ? '<label class="lim">Sodium <input type="text" inputmode="decimal" data-na="' + f.id + '" value="' + (f.naSet === true || f.na ? Math.round(f.na * perOne(f)) : "") + '" placeholder="?" aria-label="Sodium for ' + esc(f.name) + '"> mg</label><label class="lim">Most per meal <input type="text" inputmode="text" data-lim="' + f.id + '" value="' + (f.maxMeal ? esc(C.frac(f.maxMeal * f.qty)) : "") + '" placeholder="none" aria-label="Most per meal for ' + esc(f.name) + '"> ' + esc(f.unit === "each" ? C.eachWord(f, 2) : UNIT_WORD[f.unit] || f.unit) + '</label><label class="lim">Potassium <input type="text" inputmode="decimal" data-k="' + f.id + '" value="' + (f.k != null ? Math.round(f.k * perOne(f)) : "") + '" placeholder="?" aria-label="Potassium for ' + esc(f.name) + '"> mg</label><label class="lim">Protein <input type="text" inputmode="decimal" data-pro="' + f.id + '" value="' + (f.pro != null ? Math.round(f.pro * perOne(f) * 10) / 10 : "") + '" placeholder="?" aria-label="Protein for ' + esc(f.name) + '"> g</label><label class="lim">Phosphorus <input type="text" inputmode="decimal" data-ph="' + f.id + '" value="' + (f.ph != null ? Math.round(f.ph * perOne(f)) : "") + '" placeholder="?" aria-label="Phosphorus for ' + esc(f.name) + '"> mg per ' + esc(f.ozEach ? oneOf(f) : servingText(f)) + '</label><button type="button" class="reset" data-again="' + f.id + '">Add another form</button><button type="button" class="reset" data-del="' + f.id + '">Remove</button>' : "") + "</div>").join("") + "</div></div>";
     }).join("") + extrasHtml();
+    groupLinks($("#haveGroups"), $("#haveList"));
   }
   $("#haveList").addEventListener("change", e => {
     const id = e.target.dataset.h; if (!id) return;
