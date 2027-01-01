@@ -95,6 +95,16 @@
     markGroup(nav, list);
   }
   let pickedGroup = ""; // the link just clicked stays lit until you scroll yourself (the last groups can't reach the top)
+  const jumpStep = () => history.state && typeof history.state.jump === "string" ? history.state : null;
+  let lastJump = jumpStep();
+  window.addEventListener("popstate", () => {
+    const from = lastJump; lastJump = jumpStep();
+    if (!from || lastJump || from.jump !== location.hash) return; // not a Back from a jump on this same tab
+    const nav = [...document.querySelectorAll(".gnav")].find(n => n.offsetParent); if (!nav) return;
+    pickedGroup = "";
+    const show = () => nav.scrollIntoView({ block: "start" });
+    show(); requestAnimationFrame(show); // again after the browser puts back its own scroll position
+  });
   function markGroup(nav, list) {
     if (!list.offsetParent) return; // that tab isn't open
     const line = $(".tabs").getBoundingClientRect().bottom + 60, gs = [...list.querySelectorAll("[data-g]")];
@@ -106,6 +116,8 @@
     nav.addEventListener("click", e => {
       const b = e.target.closest("[data-go]"); if (!b) return;
       const g = list.querySelector('[data-g="' + b.dataset.go + '"]'); if (!g) return;
+      // On a phone the links scroll away, so a jump counts as one step: Back returns to the links. More jumps don't add steps.
+      if (matchMedia("(max-width:999px)").matches && !jumpStep()) { history.pushState({ jump: location.hash }, ""); lastJump = jumpStep(); }
       pickedGroup = b.dataset.go; mark();
       g.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
     });

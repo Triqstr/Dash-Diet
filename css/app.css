@@ -316,7 +316,7 @@ details ol{padding-left:20px;font-size:15px}
 .help .donate{padding:8px 16px;font-size:16px}
 #shopList li.incart .nonfood{text-decoration:none}
 /* food group links: fixed on the left, sized to the window so they never need a scrollbar; a block above the list on small screens */
-.gnav{display:flex;flex-wrap:wrap;gap:6px;align-self:start}
+.gnav{display:flex;flex-wrap:wrap;gap:6px;align-self:start;scroll-margin-top:calc(var(--tabsH,0px) + 12px)}
 .gnav button{display:flex;gap:8px;align-items:center;min-height:44px;padding:4px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--chip);color:var(--ink);font-size:15px;line-height:1.15;text-align:left;cursor:pointer}
 .gnav button:hover{border-color:var(--on)}
 .gnav button[aria-current]{background:var(--on);border-color:var(--on);color:#fff}
