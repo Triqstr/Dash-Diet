@@ -208,8 +208,8 @@ td.what{color:var(--mute)}
 input.bad{border-color:#d0532f}
 .lim{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}.lim input{width:80px;min-height:36px;padding:4px 8px}
 .hrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.have{columns:3 260px;column-gap:28px}
-.hgroup{break-inside:avoid;margin-bottom:18px}
+.hrows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));column-gap:28px;align-items:start}
+.hgroup{margin-bottom:18px}
 .hitem{display:flex;gap:10px;align-items:center;min-height:40px;font-size:16px;cursor:pointer}
 .myrec{margin:0 0 18px}.myrec summary{cursor:pointer;font-weight:700;font-size:18px}.myrec form{margin-top:12px}.myrec textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--chip);color:var(--ink)}
 .recnewd{flex-basis:100%;margin-top:4px}.recnewd summary{cursor:pointer;font-size:15px;color:var(--mute)}
@@ -315,3 +315,18 @@ details ol{padding-left:20px;font-size:15px}
 .donate{display:inline-block;background:#ff5e5b;color:#fff!important;font-weight:700;text-decoration:none;padding:4px 12px;border-radius:999px;white-space:nowrap}
 .help .donate{padding:8px 16px;font-size:16px}
 #shopList li.incart .nonfood{text-decoration:none}
+/* food group links: fixed on the left, sized to the window so they never need a scrollbar; a block above the list on small screens */
+.gnav{display:flex;flex-wrap:wrap;gap:6px;align-self:start}
+.gnav button{display:flex;gap:8px;align-items:center;min-height:44px;padding:4px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--chip);color:var(--ink);font-size:15px;line-height:1.15;text-align:left;cursor:pointer}
+.gnav button:hover{border-color:var(--on)}
+.gnav button[aria-current]{background:var(--on);border-color:var(--on);color:#fff}
+.gnav button[aria-current] i{box-shadow:0 0 0 2px #fff}
+.cgroup,.hgroup{scroll-margin-top:var(--tabsH,0px)}
+.meal>.gnav{grid-column:1/-1}
+@media(min-width:1000px){
+  .withnav{display:grid;grid-template-columns:172px minmax(0,1fr);gap:28px}
+  .meal{grid-template-columns:172px minmax(0,1fr) minmax(0,1.05fr)}
+  .meal>.gnav{grid-column:auto}
+  .gnav{position:sticky;top:calc(var(--tabsH,0px) + 12px);flex-direction:column;flex-wrap:nowrap;gap:2px}
+  .gnav button{width:100%;min-height:0;height:clamp(22px,calc((100vh - 200px)/12 - 2px),42px);padding-block:0;border-color:transparent;background:none}
+}
