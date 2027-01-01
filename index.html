@@ -66,6 +66,7 @@
   <!-- Build a meal -->
   <section class="view" id="v-meal">
     <div class="meal">
+      <nav class="gnav" id="mealGroups" aria-label="Food groups"></nav>
       <div class="picker">
         <div class="pick-head">
           <h2>What do you have for this meal?</h2>
@@ -378,6 +379,9 @@
     </div>
   </section>
   <section class="view" id="v-have" hidden>
+    <div class="withnav">
+    <nav class="gnav" id="haveGroups" aria-label="Food groups"></nav>
+    <div>
     <div class="band-head"><h2>What's in your kitchen?</h2>
       <div class="seg" role="group" aria-label="What the ticks mean">
         <button type="button" data-mode="have" aria-pressed="true">Tick what I have</button>
@@ -426,6 +430,8 @@
       <div id="gqHits" class="gqhits" role="listbox" aria-label="Matching foods"></div>
     </div>
     <div id="haveList" class="have"></div>
+    </div>
+    </div>
   </section>
 
   <!-- Food facts -->
